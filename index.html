@@ -32,14 +32,17 @@
 <span class="hud-player-info">
 <span class="hud-name-row">
 <span class="hud-name">Странник</span>
-<span class="hud-level" id="hdr-char-lvl">Lvl 10</span>
 </span>
 <span class="hud-bar hud-hp-bar" id="hud-hp-wrap" title="Здоровье: 60 / 60">
 <span class="hud-hp-fill" id="hdr-hp-bar" style="width:100%"></span>
 <span class="hud-bar-text" id="hdr-hp-text">60/60</span>
 </span>
+<span class="hud-xp-row">
+<span class="hud-lvl" id="hdr-char-lvl">Lvl 1</span>
 <span class="hud-bar hud-xp-bar" id="hud-xp-wrap" title="Опыт: МАКС">
 <span class="hud-xp-fill" id="hdr-xp-bar" style="width: 100%;"></span>
+<span class="hud-bar-text hud-xp-text" id="hdr-xp-text">100%</span>
+</span>
 </span>
 </span>
 </div>
@@ -210,17 +213,13 @@
 <div class="stats-meta-muted">Уровень: <strong id="stats-level">1</strong>/50 • Опыт: <strong id="stats-xp">0 / 100</strong></div>
 <div class="stats-free-points"><span>Свободных очков:</span><strong id="free-points">10</strong></div>
 <div id="stats-rows"></div>
-<div class="stats-legend">+1 очко характеристик за уровень. Кап отсутствует. Пороги 30/40/50 считаются по итоговому значению; их бонусы суммируются. Нажмите на характеристику, чтобы увидеть все пороги.</div>
+<div class="stats-legend">+1 очко за уровень, капа нет. Пороги 30/40/50 считаются по итоговому значению, бонусы перемножаются. Нажмите на характеристику — подробнее.</div>
 <button class="btn" id="btn-save-stats" onclick="saveStats()" disabled="">Сохранить</button>
 </div>
 <div class="stats-panel">
 <strong class="section-title">Итоговые параметры</strong>
 <div id="derived-stats-list"></div>
 </div>
-</div>
-<div class="class-test-section">
-<strong class="section-title">Сменить класс (тест)</strong>
-<div class="class-selector" id="class-selector"><button class="class-btn"><span class="cb-icon">🛡</span><span><span class="cb-name">Рыцарь</span><br><span class="cb-desc">Танк с мечом и щитом.</span></span></button><button class="class-btn"><span class="cb-icon">🏹</span><span><span class="cb-name">Лучник</span><br><span class="cb-desc">Дальний боец.</span></span></button><button class="class-btn active"><span class="cb-icon">🪓</span><span><span class="cb-name">Берсерк</span><br><span class="cb-desc">Воин с двуручником.</span></span></button></div>
 </div>
 </div>
 <div id="char-pane-skills" class="char-tab-pane">

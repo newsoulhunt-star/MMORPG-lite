@@ -175,16 +175,6 @@ showScreen('city');
 renderAll();
 }
 /* ============ CLASS / SKILLS ============ */
-function setClass(classId){
-if(!CLASSES[classId]||state.classId===classId)return;
-state.classId=classId;
-state.skillQueue=[CLASSES[classId].basicAttackId,null,null,null];
-const maxHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;
-if(state.currentHp>maxHp)state.currentHp=maxHp;
-saveState();
-renderAll();
-showToast('Класс изменён. Очередь умений очищена.');
-}
 function getActiveSkill(skillId){
 const cls=CLASSES[state.classId];
 if(!cls)return null;
@@ -797,6 +787,8 @@ const hpTextEl=document.getElementById('hdr-hp-text');
 if(hpTextEl)hpTextEl.textContent=curHp+'/'+p.maxHp;
 const xpBarEl=document.getElementById('hdr-xp-bar');
 if(xpBarEl)xpBarEl.style.width=xpPct+'%';
+const xpTextEl=document.getElementById('hdr-xp-text');
+if(xpTextEl)xpTextEl.textContent=Math.round(xpPct)+'%';
 const hpWrap=document.getElementById('hud-hp-wrap');
 if(hpWrap)hpWrap.title='Здоровье: '+curHp+' / '+p.maxHp;
 const xpWrap=document.getElementById('hud-xp-wrap');
@@ -1013,19 +1005,6 @@ btnHtml;
 listEl.appendChild(card);
 });
 }
-function renderClassSelector(){
-const el=document.getElementById('class-selector');
-if(!el)return;
-el.innerHTML='';
-Object.keys(CLASSES).forEach(cid=>{
-const c=CLASSES[cid];
-const btn=document.createElement('button');
-btn.className='class-btn'+(state.classId===cid?' active':'');
-btn.onclick=function(){setClass(cid)};
-btn.innerHTML='<span class="cb-icon">'+c.icon+'</span><span><span class="cb-name">'+c.name+'</span><br><span class="cb-desc">'+c.desc+'</span></span>';
-el.appendChild(btn);
-});
-}
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');
 if(!el)return;
@@ -1192,7 +1171,6 @@ const need=xpNeeded(state.level);
 xpEl.textContent=state.level>=MAX_LEVEL?'МАКС':(state.xp+' / '+need);
 }
 renderDerivedStatsList(d);
-renderClassSelector();
 renderSkillsTab();
 renderInventoryTab();
 }
