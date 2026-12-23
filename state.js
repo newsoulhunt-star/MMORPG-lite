@@ -118,10 +118,10 @@ classId=classId||state.classId||'knight';
 skills=skills||state.skills||getDefaultSkills();
 const st={};
 STAT_KEYS.forEach(k=>{st[k]=(statsObj&&typeof statsObj[k]==='number')?statsObj[k]:3});
-/* Плоские бонусы от вещей и пассивок (старые поля предметов конвертируются в новые параметры) */
+/* Плоские бонусы складываются, процентные — перемножаются (каждый источник даёт свой множитель) */
 const b={hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
  dmgTakenReduction:0,lifesteal:0,pPen:0,mPen:0,critPower:0,
- physSkillPower:0,magSkillPower:0,physCdRed:0,magCdRed:0,healingEff:0};
+ physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1};
 function applyItem(it){
  if(!it)return;
  b.hp+=it.hp||0;
@@ -137,11 +137,17 @@ function applyItem(it){
  b.critResist+=(it.acrit||0)+(it.critResist||0);
  b.critPower+=it.critPower||0;
  b.pPen+=it.pPen||0;b.mPen+=it.mPen||0;
- b.dmgTakenReduction+=it.dmgTakenReduction||0;
+ /* Снижение урона от разных источников перемножается: 1 - Π(1 - с_i) */
+ b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,it.dmgTakenReduction||0)));
  b.lifesteal+=it.lifesteal||0;
- b.physSkillPower+=it.physSkillPower||0;b.magSkillPower+=it.magSkillPower||0;
- b.physCdRed+=it.physCdRed||0;b.magCdRed+=it.magCdRed||0;
- b.healingEff+=it.healingEff||0;
+ b.physSkillPower*=1+(it.physSkillPower||0);b.magSkillPower*=1+(it.magSkillPower||0);
+ b.physCdMult*=1-Math.max(0,Math.min(0.9,it.physCdRed||0));
+ b.magCdMult*=1-Math.max(0,Math.min(0.9,it.magCdRed||0));
+ b.healingEff*=1+(it.healingEff||0);
+ b.buffDuration*=1+(it.buffDuration||0);
+ b.buffEffect*=1+(it.buffEffect||0);
+ b.dropChanceMult*=1+(it.dropChance||0);
+ b.enchantChanceMult*=1+(it.enchantChance||0);
  /* Уворот/антиуворот старой системы не используется: все удары попадают в цель */
 }
 if(equippedObj){
@@ -165,7 +171,7 @@ cls.passive.forEach(sk=>{
  switch(sk.id){
   case 'kp_armor':b.pDefFlat+=lv*0.5*4;break;
   case 'kp_vit':b.hp+=lv*4;break;
-  case 'kp_wall':b.dmgTakenReduction+=lv*0.02;break;
+  case 'kp_wall':b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-lv*0.02);break;
   case 'kp_ret':b.critRating+=lv*10;b.critResist+=lv*1;break;
   case 'ap_precision':b.critRating+=lv*20;break;
   case 'ap_evasion':break; /* уворот убран из игры */
@@ -179,32 +185,32 @@ cls.passive.forEach(sk=>{
 });
 }
 const str=st.str,agi=st.agi,end=st.end,int_=st.int,wis=st.wis,spr=st.spr,luk=st.luk;
-/* Формула: Итог = (База + Бонусы вещей и пассивок) × (1 + Стат/100); бонусы порогов 30/40/50 кумулятивны */
-const pAtk=(BASE_PARAMS.pAtk+b.atkFlat)*(1+str/100)*(1+(str>=30?0.10:0));
-const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat)*(1+int_/100)*(1+(int_>=30?0.10:0));
-const pDef=(BASE_PARAMS.pDef+b.pDefFlat)*(1+end/100)*(1+(end>=30?0.10:0));
-const mDef=(BASE_PARAMS.mDef+b.mDefFlat)*(1+spr/100)*(1+(spr>=30?0.10:0));
-const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp)*(1+end/100)*(1+(end>=50?0.10:0)));
-const atkSpd=BASE_PARAMS.atkSpd*getWeaponSpeedMult(equippedObj)*(1+agi/100)*(1+(agi>=30?0.10:0));
-const castSpd=BASE_PARAMS.castSpd*(1+wis/100)*(1+(wis>=30?0.10:0));
+/* Формула: Итог = (База + плоские бонусы) × (1 + Стат/100) × (1 + бонус порога). Каждый процентный бонус — отдельный множитель */
+const pAtk=(BASE_PARAMS.pAtk+b.atkFlat)*(1+str/100)*(str>=30?1.10:1);
+const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat)*(1+int_/100)*(int_>=30?1.10:1);
+const pDef=(BASE_PARAMS.pDef+b.pDefFlat)*(1+end/100)*(end>=30?1.10:1);
+const mDef=(BASE_PARAMS.mDef+b.mDefFlat)*(1+spr/100)*(spr>=30?1.10:1);
+const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp)*(1+end/100)*(end>=50?1.10:1));
+const atkSpd=BASE_PARAMS.atkSpd*getWeaponSpeedMult(equippedObj)*(1+agi/100)*(agi>=30?1.10:1);
+const castSpd=BASE_PARAMS.castSpd*(1+wis/100)*(wis>=30?1.10:1);
 const critRate=BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating;
 const critChance=critRate/10;
 const critPower=BASE_PARAMS.critPower+b.critPower;
 const pPen=(str>=50?10:0)+b.pPen;
 const mPen=(int_>=50?10:0)+b.mPen;
-const physSkillPower=1+(str>=40?0.10:0)+b.physSkillPower;
-const magSkillPower=1+(int_>=40?0.10:0)+b.magSkillPower;
-const physCdRed=Math.max(0,Math.min(0.9,(agi>=40?0.10:0)+b.physCdRed));
-const magCdRed=Math.max(0,Math.min(0.9,(wis>=40?0.10:0)+b.magCdRed));
+const physSkillPower=(str>=40?1.10:1)*b.physSkillPower;
+const magSkillPower=(int_>=40?1.10:1)*b.magSkillPower;
+const physCdRed=Math.max(0,Math.min(0.9,1-(agi>=40?0.90:1)*b.physCdMult));
+const magCdRed=Math.max(0,Math.min(0.9,1-(wis>=40?0.90:1)*b.magCdMult));
 const doubleAttackChance=agi>=50?0.10:0;
 const doubleCastChance=wis>=50?0.10:0;
-const healingEff=1+(end>=40?0.10:0)+b.healingEff;
-const buffDuration=1+spr/100;
-const buffEffect=1+(spr>=40?0.10:0);
+const healingEff=(end>=40?1.10:1)*b.healingEff;
+const buffDuration=(1+spr/100)*b.buffDuration;
+const buffEffect=(spr>=40?1.10:1)*b.buffEffect;
 const debuffResist=spr>=50?0.10:0;
-const dropChanceBonus=luk+(luk>=40?10:0);
-const dropChanceMult=1+dropChanceBonus/100;
-const enchantChanceMult=1+(luk>=50?0.10:0);
+const dropChanceMult=(1+luk/100)*(luk>=40?1.10:1)*b.dropChanceMult;
+const dropChanceBonus=(dropChanceMult-1)*100;
+const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
 const hpRegen=BASE_PARAMS.hpRegen*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
