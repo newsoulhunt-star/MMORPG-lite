@@ -1,5 +1,51 @@
+/* ============ СТАТЫ (новая система: 7 характеристик, пороги 30/40/50) ============ */
+const MAX_LEVEL=50;
+const STAT_KEYS=['str','agi','end','int','wis','spr','luk'];
+const CREATION_MIN_STAT=3;
+const BASE_PARAMS={
+ pAtk:5,mAtk:5,pDef:10,mDef:10,atkSpd:30,castSpd:30,
+ maxHp:20,hpRegen:0.5, /* 0.5 HP/сек = 1 HP каждые 2 секунды */
+ critRate:50,critPower:150 /* 50 рейтинга = 5.0%, 150 = множитель ×1.5 */
+};
+const STAT_DEFS={
+ str:{name:'Сила',short:'STR',icon:'💪',perPoint:'+1% Ф. атаки',breakpoints:[
+  {value:30,text:'+10% Ф. атаки'},
+  {value:40,text:'+10% мощности физ. умений'},
+  {value:50,text:'+10% прямого физ. пробивания'}
+ ]},
+ agi:{name:'Ловкость',short:'AGI',icon:'💨',perPoint:'+1% скорости атаки',breakpoints:[
+  {value:30,text:'+10% скорости атаки'},
+  {value:40,text:'−10% КД физ. умений'},
+  {value:50,text:'+10% шанс дабл-атаки на физ. умения'}
+ ]},
+ end:{name:'Выносливость',short:'END',icon:'❤️',perPoint:'+1% макс. HP и +1% Ф. защиты',breakpoints:[
+  {value:30,text:'+10% Ф. защиты'},
+  {value:40,text:'+10% эффективности лечения'},
+  {value:50,text:'+10% макс. HP'}
+ ]},
+ int:{name:'Интеллект',short:'INT',icon:'🔮',perPoint:'+1% М. атаки',breakpoints:[
+  {value:30,text:'+10% М. атаки'},
+  {value:40,text:'+10% мощности маг. умений'},
+  {value:50,text:'+10% прямого маг. пробивания'}
+ ]},
+ wis:{name:'Мудрость',short:'WIS',icon:'✨',perPoint:'+1% скорости каста',breakpoints:[
+  {value:30,text:'+10% скорости каста'},
+  {value:40,text:'−10% КД маг. умений'},
+  {value:50,text:'+10% шанс двойного срабатывания маг. умений'}
+ ]},
+ spr:{name:'Дух',short:'SPR',icon:'🕊',perPoint:'+1% М. защиты и длительности баффов',breakpoints:[
+  {value:30,text:'+10% М. защиты'},
+  {value:40,text:'+10% эффекта получаемых баффов'},
+  {value:50,text:'+10% сопротивления дебаффам'}
+ ]},
+ luk:{name:'Удача',short:'LUK',icon:'🍀',perPoint:'+5 рейтинга крита (+0.5%) и +1% к шансу дропа',breakpoints:[
+  {value:30,text:'+50 рейтинга крита (+5.0%)'},
+  {value:40,text:'+10% к шансу дропа'},
+  {value:50,text:'+10% к шансу заточки'}
+ ]}
+};
 const SAVE_KEY='old_city_rpg_v5';
-const SAVE_VERSION=5;
+const SAVE_VERSION=6;
 const ZONES={head:'Голова',chest:'Грудь',belly:'Живот',legs:'Ноги'};
 const SLOT_NAMES={
 helmet:'Шлем',mask:'Маска',crown:'Венец',
@@ -32,12 +78,11 @@ knight:{
 id:'knight',name:'Рыцарь',icon:'🛡',
 desc:'Танк с мечом и щитом.',
 basicAttackId:'k_attack',
-resourceName:'Стойкость',
 active:[
-{id:'k_attack',name:'Удар мечом',icon:'⚔',type:'attack',baseMult:1.0,perLvl:0.06,cost:0,cd:0,timeMult:1.0,isBasic:true,desc:'Обычный удар.'},
-{id:'k_block',name:'Блок щитом',icon:'🛡',type:'block',blockBase:0.5,blockPerLvl:0.02,cost:5,cd:0,timeMult:0.8,desc:'Защитная стойка.'},
-{id:'k_bash',name:'Сокрушающий удар',icon:'💥',type:'heavy',baseMult:1.5,perLvl:0.09,cost:15,cd:6,timeMult:2.0,desc:'Тяжёлый удар.'},
-{id:'k_guard',name:'Защитная стойка',icon:'🛡',type:'guard',blockBase:0.4,blockPerLvl:0.02,healBase:0.08,healPerLvl:0.015,cost:8,cd:4,timeMult:1.2,desc:'Блок + лечение.'}
+{id:'k_attack',name:'Удар мечом',icon:'⚔',type:'attack',baseMult:1.0,perLvl:0.06,cd:0,timeMult:1.0,isBasic:true,desc:'Обычный удар.'},
+{id:'k_block',name:'Блок щитом',icon:'🛡',type:'block',blockBase:0.5,blockPerLvl:0.02,cd:0,timeMult:0.8,desc:'Защитная стойка.'},
+{id:'k_bash',name:'Сокрушающий удар',icon:'💥',type:'heavy',baseMult:1.5,perLvl:0.09,cd:6,timeMult:2.0,desc:'Тяжёлый удар.'},
+{id:'k_guard',name:'Защитная стойка',icon:'🛡',type:'guard',blockBase:0.4,blockPerLvl:0.02,healBase:0.08,healPerLvl:0.015,cd:4,timeMult:1.2,desc:'Блок + лечение.'}
 ],
 passive:[
 {id:'kp_armor',name:'Тяжёлая броня',icon:'🛡',desc:'Броня: +0.5 за ур.'},
@@ -50,12 +95,11 @@ archer:{
 id:'archer',name:'Лучник',icon:'🏹',
 desc:'Дальний боец.',
 basicAttackId:'a_shot',
-resourceName:'Фокус',
 active:[
-{id:'a_shot',name:'Выстрел',icon:'🏹',type:'attack',baseMult:1.0,perLvl:0.07,cost:0,cd:0,timeMult:1.0,isBasic:true,desc:'Обычный выстрел.'},
-{id:'a_aimed',name:'Прицельный',icon:'🎯',type:'heavy',baseMult:1.4,perLvl:0.09,critBonusPerLvl:1.5,cost:15,cd:6,timeMult:2.0,desc:'Мощный выстрел.'},
-{id:'a_dodge',name:'Уклонение',icon:'💨',type:'evade',blockBase:0.5,blockPerLvl:0.02,cost:5,cd:0,timeMult:0.8,desc:'Уклонение.'},
-{id:'a_volley',name:'Залп',icon:'🏹',type:'attack',baseMult:1.3,perLvl:0.08,critBonusPerLvl:1,cost:10,cd:4,timeMult:1.4,desc:'Серия выстрелов.'}
+{id:'a_shot',name:'Выстрел',icon:'🏹',type:'attack',baseMult:1.0,perLvl:0.07,cd:0,timeMult:1.0,isBasic:true,desc:'Обычный выстрел.'},
+{id:'a_aimed',name:'Прицельный',icon:'🎯',type:'heavy',baseMult:1.4,perLvl:0.09,critBonusPerLvl:1.5,cd:6,timeMult:2.0,desc:'Мощный выстрел.'},
+{id:'a_dodge',name:'Уклонение',icon:'💨',type:'evade',blockBase:0.5,blockPerLvl:0.02,cd:0,timeMult:0.8,desc:'Уклонение.'},
+{id:'a_volley',name:'Залп',icon:'🏹',type:'attack',baseMult:1.3,perLvl:0.08,critBonusPerLvl:1,cd:4,timeMult:1.4,desc:'Серия выстрелов.'}
 ],
 passive:[
 {id:'ap_precision',name:'Точность',icon:'🎯',desc:'Крит: +2% за ур.'},
@@ -68,12 +112,11 @@ berserker:{
 id:'berserker',name:'Берсерк',icon:'🪓',
 desc:'Воин с двуручником.',
 basicAttackId:'b_cleave',
-resourceName:'Ярость',
 active:[
-{id:'b_cleave',name:'Рассекающий',icon:'🪓',type:'attack',baseMult:1.1,perLvl:0.07,cost:0,cd:0,timeMult:1.0,isBasic:true,desc:'Широкий удар.'},
-{id:'b_rage',name:'Ярость',icon:'🔥',type:'buff',buffBase:1.5,buffPerLvl:0.05,cost:12,cd:8,timeMult:0.8,desc:'Усиливает след. атаку.'},
-{id:'b_heavy',name:'Тяжёлый удар',icon:'💥',type:'heavy',baseMult:1.7,perLvl:0.1,cost:15,cd:6,timeMult:2.2,desc:'Сокрушительный удар.'},
-{id:'b_blood',name:'Кровожадность',icon:'🩸',type:'lifesteal_attack',baseMult:1.15,perLvl:0.07,lifestealBase:0.2,lifestealPerLvl:0.03,cost:10,cd:4,timeMult:1.4,desc:'Атака с вампиризмом.'}
+{id:'b_cleave',name:'Рассекающий',icon:'🪓',type:'attack',baseMult:1.1,perLvl:0.07,cd:0,timeMult:1.0,isBasic:true,desc:'Широкий удар.'},
+{id:'b_rage',name:'Ярость',icon:'🔥',type:'buff',buffBase:1.5,buffPerLvl:0.05,cd:8,timeMult:0.8,desc:'Усиливает след. атаку.'},
+{id:'b_heavy',name:'Тяжёлый удар',icon:'💥',type:'heavy',baseMult:1.7,perLvl:0.1,cd:6,timeMult:2.2,desc:'Сокрушительный удар.'},
+{id:'b_blood',name:'Кровожадность',icon:'🩸',type:'lifesteal_attack',baseMult:1.15,perLvl:0.07,lifestealBase:0.2,lifestealPerLvl:0.03,cd:4,timeMult:1.4,desc:'Атака с вампиризмом.'}
 ],
 passive:[
 {id:'bp_might',name:'Мощь',icon:'💪',desc:'Урон за ур.'},

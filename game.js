@@ -94,23 +94,64 @@ el.appendChild(btn);
 });
 }
 function selectCreationClass(cid){creationClass=cid;renderCreation()}
+function getStatBpPips(val,def){
+let nextSet=false;
+return def.breakpoints.map(bp=>{
+let cls='';
+if(val>=bp.value)cls=' on';
+else if(!nextSet){cls=' next';nextSet=true;}
+return '<span class="stat-bp'+cls+'" title="'+bp.value+': '+bp.text+'">'+bp.value+'</span>';
+}).join('');
+}
+function openStatDetail(key,useCreation){
+const def=STAT_DEFS[key];
+if(!def)return;
+const cur=useCreation?creationTempStats[key]:((currentScreen==='character')?tempStats[key]:state.baseStats[key]);
+let rows='';
+let nextMarked=false;
+def.breakpoints.forEach(bp=>{
+const active=cur>=bp.value;
+const isNext=!active&&!nextMarked;
+if(isNext)nextMarked=true;
+const status=active?'<span style="color:#68d391">✓ активно</span>':(isNext?'<span style="color:var(--accent)">осталось '+(bp.value-cur)+'</span>':'<span style="color:var(--muted)">закрыто</span>');
+rows+='<div class="stat-bp-row'+(active?' active':'')+'"><span class="stat-bp-num">'+bp.value+'</span><span class="stat-bp-text">'+bp.text+'</span>'+status+'</div>';
+});
+const body='<div class="skill-modal-head"><span class="skill-modal-icon">'+def.icon+'</span><div><div class="skill-modal-title">'+def.name+' <span style="color:var(--muted);font-size:0.7rem">'+def.short+'</span></div><div class="skill-modal-sub">Текущее значение: <strong style="color:var(--accent)">'+cur+'</strong></div></div></div>'+
+'<div>За 1 очко: <strong>'+def.perPoint+'</strong></div>'+
+'<div style="font-size:0.68rem;color:var(--muted);margin-top:4px">Пороги (считаются по итоговому значению, бонусы суммируются):</div>'+
+'<div class="skill-level-table">'+rows+'</div>';
+showModal(def.icon+' '+def.name,body,[{label:'Закрыть',primary:true,onClick:()=>{}}]);
+}
 function changeCreationStat(key,delta){
+if(!STAT_DEFS[key])return;
 if(delta>0&&creationTempFree>0){creationTempStats[key]++;creationTempFree--}
-else if(delta<0&&creationTempStats[key]>3){creationTempStats[key]--;creationTempFree++}
+else if(delta<0&&creationTempStats[key]>CREATION_MIN_STAT){creationTempStats[key]--;creationTempFree++}
 renderCreation();
+}
+function renderCreationStats(){
+const el=document.getElementById('creation-stats');
+if(!el)return;
+let html='';
+STAT_KEYS.forEach(k=>{
+const def=STAT_DEFS[k];
+const val=creationTempStats[k];
+html+='<div class="stat-block">'+
+'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\',true)" title="'+def.perPoint+'">'+def.icon+' '+def.name+' <span class="stat-short">'+def.short+'</span></span>'+
+'<div class="stat-controls">'+
+'<button class="stat-btn" id="c-btn-minus-'+k+'" onclick="changeCreationStat(\''+k+'\',-1)" '+(val<=CREATION_MIN_STAT?'disabled':'')+'>-</button>'+
+'<strong id="c-val-'+k+'" class="stat-val">'+val+'</strong>'+
+'<button class="stat-btn" id="c-btn-plus-'+k+'" onclick="changeCreationStat(\''+k+'\',1)" '+(creationTempFree<=0?'disabled':'')+'>+</button>'+
+'</div></div>'+
+'<div class="stat-hint" onclick="openStatDetail(\''+k+'\',true)" title="'+def.perPoint+'"><span>'+def.perPoint+'</span><span class="stat-bps">'+getStatBpPips(val,def)+'</span></div>'+
+'</div>';
+});
+el.innerHTML=html;
 }
 function renderCreation(){
 renderCreationClassSelector();
+renderCreationStats();
 const fp=document.getElementById('c-free-points');
 if(fp)fp.textContent=creationTempFree;
-['str','agi','int','end'].forEach(k=>{
-const val=document.getElementById('c-val-'+k);
-if(val)val.textContent=creationTempStats[k];
-const minus=document.getElementById('c-btn-minus-'+k);
-if(minus)minus.disabled=creationTempStats[k]<=3;
-const plus=document.getElementById('c-btn-plus-'+k);
-if(plus)plus.disabled=creationTempFree<=0;
-});
 const confirmBtn=document.getElementById('btn-create-confirm');
 if(confirmBtn)confirmBtn.disabled=!creationClass;
 }
@@ -199,7 +240,7 @@ const isNext=curLv===0?lv===1:lv===curLv+1;
 const style=isCurrent?'color:var(--accent);font-weight:bold;':(isNext?'color:#68d391;':'');
 rows+='<div class="skill-level-row" style="'+style+'">Ур. '+lv+': '+eff+'</div>';
 }
-const extra=isPassive?'':(' • Ресурс: '+(sk.cost||0)+' • КД: '+(sk.cd||0)+'с • Время: ×'+(sk.timeMult||1.0).toFixed(1));
+const extra=isPassive?'':(' • КД: '+(sk.cd||0)+'с • Время: ×'+(sk.timeMult||1.0).toFixed(1));
 const canUp=state.skillPoints>0&&curLv<10;
 const btnLabel=curLv>=10?'Макс. уровень':(curLv===0?'Открыть (1 очко)':'Улучшить до '+(curLv+1));
 const body='<div class="skill-modal-head">'+
@@ -246,8 +287,9 @@ const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
 const item=state.inventory[idx];
 if(item.slot!=='consumable')return;
-const maxHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;
-const heal=item.heal||20;
+const d=calcDerivedStats(state.baseStats,state.equipped);
+const maxHp=d.maxHp;
+const heal=Math.round((item.heal||20)*(d.healingEff||1));
 state.currentHp=Math.min(maxHp,state.currentHp+heal);
 state.inventory.splice(idx,1);
 saveState();
@@ -743,8 +785,7 @@ function renderHeader(){
 const p=calcDerivedStats(state.baseStats,state.equipped);
 const curHp=Math.max(0,Math.min(state.currentHp,p.maxHp));
 const hpPct=p.maxHp>0?Math.max(0,Math.min(100,(curHp/p.maxHp)*100)):0;
-const xpPct=state.level>=10?100:Math.max(0,Math.min(100,(state.xp/xpNeeded(state.level))*100));
-const maxRes=getMaxResource();
+const xpPct=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(state.xp/xpNeeded(state.level))*100));
 const cls=CLASSES[state.classId];
 const creditsEl=document.getElementById('hdr-credits');
 if(creditsEl)creditsEl.textContent=state.credits;
@@ -756,16 +797,10 @@ const hpTextEl=document.getElementById('hdr-hp-text');
 if(hpTextEl)hpTextEl.textContent=curHp+'/'+p.maxHp;
 const xpBarEl=document.getElementById('hdr-xp-bar');
 if(xpBarEl)xpBarEl.style.width=xpPct+'%';
-const resBarEl=document.getElementById('hdr-res-bar');
-if(resBarEl)resBarEl.style.width='100%';
-const resTextEl=document.getElementById('hdr-res-text');
-if(resTextEl)resTextEl.textContent=maxRes;
 const hpWrap=document.getElementById('hud-hp-wrap');
 if(hpWrap)hpWrap.title='Здоровье: '+curHp+' / '+p.maxHp;
 const xpWrap=document.getElementById('hud-xp-wrap');
-if(xpWrap)xpWrap.title='Опыт: '+(state.level>=10?'МАКС':state.xp+' / '+xpNeeded(state.level));
-const resWrap=document.getElementById('hud-res-wrap');
-if(resWrap)resWrap.title=getResourceName()+': '+maxRes+' / '+maxRes;
+if(xpWrap)xpWrap.title='Опыт: '+(state.level>=MAX_LEVEL?'МАКС':state.xp+' / '+xpNeeded(state.level));
 const classIconEl=document.getElementById('hud-class-icon');
 if(classIconEl&&cls)classIconEl.textContent=cls.icon;
 const hudAvatar=document.getElementById('hud-avatar');
@@ -995,22 +1030,45 @@ function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');
 if(!el)return;
 const curHp=Math.min(state.currentHp,d.maxHp);
-const rows=[
-['Здоровье',curHp+' / '+d.maxHp],
-['Урон',d.dmgMin+' - '+d.dmgMax],
-['Скор. атаки',BASE_ATTACK_SPEED+' (×'+getWeaponSpeedMult().toFixed(1)+')'],
-['Крит',Math.round(d.crit)+'%'],
-['Антикрит',Math.round(d.acrit)+'%'],
-['Уворот',Math.round(d.dodge)+'%'],
-['Антиуворот',Math.round(d.adodge)+'%'],
-['Сниж. урона',Math.round((d.dmgTakenReduction||0)*100)+'%'],
-['Вампиризм',Math.round((d.lifesteal||0)*100)+'%']
-];
+const n1=v=>(Math.round(v*10)/10).toFixed(1);
+const pc=v=>Math.round(v*100)+'%';
+const sec=v=>(60/Math.max(1,v)).toFixed(2)+' с';
+const row=(label,val)=>'<div class="derived-row"><span>'+label+'</span><strong>'+val+'</strong></div>';
+const group=(title,rows)=>'<div class="derived-group">'+title+'</div>'+rows.map(r=>row(r[0],r[1])).join('');
 let html='';
-rows.forEach(r=>{html+='<div class="stat-row"><span>'+r[0]+':</span><strong>'+r[1]+'</strong></div>'});
-html+='<div class="stat-row"><span>Броня:</span><strong>'+
-[d.armor.head,d.armor.chest,d.armor.belly,d.armor.legs].map(v=>Math.round(v*10)/10).join('/')+
-'</strong></div>';
+html+=group('Атака',[
+ ['Ф. атака (pAtk)',n1(d.pAtk)],
+ ['М. атака (mAtk)',n1(d.mAtk)],
+ ['Шанс крита',n1(d.critChance)+'% <span class="dr-sub">('+Math.round(d.critRate)+' рейт.)</span>'],
+ ['Сила крита','×'+(d.critPower/100).toFixed(2)],
+ ['Ф. пробивание',Math.round(d.pPen)+'%'],
+ ['М. пробивание',Math.round(d.mPen)+'%'],
+ ['Мощн. физ. умений',pc(d.physSkillPower)],
+ ['Мощн. маг. умений',pc(d.magSkillPower)],
+ ['Дабл-атака (физ.)',pc(d.doubleAttackChance)],
+ ['Двойной каст (маг.)',pc(d.doubleCastChance)]
+]);
+html+=group('Защита и здоровье',[
+ ['Здоровье',curHp+' / '+d.maxHp],
+ ['Регенерация',n1(d.hpRegen)+' HP/с'],
+ ['Ф. защита',n1(d.pDef)+' <span class="dr-sub">('+n1(d.pDefPct)+'% резист)</span>'],
+ ['М. защита',n1(d.mDef)+' <span class="dr-sub">('+n1(d.mDefPct)+'% резист)</span>'],
+ ['Снижение урона',pc(d.dmgTakenReduction||0)],
+ ['Сопрот. криту',n1(d.critResist||0)+'%'],
+ ['Вампиризм',pc(d.lifesteal||0)],
+ ['Эффект лечения',pc(d.healingEff)],
+ ['Длит. баффов',pc(d.buffDuration)],
+ ['Эффект баффов',pc(d.buffEffect)],
+ ['Сопрот. дебаффам',pc(d.debuffResist)]
+]);
+html+=group('Скорость и прочее',[
+ ['Скор. атаки',n1(d.atkSpd)+' <span class="dr-sub">('+sec(d.atkSpd)+')</span>'],
+ ['Скор. каста',n1(d.castSpd)+' <span class="dr-sub">('+sec(d.castSpd)+')</span>'],
+ ['Сниж. КД физ. умений',pc(d.physCdRed)],
+ ['Сниж. КД маг. умений',pc(d.magCdRed)],
+ ['Шанс дропа','+'+n1(d.dropChanceBonus)+'%'],
+ ['Шанс заточки','+'+Math.round((d.enchantChanceMult-1)*100)+'% <span class="dr-sub">(×'+d.enchantChanceMult.toFixed(2)+')</span>']
+]);
 el.innerHTML=html;
 }
 function renderSkillsTab(){
@@ -1061,7 +1119,7 @@ const cur=state.skillQueue[slotIndex]===sk.id;
 html+='<button class="queue-picker-item'+(locked?' disabled':'')+'"'+(locked?' disabled':'')+' onclick="setQueueSlot('+slotIndex+',\''+sk.id+'\')">'+
 '<span class="qp-icon">'+sk.icon+'</span>'+
 '<div><div class="qp-name">'+sk.name+(cur?' ✓':'')+'</div>'+
-'<div class="qp-desc">'+(locked?'Закрыто':'Ур. '+lv)+' • '+(sk.cost||0)+' рес. • КД '+(sk.cd||0)+'с</div></div>'+
+'<div class="qp-desc">'+(locked?'Закрыто':'Ур. '+lv)+' • КД '+(sk.cd||0)+'с</div></div>'+
 '</button>';
 });
 html+='</div>';
@@ -1095,29 +1153,43 @@ tile.innerHTML=
 container.appendChild(tile);
 });
 }
+function renderStatsRows(){
+const el=document.getElementById('stats-rows');
+if(!el)return;
+let html='';
+STAT_KEYS.forEach(k=>{
+const def=STAT_DEFS[k];
+const val=tempStats[k];
+html+='<div class="stat-block">'+
+'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\')" title="'+def.perPoint+'">'+def.icon+' '+def.name+' <span class="stat-short">'+def.short+'</span></span>'+
+'<div class="stat-controls">'+
+'<button class="stat-btn" id="btn-minus-'+k+'" onclick="changeTempStat(\''+k+'\',-1)" '+(val<=state.baseStats[k]?'disabled':'')+'>-</button>'+
+'<strong id="val-'+k+'" class="stat-val">'+val+'</strong>'+
+'<button class="stat-btn" id="btn-plus-'+k+'" onclick="changeTempStat(\''+k+'\',1)" '+(tempFree<=0?'disabled':'')+'>+</button>'+
+'</div></div>'+
+'<div class="stat-hint" onclick="openStatDetail(\''+k+'\')" title="'+def.perPoint+'"><span>'+def.perPoint+'</span><span class="stat-bps">'+getStatBpPips(val,def)+'</span></div>'+
+'</div>';
+});
+el.innerHTML=html;
+}
 function renderCharacter(){
 const fpEl=document.getElementById('free-points');
 if(fpEl)fpEl.textContent=tempFree;
-['str','agi','int','end'].forEach(k=>{
-const valEl=document.getElementById('val-'+k);
-if(valEl)valEl.textContent=tempStats[k];
-const minusBtn=document.getElementById('btn-minus-'+k);
-if(minusBtn)minusBtn.disabled=(tempStats[k]<=state.baseStats[k]);
-const plusBtn=document.getElementById('btn-plus-'+k);
-if(plusBtn)plusBtn.disabled=(tempFree<=0);
-});
+renderStatsRows();
 const saveBtn=document.getElementById('btn-save-stats');
 if(saveBtn){
-const hasUnsaved=['str','agi','int','end'].some(k=>tempStats[k]!==state.baseStats[k]);
+const hasUnsaved=STAT_KEYS.some(k=>tempStats[k]!==state.baseStats[k]);
 saveBtn.disabled=!hasUnsaved;
 }
 const d=calcDerivedStats(tempStats,state.equipped);
 const classNameEl=document.getElementById('stats-class-name');
 if(classNameEl)classNameEl.textContent=CLASSES[state.classId].name;
+const lvlEl=document.getElementById('stats-level');
+if(lvlEl)lvlEl.textContent=state.level;
 const xpEl=document.getElementById('stats-xp');
 if(xpEl){
 const need=xpNeeded(state.level);
-xpEl.textContent=state.level>=10?'МАКС':(state.xp+' / '+need);
+xpEl.textContent=state.level>=MAX_LEVEL?'МАКС':(state.xp+' / '+need);
 }
 renderDerivedStatsList(d);
 renderClassSelector();

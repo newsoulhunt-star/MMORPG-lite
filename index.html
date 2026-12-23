@@ -41,10 +41,6 @@
 <span class="hud-bar hud-xp-bar" id="hud-xp-wrap" title="Опыт: МАКС">
 <span class="hud-xp-fill" id="hdr-xp-bar" style="width: 100%;"></span>
 </span>
-<span class="hud-bar hud-res-bar" id="hud-res-wrap" title="Ярость: 75 / 75">
-<span class="hud-res-fill" id="hdr-res-bar" style="width:100%"></span>
-<span class="hud-bar-text" id="hdr-res-text">75</span>
-</span>
 </span>
 </div>
 <span class="hud-location" id="hdr-location">🏰 Город</span>
@@ -59,16 +55,11 @@
 <div class="card">
 <div class="card-body">
 <div class="creation-title">Создание персонажа</div>
-<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик.</div>
+<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик. За каждый уровень даётся 1 очко; капа нет, пороги 30/40/50 считаются по итоговому значению и суммируются.</div>
 <strong class="section-title">Класс</strong>
 <div class="class-selector" id="creation-class-selector"></div>
 <strong class="section-title">Характеристики — свободных очков: <span id="c-free-points" style="color:var(--accent)">10</span></strong>
-<div id="creation-stats">
-<div class="stat-row"><span>Сила:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-str" onclick="changeCreationStat('str',-1)">-</button><strong id="c-val-str" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-str" onclick="changeCreationStat('str',1)">+</button></div></div>
-<div class="stat-row"><span>Ловкость:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-agi" onclick="changeCreationStat('agi',-1)">-</button><strong id="c-val-agi" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-agi" onclick="changeCreationStat('agi',1)">+</button></div></div>
-<div class="stat-row"><span>Интуиция:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-int" onclick="changeCreationStat('int',-1)">-</button><strong id="c-val-int" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-int" onclick="changeCreationStat('int',1)">+</button></div></div>
-<div class="stat-row"><span>Выносливость:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-end" onclick="changeCreationStat('end',-1)">-</button><strong id="c-val-end" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-end" onclick="changeCreationStat('end',1)">+</button></div></div>
-</div>
+<div id="creation-stats"></div>
 <button class="btn" id="btn-create-confirm" style="width:100%;margin-top:8px" onclick="confirmCreation()" disabled="">Начать приключение</button>
 </div>
 </div>
@@ -215,18 +206,16 @@
 <div class="stats-two-col">
 <div class="stats-panel">
 <strong class="section-title">Характеристики</strong>
-<div class="stats-meta">Класс: <strong id="stats-class-name">Берсерк</strong></div>
-<div class="stats-meta-muted">Опыт: <strong id="stats-xp">МАКС</strong></div>
-<div class="stats-free-points"><span>Свободно:</span><strong id="free-points">0</strong></div>
-<div class="stat-row"><span>Сила:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-str" onclick="changeTempStat('str',-1)" disabled="">-</button><strong id="val-str" style="width:16px;text-align:center">17</strong><button class="stat-btn" id="btn-plus-str" onclick="changeTempStat('str',1)" disabled="">+</button></div></div>
-<div class="stat-row"><span>Ловкость:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-agi" onclick="changeTempStat('agi',-1)" disabled="">-</button><strong id="val-agi" style="width:16px;text-align:center">14</strong><button class="stat-btn" id="btn-plus-agi" onclick="changeTempStat('agi',1)" disabled="">+</button></div></div>
-<div class="stat-row"><span>Интуиция:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-int" onclick="changeTempStat('int',-1)" disabled="">-</button><strong id="val-int" style="width:16px;text-align:center">3</strong><button class="stat-btn" id="btn-plus-int" onclick="changeTempStat('int',1)" disabled="">+</button></div></div>
-<div class="stat-row"><span>Выносливость:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-end" onclick="changeTempStat('end',-1)" disabled="">-</button><strong id="val-end" style="width:16px;text-align:center">6</strong><button class="stat-btn" id="btn-plus-end" onclick="changeTempStat('end',1)" disabled="">+</button></div></div>
+<div class="stats-meta">Класс: <strong id="stats-class-name">Странник</strong></div>
+<div class="stats-meta-muted">Уровень: <strong id="stats-level">1</strong>/50 • Опыт: <strong id="stats-xp">0 / 100</strong></div>
+<div class="stats-free-points"><span>Свободных очков:</span><strong id="free-points">10</strong></div>
+<div id="stats-rows"></div>
+<div class="stats-legend">+1 очко характеристик за уровень. Кап отсутствует. Пороги 30/40/50 считаются по итоговому значению; их бонусы суммируются. Нажмите на характеристику, чтобы увидеть все пороги.</div>
 <button class="btn" id="btn-save-stats" onclick="saveStats()" disabled="">Сохранить</button>
 </div>
 <div class="stats-panel">
-<strong class="section-title">Текущие</strong>
-<div id="derived-stats-list"><div class="stat-row"><span>Здоровье:</span><strong>60 / 60</strong></div><div class="stat-row"><span>Урон:</span><strong>25 - 46</strong></div><div class="stat-row"><span>Скор. атаки:</span><strong>30 (×1.0)</strong></div><div class="stat-row"><span>Крит:</span><strong>15%</strong></div><div class="stat-row"><span>Антикрит:</span><strong>9%</strong></div><div class="stat-row"><span>Уворот:</span><strong>82%</strong></div><div class="stat-row"><span>Антиуворот:</span><strong>42%</strong></div><div class="stat-row"><span>Сниж. урона:</span><strong>0%</strong></div><div class="stat-row"><span>Вампиризм:</span><strong>0%</strong></div><div class="stat-row"><span>Броня:</span><strong>2/17/12/2</strong></div></div>
+<strong class="section-title">Итоговые параметры</strong>
+<div id="derived-stats-list"></div>
 </div>
 </div>
 <div class="class-test-section">
