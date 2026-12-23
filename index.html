@@ -33,12 +33,15 @@
 <span class="hud-name-row">
 <span class="hud-name">Странник</span>
 </span>
+<span class="hud-bar-row">
+<span class="hud-bar-tag">❤</span>
 <span class="hud-bar hud-hp-bar" id="hud-hp-wrap" title="Здоровье: 60 / 60">
 <span class="hud-hp-fill" id="hdr-hp-bar" style="width:100%"></span>
 <span class="hud-bar-text" id="hdr-hp-text">60/60</span>
 </span>
-<span class="hud-xp-row">
-<span class="hud-lvl" id="hdr-char-lvl">Lvl 1</span>
+</span>
+<span class="hud-bar-row">
+<span class="hud-lvl hud-bar-tag" id="hdr-char-lvl">Lvl 1</span>
 <span class="hud-bar hud-xp-bar" id="hud-xp-wrap" title="Опыт: МАКС">
 <span class="hud-xp-fill" id="hdr-xp-bar" style="width: 100%;"></span>
 <span class="hud-bar-text hud-xp-text" id="hdr-xp-text">100%</span>
@@ -46,9 +49,8 @@
 </span>
 </span>
 </div>
-<span class="hud-location" id="hdr-location">🏰 Город</span>
 <div class="hud-right">
-<button class="hud-btn hud-back" id="hdr-back" onclick="handleHudBack()">← В город</button>
+<button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
 <button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
 <button class="hud-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
 <span class="hud-gold">💰 <span id="hdr-credits">4031</span></span>

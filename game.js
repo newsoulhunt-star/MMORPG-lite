@@ -3,22 +3,16 @@ function hudPlayerKey(e){
 if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacter()}
 }
 function updateHud(){
-const locPill=document.getElementById('hdr-location');
-const backBtn=document.getElementById('hdr-back');
-if(!locPill||!backBtn)return;
-let locName='🏰 Город';
-if(currentScreen==='character')locName=SCREEN_LOCATION_NAMES[characterReturnScreen]||'🏰 Город';
-else if(currentScreen==='creation')locName='Создание';
-else if(currentScreen==='combat')locName='⚔ Бой';
-else locName=SCREEN_LOCATION_NAMES[currentScreen]||'🏰 Город';
-locPill.textContent=locName;
-if(currentScreen==='city'||currentScreen==='creation'||currentScreen==='combat'){backBtn.classList.remove('visible')}
-else if(currentScreen==='character'){backBtn.classList.add('visible');backBtn.textContent='← Назад'}
-else{backBtn.classList.add('visible');backBtn.textContent='← В город'}
+const cityBtn=document.getElementById('hdr-city');
+if(cityBtn){
+cityBtn.classList.toggle('current',currentScreen==='city');
+cityBtn.title=currentScreen==='city'?'Вы в городе':'Вернуться в город';
 }
-function handleHudBack(){
-if(currentScreen==='character')closeCharacter();
-else if(currentScreen!=='city'&&currentScreen!=='creation'&&currentScreen!=='combat')switchTab('city');
+}
+function handleHudCity(){
+if(currentScreen==='city')return;
+if(combat&&!combat.finished){showToast('Сначала завершите бой');return}
+switchTab('city');
 }
 function showScreen(tabId){
 currentScreen=tabId;
