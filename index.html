@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#161412">
+<title>Браузерная РПГ — Старый Город</title>
+<!--
+  ИСПРАВЛЕННЫЕ БАГИ:
+  1) HUD: перестроен на div вместо button (Safari ломал flex внутри button),
+     полоски с фиксированной высотой и текстом, который физически не может
+     наложиться на соседние строки; шапка аккуратно переносится на узких экранах.
+  2) Лес: авто-респавн после победы не срабатывал из-за условия !combat.finished
+     (finished уже был true). Условие исправлено, добавлен таймер респавна,
+     серия охоты (счётчик убийств/наград) и тост с добычей.
+  3) «Покинуть бой»: кнопка игнорировала завершённый бой (окно между смертью
+     зверя и респавном / после модалки). Теперь выход работает всегда,
+     таймер респавна отменяется, HP не «воскрешается» читерски после смерти.
+  ДОПОЛНИТЕЛЬНО: наёмник в 2v2 бил своих (перепутана сторона цели) — исправлено;
+     очередь умений с базовой атакой в слоте 1 блокировала все остальные умения —
+     теперь приоритет у готовых небазовых; анимации удара/цифры урона больше не
+     уничтожаются перерисовкой каждый тик; починены отсутствовавшие стили
+     материалов/деталей предметов; валидация сейва; стилизованные скроллбары.
+-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+<header>
+<div class="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
+<span class="hud-class-icon" id="hud-class-icon">🪓</span>
+<span class="hud-avatar" id="hud-avatar">🧍</span>
+<span class="hud-player-info">
+<span class="hud-name-row">
+<span class="hud-name">Странник</span>
+<span class="hud-level" id="hdr-char-lvl">Lvl 10</span>
+</span>
+<span class="hud-bar hud-hp-bar" id="hud-hp-wrap" title="Здоровье: 60 / 60">
+<span class="hud-hp-fill" id="hdr-hp-bar" style="width:100%"></span>
+<span class="hud-bar-text" id="hdr-hp-text">60/60</span>
+</span>
+<span class="hud-bar hud-xp-bar" id="hud-xp-wrap" title="Опыт: МАКС">
+<span class="hud-xp-fill" id="hdr-xp-bar" style="width: 100%;"></span>
+</span>
+<span class="hud-bar hud-res-bar" id="hud-res-wrap" title="Ярость: 75 / 75">
+<span class="hud-res-fill" id="hdr-res-bar" style="width:100%"></span>
+<span class="hud-bar-text" id="hdr-res-text">75</span>
+</span>
+</span>
+</div>
+<span class="hud-location" id="hdr-location">🏰 Город</span>
+<div class="hud-right">
+<button class="hud-btn hud-back" id="hdr-back" onclick="handleHudBack()">← В город</button>
+<button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
+<button class="hud-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
+<span class="hud-gold">💰 <span id="hdr-credits">4031</span></span>
+</div>
+</header>
+<section id="screen-creation" class="screen">
+<div class="card">
+<div class="card-body">
+<div class="creation-title">Создание персонажа</div>
+<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик.</div>
+<strong class="section-title">Класс</strong>
+<div class="class-selector" id="creation-class-selector"></div>
+<strong class="section-title">Характеристики — свободных очков: <span id="c-free-points" style="color:var(--accent)">10</span></strong>
+<div id="creation-stats">
+<div class="stat-row"><span>Сила:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-str" onclick="changeCreationStat('str',-1)">-</button><strong id="c-val-str" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-str" onclick="changeCreationStat('str',1)">+</button></div></div>
+<div class="stat-row"><span>Ловкость:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-agi" onclick="changeCreationStat('agi',-1)">-</button><strong id="c-val-agi" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-agi" onclick="changeCreationStat('agi',1)">+</button></div></div>
+<div class="stat-row"><span>Интуиция:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-int" onclick="changeCreationStat('int',-1)">-</button><strong id="c-val-int" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-int" onclick="changeCreationStat('int',1)">+</button></div></div>
+<div class="stat-row"><span>Выносливость:</span><div class="stat-controls"><button class="stat-btn" id="c-btn-minus-end" onclick="changeCreationStat('end',-1)">-</button><strong id="c-val-end" style="width:20px;text-align:center">3</strong><button class="stat-btn" id="c-btn-plus-end" onclick="changeCreationStat('end',1)">+</button></div></div>
+</div>
+<button class="btn" id="btn-create-confirm" style="width:100%;margin-top:8px" onclick="confirmCreation()" disabled="">Начать приключение</button>
+</div>
+</div>
+</section>
+<section id="screen-city" class="screen active">
+<div class="city-map-wrap">
+<div class="city-map-wall"></div>
+<div class="city-map-compass">N ▲</div>
+<svg class="map-roads" viewBox="0 0 100 100" preserveAspectRatio="none">
+<path d="M50 50 L50 12"></path>
+<path d="M50 50 L22 30"></path>
+<path d="M50 50 L78 30"></path>
+<path d="M50 50 L80 60"></path>
+<path d="M50 50 L20 64"></path>
+<path d="M50 50 L34 86"></path>
+<path d="M50 50 L66 86"></path>
+</svg>
+<div class="map-center"><span>📍</span>Площадь</div>
+<div id="city-map-nodes"><button class="map-node" style="left: 50%; top: 12%;"><span class="node-icon">🌲</span><span class="node-label">Лес</span></button><button class="map-node" style="left: 22%; top: 30%;"><span class="node-icon">🍺</span><span class="node-label">Таверна</span></button><button class="map-node" style="left: 78%; top: 30%;"><span class="node-icon">🛒</span><span class="node-label">Лавка</span></button><button class="map-node" style="left: 20%; top: 64%;"><span class="node-icon">🔨</span><span class="node-label">Мастерская</span></button><button class="map-node" style="left: 80%; top: 60%;"><span class="node-icon">⚔</span><span class="node-label">Арена</span></button><button class="map-node" style="left: 34%; top: 86%;"><span class="node-icon">⛏</span><span class="node-label">Шахта</span></button><button class="map-node" style="left: 66%; top: 86%;"><span class="node-icon">🔥</span><span class="node-label">Кузница</span></button></div>
+</div>
+</section>
+<section id="screen-tavern" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">🍺 Таверна «Пьяный Вепрь»</span></div>
+<div class="card-body">
+<div class="npc-box" style="margin-bottom:8px">
+<div class="npc-avatar">👩‍⚕️</div>
+<div class="dialogue-box">
+<div style="font-weight:bold;color:var(--accent);font-size:0.82rem">Знахарка Мирта</div>
+<div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px">Лечит раны за плату (2 кр. за 1 HP)</div>
+<button class="btn" onclick="healAtTavern()">💊 Лечиться</button>
+</div>
+</div>
+<div class="npc-box">
+<div class="npc-avatar">🧙‍♂️</div>
+<div class="dialogue-box">
+<div style="font-weight:bold;color:var(--accent);font-size:0.82rem">Магистр Алдрик</div>
+<div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px">Хранитель библиотеки</div>
+<div id="tavern-quests"><div class="quest-card"><div class="quest-title">📜 Поиски Древнего свитка</div><div class="quest-desc">Победи любого противника.</div><div class="quest-status ready"><strong style="color:#68d391">Готово!</strong> <span style="color:var(--accent)">Награда: 100 кр., +3 стат</span></div><div class="quest-actions"><button class="btn" onclick="completeQuest('scroll')">Сдать</button></div></div><div class="quest-card"><div class="quest-title">🦷 Поставка материалов</div><div class="quest-desc">Принеси 5 клыков и 3 шкуры.</div><div class="quest-status"><strong style="color:#68d391">Завершено.</strong> <span style="color:var(--accent)">Награда: 150 кр., +2 умений</span></div></div><div class="quest-card"><div class="quest-title">🐉 Покоритель дракона</div><div class="quest-desc">Победи Молодого Дракона.</div><div class="quest-status"><strong>В процессе</strong>. <span style="color:var(--accent)">Награда: 300 кр., +5 стат</span></div></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="screen-shop" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">🛒 Торговая лавка</span></div>
+<div class="card-body">
+<div class="vendor-bar">
+<button class="vendor-chip" onclick="toggleVendorInfo('shop')"><span class="vendor-avatar">🧑‍💼</span><span class="vendor-name">Купец Ганс</span><span class="vendor-chevron">▾</span></button>
+</div>
+<div id="vendor-info-shop" class="vendor-info" style="display:none">
+<div class="vendor-info-name">🧑‍💼 Купец Ганс</div>
+<div class="vendor-info-desc">«Покупаю и продаю! Снаряжение, материалы, настойки.»</div>
+</div>
+<div class="compact-grid" id="shop-grid"><button class="compact-item"><span class="ci-icon">🧪</span><span class="ci-name">Настойка лекаря</span><span class="ci-price">20 кр.</span></button><button class="compact-item"><span class="ci-icon">⚔</span><span class="ci-name">Железный меч</span><span class="ci-price">65 кр.</span></button><button class="compact-item"><span class="ci-icon">🔪</span><span class="ci-name">Кинжал</span><span class="ci-price">45 кр.</span></button><button class="compact-item"><span class="ci-icon">🪓</span><span class="ci-name">Секира</span><span class="ci-price">80 кр.</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Крепкий щит</span><span class="ci-price">55 кр.</span></button><button class="compact-item"><span class="ci-icon">🦷</span><span class="ci-name">Кабаний клык</span><span class="ci-price">25 кр.</span></button><button class="compact-item"><span class="ci-icon">🐺</span><span class="ci-name">Волчья шкура</span><span class="ci-price">35 кр.</span></button><button class="compact-item"><span class="ci-icon">🐾</span><span class="ci-name">Медвежий коготь</span><span class="ci-price">55 кр.</span></button><button class="compact-item"><span class="ci-icon">🟫</span><span class="ci-name">Кожа</span><span class="ci-price">15 кр.</span></button></div>
+<div id="shop-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на товар.</div>
+</div>
+</div>
+</section>
+<section id="screen-forest" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">🌲 Тёмный Лес</span></div>
+<div class="card-body">
+<div class="compact-cards" id="forest-enemy-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐗</span><span class="compact-card-name">Дикий Кабан</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('boar','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐺</span><span class="compact-card-name">Серый Волк</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('wolf','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐻</span><span class="compact-card-name">Бурый Медведь</span><span class="compact-card-lvl">Lvl 3</span></div><button class="btn" onclick="startCombat('bear','forest')">🏹 Охотиться</button></div><div class="compact-card boss"><div class="compact-card-boss-tag">🐉 БОСС</div><div class="compact-card-head"><span class="compact-card-icon">🐉</span><span class="compact-card-name">Молодой Дракон</span><span class="compact-card-lvl">Lvl 5</span></div><button class="btn" onclick="startCombat('young_dragon','forest')">🏹 Охотиться</button></div></div>
+</div>
+</div>
+</section>
+<section id="screen-arena" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">⚔ Бойцовская Арена</span></div>
+<div class="card-body">
+<div class="arena-2v2-box">
+<div><strong>⚔ Тестовый бой 2 на 2</strong><small>Вы и наёмник против двух стражников</small></div>
+<button class="btn" onclick="start2v2Combat()">⚔ 2 на 2</button>
+</div>
+<div class="compact-cards cols-3" id="bot-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🌾</span><span class="compact-card-name">Тренировочное Чучело</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('scarecrow','arena')">⚔ Напасть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">💂</span><span class="compact-card-name">Новобранец Стражи</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('novice_guard','arena')">⚔ Напасть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🥷</span><span class="compact-card-name">Ловкий Головорез</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('shadow_cutthroat','arena')">⚔ Напасть</button></div></div>
+</div>
+</div>
+</section>
+<section id="screen-craftsman" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">🔨 Мастерская Ремесленника</span></div>
+<div class="card-body">
+<div class="vendor-bar">
+<button class="vendor-chip" onclick="toggleVendorInfo('craftsman')"><span class="vendor-avatar">🧔</span><span class="vendor-name">Мастер Борг</span><span class="vendor-chevron">▾</span></button>
+</div>
+<div id="vendor-info-craftsman" class="vendor-info" style="display:none">
+<div class="vendor-info-name">🧔 Мастер Борг</div>
+<div class="vendor-info-desc">«Принёс шкуры и клыки? Сделаю крепкое снаряжение.»</div>
+</div>
+<div class="materials-strip" id="craft-materials"><div class="mat-chip" title="Острый клык."><span style="font-size:0.78rem">🦷</span><span>Кабаний клык</span><span style="color:var(--accent);font-weight:bold">30</span></div><div class="mat-chip" title="Прочная шкура."><span style="font-size:0.78rem">🐺</span><span>Волчья шкура</span><span style="color:var(--accent);font-weight:bold">4</span></div><div class="mat-chip" title="Крепкий коготь."><span style="font-size:0.78rem">🐾</span><span>Медвежий коготь</span><span style="color:var(--accent);font-weight:bold">82</span></div><div class="mat-chip" title="Выделанная кожа."><span style="font-size:0.78rem">🟫</span><span>Кожа</span><span style="color:var(--accent);font-weight:bold">163</span></div><div class="mat-chip" title="Чешуя дракона."><span style="font-size:0.78rem">🐲</span><span>Драконья чешуя</span><span style="color:var(--accent);font-weight:bold">3</span></div><div class="mat-chip" title="Простая руда."><span style="font-size:0.78rem">🟤</span><span>Медная руда</span><span style="color:var(--accent);font-weight:bold">1</span></div><div class="mat-chip" title="Прочная руда."><span style="font-size:0.78rem">⚙️</span><span>Железная руда</span><span style="color:var(--accent);font-weight:bold">0</span></div><div class="mat-chip" title="Редкая руда."><span style="font-size:0.78rem">💎</span><span>Мифриловая руда</span><span style="color:var(--accent);font-weight:bold">3</span></div></div>
+<div class="compact-grid" id="recipe-grid"><button class="compact-item"><span class="ci-icon">🪖</span><span class="ci-name">Шлем Охотника</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Кожаные наплечники</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🗡</span><span class="ci-name">Клинок из клыков</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🥋</span><span class="ci-name">Волчья куртка</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">👢</span><span class="ci-name">Медвежьи поножи</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Медвежий щит</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🦴</span><span class="ci-name">Костяной браслет</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🐺</span><span class="ci-name">Талисман Волка</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🐻</span><span class="ci-name">Талисман Медведя</span><span class="ci-badge">✓</span></button></div>
+<div id="recipe-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
+</div>
+</div>
+</section>
+<section id="screen-mine" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">⛏ Шахта</span></div>
+<div class="card-body">
+<div class="skills-info" id="mine-skill-info">Навык «Добыча руды»: <strong>ур. 10</strong> • Опыт: <strong>0 / МАКС</strong></div>
+<div class="compact-cards cols-3" id="mine-ore-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🟤</span><span class="compact-card-name">Медная руда</span></div><button class="btn" onclick="mineOre('copper_ore')">⛏ Добыть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">⚙️</span><span class="compact-card-name">Железная руда</span></div><button class="btn" onclick="mineOre('iron_ore')">⛏ Добыть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">💎</span><span class="compact-card-name">Мифриловая руда</span></div><button class="btn" onclick="mineOre('mithril_ore')">⛏ Добыть</button></div></div>
+</div>
+</div>
+</section>
+<section id="screen-blacksmith" class="screen">
+<div class="card">
+<div class="card-header"><span class="card-title">🔥 Кузница</span></div>
+<div class="card-body">
+<div class="vendor-bar">
+<button class="vendor-chip" onclick="toggleVendorInfo('blacksmith')"><span class="vendor-avatar">🧔‍♂️</span><span class="vendor-name">Кузнец Дорин</span><span class="vendor-chevron">▾</span></button>
+</div>
+<div id="vendor-info-blacksmith" class="vendor-info" style="display:none">
+<div class="vendor-info-name">🧔‍♂️ Кузнец Дорин</div>
+<div class="vendor-info-desc">«Руда — основа. Иногда выходит нечто исключительное!»</div>
+</div>
+<div class="skills-info" id="blacksmith-skill-info">Навык «Кузнец»: <strong>ур. 6</strong> • Опыт: <strong>180 / 240</strong> • Шанс искл.: <strong>25%</strong></div>
+<div class="compact-grid" id="blacksmith-recipe-grid"><button class="compact-item"><span class="ci-icon">🗡</span><span class="ci-name">Медный меч</span></button><button class="compact-item"><span class="ci-icon">🪖</span><span class="ci-name">Медный шлем</span></button><button class="compact-item"><span class="ci-icon">⚔</span><span class="ci-name">Железный меч</span></button><button class="compact-item"><span class="ci-icon">🥋</span><span class="ci-name">Железная кираса</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Железные наплечники</span></button><button class="compact-item"><span class="ci-icon">✨</span><span class="ci-name">Мифриловый клинок</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Мифриловый доспех</span></button><button class="compact-item"><span class="ci-icon">✨</span><span class="ci-name">Мифриловые наплечники</span><span class="ci-badge">✓</span></button></div>
+<div id="blacksmith-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
+</div>
+</div>
+</section>
+<section id="screen-character" class="screen">
+<div class="card">
+<div class="char-tabs">
+<button class="char-tab active" id="char-tab-btn-inventory" onclick="switchCharTab('inventory')"><span class="tab-icon">🎒</span><span>Инвентарь</span></button>
+<button class="char-tab" id="char-tab-btn-stats" onclick="switchCharTab('stats')"><span class="tab-icon">📊</span><span>Характеристики</span></button>
+<button class="char-tab" id="char-tab-btn-skills" onclick="switchCharTab('skills')"><span class="tab-icon">✨</span><span>Умения</span></button>
+</div>
+<div id="char-pane-inventory" class="char-tab-pane active">
+<div class="doll-area" id="doll-area"><div class="doll-col"><div class="equip-slot" data-doll-slot="mask" onclick="equipSlotClick('mask')" title="Маска"><span class="slot-mini-label">Маска</span></div><div class="equip-slot filled exceptional" data-doll-slot="armor" onclick="equipSlotClick('armor')" title="Нагрудник"><span class="slot-icon">🛡</span><span class="slot-mini-label">✦</span></div><div class="equip-slot" data-doll-slot="gloves" onclick="equipSlotClick('gloves')" title="Перчатки"><span class="slot-mini-label">Перчатки</span></div><div class="equip-slot" data-doll-slot="weapon1" onclick="equipSlotClick('weapon1')" title="Оружие I"><span class="slot-mini-label">Оружие</span></div><div class="equip-slot" data-doll-slot="pants" onclick="equipSlotClick('pants')" title="Нижние доспехи"><span class="slot-mini-label">Нижние</span></div><div class="equip-slot filled" data-doll-slot="boots" onclick="equipSlotClick('boots')" title="Ботинки"><span class="slot-icon">👢</span><span class="slot-mini-label"></span></div></div><div class="doll-center"><div class="equip-slot" data-doll-slot="crown" onclick="equipSlotClick('crown')" title="Венец"><span class="slot-mini-label">Венец</span></div><div class="doll-emoji">🧍</div><div class="doll-hp-wrap"><div class="hud-bar hud-hp-bar"><span class="hud-hp-fill" style="width:100%"></span><span class="hud-bar-text">60/60</span></div></div><div class="doll-bottom-row"><div class="equip-slot" data-doll-slot="earring1" onclick="equipSlotClick('earring1')" title="Серьга I"><span class="slot-mini-label">Серьга</span></div><div class="equip-slot" data-doll-slot="earring2" onclick="equipSlotClick('earring2')" title="Серьга II"><span class="slot-mini-label">Серьга</span></div><div class="equip-slot" data-doll-slot="ring1" onclick="equipSlotClick('ring1')" title="Кольцо I"><span class="slot-mini-label">Кольцо</span></div><div class="equip-slot" data-doll-slot="ring2" onclick="equipSlotClick('ring2')" title="Кольцо II"><span class="slot-mini-label">Кольцо</span></div></div></div><div class="doll-col"><div class="equip-slot filled" data-doll-slot="helmet" onclick="equipSlotClick('helmet')" title="Шлем"><span class="slot-icon">🪖</span><span class="slot-mini-label"></span></div><div class="equip-slot" data-doll-slot="amulet" onclick="equipSlotClick('amulet')" title="Амулет"><span class="slot-mini-label">Амулет</span></div><div class="equip-slot filled exceptional" data-doll-slot="shoulders" onclick="equipSlotClick('shoulders')" title="Наплечники"><span class="slot-icon">✨</span><span class="slot-mini-label">✦</span></div><div class="equip-slot" data-doll-slot="cloak" onclick="equipSlotClick('cloak')" title="Плащ"><span class="slot-mini-label">Плащ</span></div><div class="equip-slot" data-doll-slot="belt" onclick="equipSlotClick('belt')" title="Пояс"><span class="slot-mini-label">Пояс</span></div><div class="equip-slot" data-doll-slot="weapon2" onclick="equipSlotClick('weapon2')" title="Щит / Оружие II"><span class="slot-mini-label">Щит</span></div><div class="equip-slot" data-doll-slot="bracelet" onclick="equipSlotClick('bracelet')" title="Браслет"><span class="slot-mini-label">Браслет</span></div></div></div>
+<div class="inv-right">
+<div class="inv-subtabs">
+<button class="inv-subtab active" id="inv-subtab-gear" onclick="switchInvSubTab('gear')">Снаряж.</button>
+<button class="inv-subtab" id="inv-subtab-materials" onclick="switchInvSubTab('materials')">Материалы</button>
+<button class="inv-subtab" id="inv-subtab-quests" onclick="switchInvSubTab('quests')">Квесты</button>
+</div>
+<div class="inv-grid-5" id="inv-grid"><div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">Рюкзак пуст.</div></div>
+<div id="inv-detail" class="inv-action-panel empty">Нажмите на предмет.</div>
+</div>
+</div>
+<div id="char-pane-stats" class="char-tab-pane">
+<div class="stats-two-col">
+<div class="stats-panel">
+<strong class="section-title">Характеристики</strong>
+<div class="stats-meta">Класс: <strong id="stats-class-name">Берсерк</strong></div>
+<div class="stats-meta-muted">Опыт: <strong id="stats-xp">МАКС</strong></div>
+<div class="stats-free-points"><span>Свободно:</span><strong id="free-points">0</strong></div>
+<div class="stat-row"><span>Сила:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-str" onclick="changeTempStat('str',-1)" disabled="">-</button><strong id="val-str" style="width:16px;text-align:center">17</strong><button class="stat-btn" id="btn-plus-str" onclick="changeTempStat('str',1)" disabled="">+</button></div></div>
+<div class="stat-row"><span>Ловкость:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-agi" onclick="changeTempStat('agi',-1)" disabled="">-</button><strong id="val-agi" style="width:16px;text-align:center">14</strong><button class="stat-btn" id="btn-plus-agi" onclick="changeTempStat('agi',1)" disabled="">+</button></div></div>
+<div class="stat-row"><span>Интуиция:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-int" onclick="changeTempStat('int',-1)" disabled="">-</button><strong id="val-int" style="width:16px;text-align:center">3</strong><button class="stat-btn" id="btn-plus-int" onclick="changeTempStat('int',1)" disabled="">+</button></div></div>
+<div class="stat-row"><span>Выносливость:</span><div class="stat-controls"><button class="stat-btn" id="btn-minus-end" onclick="changeTempStat('end',-1)" disabled="">-</button><strong id="val-end" style="width:16px;text-align:center">6</strong><button class="stat-btn" id="btn-plus-end" onclick="changeTempStat('end',1)" disabled="">+</button></div></div>
+<button class="btn" id="btn-save-stats" onclick="saveStats()" disabled="">Сохранить</button>
+</div>
+<div class="stats-panel">
+<strong class="section-title">Текущие</strong>
+<div id="derived-stats-list"><div class="stat-row"><span>Здоровье:</span><strong>60 / 60</strong></div><div class="stat-row"><span>Урон:</span><strong>25 - 46</strong></div><div class="stat-row"><span>Скор. атаки:</span><strong>30 (×1.0)</strong></div><div class="stat-row"><span>Крит:</span><strong>15%</strong></div><div class="stat-row"><span>Антикрит:</span><strong>9%</strong></div><div class="stat-row"><span>Уворот:</span><strong>82%</strong></div><div class="stat-row"><span>Антиуворот:</span><strong>42%</strong></div><div class="stat-row"><span>Сниж. урона:</span><strong>0%</strong></div><div class="stat-row"><span>Вампиризм:</span><strong>0%</strong></div><div class="stat-row"><span>Броня:</span><strong>2/17/12/2</strong></div></div>
+</div>
+</div>
+<div class="class-test-section">
+<strong class="section-title">Сменить класс (тест)</strong>
+<div class="class-selector" id="class-selector"><button class="class-btn"><span class="cb-icon">🛡</span><span><span class="cb-name">Рыцарь</span><br><span class="cb-desc">Танк с мечом и щитом.</span></span></button><button class="class-btn"><span class="cb-icon">🏹</span><span><span class="cb-name">Лучник</span><br><span class="cb-desc">Дальний боец.</span></span></button><button class="class-btn active"><span class="cb-icon">🪓</span><span><span class="cb-name">Берсерк</span><br><span class="cb-desc">Воин с двуручником.</span></span></button></div>
+</div>
+</div>
+<div id="char-pane-skills" class="char-tab-pane">
+<div class="skills-info" id="skills-info">Класс: <strong>🪓 Берсерк</strong> • Очки умений: <strong>0</strong></div>
+<div class="queue-section">
+<div class="queue-title">⚔ Очередь умений (автобой) — нажмите слот</div>
+<div class="queue-slots" id="queue-slots"><div class="queue-slot filled"><span class="qs-num">1</span><span class="qs-icon">🩸</span><span class="qs-name">Кровожадность</span></div><div class="queue-slot filled"><span class="qs-num">2</span><span class="qs-icon">🪓</span><span class="qs-name">Рассекающий</span></div><div class="queue-slot"><span class="qs-num">3</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">4</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div></div>
+</div>
+<div class="skills-mosaic">
+<div class="skills-col">
+<div class="skills-col-title">Активные</div>
+<div class="skills-tiles" id="active-skills-list"><div class="skill-tile"><div class="skill-tile-icon">🪓</div><div class="skill-tile-name">Рассекающий</div><div class="skill-tile-lvl">5/10</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🔥</div><div class="skill-tile-name">Ярость</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">💥</div><div class="skill-tile-name">Тяжёлый удар</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile"><div class="skill-tile-icon">🩸</div><div class="skill-tile-name">Кровожадность</div><div class="skill-tile-lvl max">МАКС</div></div></div>
+</div>
+<div class="skills-col">
+<div class="skills-col-title">Пассивные</div>
+<div class="skills-tiles" id="passive-skills-list"><div class="skill-tile"><div class="skill-tile-icon">💪</div><div class="skill-tile-name">Мощь</div><div class="skill-tile-lvl">8/10</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🔥</div><div class="skill-tile-name">Бешенство</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🛡</div><div class="skill-tile-name">Толстая кожа</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🩸</div><div class="skill-tile-name">Чутьё на кровь</div><div class="skill-tile-lvl">🔒</div></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="screen-combat" class="screen">
+<div class="card">
+<div class="combat-wrap">
+<div class="combat-top">
+<div id="farm-strip" class="farm-strip" style="display:none"></div>
+<div class="combat-groups-wrap">
+<div class="combat-group">
+<div class="combat-group-label">ВЫ</div>
+<div id="combat-allies"></div>
+</div>
+<div class="combat-group">
+<div class="combat-group-label">ПРОТИВНИК</div>
+<div id="combat-enemies"></div>
+</div>
+</div>
+</div>
+<div class="combat-log-box" id="combat-log"></div>
+<div class="combat-footer">
+<button class="btn-secondary" id="btn-surrender" onclick="surrenderCombat()">🏳 Покинуть бой</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div id="toast-container"></div>
+<div id="modal-backdrop" class="modal-backdrop" style="display:none">
+<div class="modal-window">
+<button class="modal-close" onclick="closeModal()">×</button>
+<div class="modal-title" id="modal-title"></div>
+<div class="modal-body" id="modal-body"></div>
+<div class="modal-actions" id="modal-actions"></div>
+</div>
+</div>
+<script src="data.js"></script>
+<script src="state.js"></script>
+<script src="sound.js"></script>
+<script src="combat.js"></script>
+<script src="game.js"></script>
+
+</body></html>

@@ -1,0 +1,556 @@
+/* ============ COMBAT (AUTO-BATTLE REALTIME) ============ */
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function pickRandomZone(){const keys=Object.keys(ZONES);return keys[Math.floor(Math.random()*keys.length)]}
+function buildCombatantFromTemplate(template,index,overrides){
+const stats=template.stats;
+const bonus=template.bonus;
+const maxHp=stats.end*6+bonus.hp;
+return {
+id:(template.id||'unit')+'_'+(index||0),
+templateId:template.id||null,
+name:(overrides&&overrides.name)||template.name,
+classLabel:template.classLabel||'Противник',
+level:template.level||1,
+avatar:template.avatar||'🤖',
+hp:maxHp,maxHp,
+dmgMin:stats.str+bonus.dmgMin,
+dmgMax:Math.floor(stats.str*1.8)+bonus.dmgMax,
+crit:stats.int*5+bonus.crit,
+acrit:stats.int*3+bonus.acrit,
+dodge:stats.agi*5+bonus.dodge,
+adodge:stats.agi*3+bonus.adodge,
+armor:{...bonus.armor},
+dmgTakenReduction:0,lifesteal:0,nextAttackMult:1,
+drops:template.drops||null,
+xp:template.xp||0,
+rewardCredits:template.rewardCredits||0,
+attackIntervalMs:template.attackIntervalMs||2000,
+weaponSound:template.weaponSound||'blunt_hit',
+nextActionAt:0,
+isBoss:!!template.isBoss
+};
+}
+function buildPlayerCombatant(){
+const d=calcDerivedStats(state.baseStats,state.equipped);
+const cls=CLASSES[state.classId];
+return {
+id:'player',isPlayer:true,name:'Странник',
+classLabel:cls?cls.name:'Странник',
+level:getPlayerLevel(),avatar:'🧍',
+hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
+dmgMin:d.dmgMin,dmgMax:d.dmgMax,crit:d.crit,acrit:d.acrit,
+dodge:d.dodge,adodge:d.adodge,armor:{...d.armor},
+dmgTakenReduction:d.dmgTakenReduction||0,lifesteal:d.lifesteal||0,
+nextAttackMult:1,drops:null,xp:0,rewardCredits:0
+};
+}
+function getMaxResource(){return 25+getPlayerLevel()*5}
+function getResourceName(){const cls=CLASSES[state.classId];return cls?cls.resourceName:'Ресурс'}
+function clearRespawnTimer(){
+if(combat&&combat.respawnTimer){clearTimeout(combat.respawnTimer);combat.respawnTimer=null}
+}
+function startCombat(enemyId,source,isRespawn){
+if(combat&&!combat.finished){showToast('Бой уже идёт');return}
+if(combat){clearRespawnTimer();stopCombatTick();combat=null}
+if(state.currentHp<=0){showToast('У вас 0 HP. Обратитесь к знахарке','error');return}
+if(enemyId==='young_dragon'&&state.bossCooldown&&state.bossCooldown[enemyId]>Date.now()){
+showToast('Босс восстанавливается: '+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+'с','error');
+return;
+}
+const list=source==='forest'?FOREST_ENEMIES:ARENA_BOTS;
+const template=list.find(b=>b.id===enemyId);
+if(!template)return;
+if(source==='forest'&&!template.isBoss){
+if(!isRespawn||!farmSession||farmSession.templateId!==enemyId){
+farmSession={templateId:enemyId,kills:0,credits:0,xp:0};
+}
+}else{
+farmSession=null;
+}
+const player=buildPlayerCombatant();
+const enemy=buildCombatantFromTemplate(template,0);
+startGeneralCombat({
+source,mode:'1v1',
+allies:[player],enemies:[enemy],
+rewardCredits:enemy.rewardCredits||0,
+xpReward:enemy.xp||0,
+drops:enemy.drops||null,
+templateId:enemyId,
+isBoss:enemyId==='young_dragon',
+isRespawn:!!isRespawn
+});
+}
+function start2v2Combat(){
+if(combat&&!combat.finished){showToast('Бой уже идёт');return}
+if(combat){clearRespawnTimer();stopCombatTick();combat=null}
+farmSession=null;
+if(state.currentHp<=0){showToast('У вас 0 HP','error');return}
+const player=buildPlayerCombatant();
+const ally=buildCombatantFromTemplate(ALLY_TEMPLATE,0);
+const guard=ARENA_BOTS.find(b=>b.id==='novice_guard');
+const e1=buildCombatantFromTemplate(guard,0,{name:'Стражник-1'});
+const e2=buildCombatantFromTemplate(guard,1,{name:'Стражник-2'});
+startGeneralCombat({
+source:'arena',mode:'2v2',
+allies:[player,ally],enemies:[e1,e2],
+rewardCredits:50,xpReward:100,drops:null,
+templateId:null,isBoss:false
+});
+}
+function startGeneralCombat(cfg){
+if(combat){clearRespawnTimer();stopCombatTick()}
+const maxRes=getMaxResource();
+combat={
+tickTimer:null,tickMs:TICK_MS,
+currentTime:0,
+finished:false,
+respawnTimer:null,
+source:cfg.source,mode:cfg.mode,
+allies:cfg.allies,enemies:cfg.enemies,
+logs:[],
+rewardCredits:cfg.rewardCredits||0,
+xpReward:cfg.xpReward||0,
+drops:cfg.drops||null,
+templateId:cfg.templateId||null,
+isBoss:!!cfg.isBoss,
+playerQueue:[...state.skillQueue],
+playerCooldowns:{},
+playerNextActionAt:0,
+playerResource:{current:maxRes,max:maxRes},
+playerBlocking:false,
+blockReduction:0
+};
+combat.enemies.forEach(e=>{e.nextActionAt=combat.tickMs});
+combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=combat.tickMs});
+document.getElementById('btn-surrender').style.display='';
+showScreen('combat');
+renderCombatUI();
+renderFarmStrip();
+const logBox=document.getElementById('combat-log');
+if(logBox)logBox.innerHTML='';
+if(cfg.isRespawn&&farmSession){
+playSound('respawn');
+addCombatLog('<span class="log-sys">🌲 Новый противник: '+combat.enemies[0].name+'. Серия охоты: '+farmSession.kills+'</span>');
+}else{
+addCombatLog('<span class="log-sys">Бой начался! '+(cfg.mode==='2v2'?'2 на 2.':'Противник: '+combat.enemies[0].name+'.')+'</span>');
+}
+startCombatTick();
+}
+function startCombatTick(){
+if(combat.tickTimer)clearInterval(combat.tickTimer);
+combat.tickTimer=setInterval(combatTick,TICK_MS);
+}
+function stopCombatTick(){
+if(combat&&combat.tickTimer){clearInterval(combat.tickTimer);combat.tickTimer=null}
+}
+function combatTick(){
+if(!combat||combat.finished)return;
+combat.currentTime+=TICK_MS;
+const player=combat.allies.find(a=>a.isPlayer);
+combat.playerResource.current=Math.min(combat.playerResource.max,combat.playerResource.current+RESOURCE_REGEN_PER_SEC*(TICK_MS/1000));
+if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt){
+executePlayerAutoAction();
+}
+combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
+if(combat.currentTime>=ally.nextActionAt){
+executeUnitBasicAttack(ally);
+ally.nextActionAt=combat.currentTime+(ally.attackIntervalMs||2000);
+}
+});
+combat.enemies.filter(e=>e.hp>0).forEach(enemy=>{
+if(combat.currentTime>=enemy.nextActionAt){
+executeUnitBasicAttack(enemy);
+enemy.nextActionAt=combat.currentTime+(enemy.attackIntervalMs||2000);
+}
+});
+const livingEnemies=combat.enemies.some(e=>e.hp>0);
+const playerAlive=player&&player.hp>0;
+if(!livingEnemies){endCombatVictory();return}
+if(!playerAlive){endCombatDefeat();return}
+updateCombatBars();
+}
+function executePlayerAutoAction(){
+const player=combat.allies.find(a=>a.isPlayer);
+const cls=CLASSES[state.classId];
+if(!cls)return;
+/* Приоритет: готовые НЕбазовые умения в порядке очереди; базовая атака — запасной вариант.
+   (Раньше базовая атака в слоте 1 навсегда блокировала остальные умения.) */
+let chosen=null;
+for(let i=0;i<combat.playerQueue.length;i++){
+const id=combat.playerQueue[i];
+if(!id)continue;
+const sk=cls.active.find(s=>s.id===id);
+if(!sk||sk.isBasic)continue;
+const lv=state.skills[sk.id]||0;
+if(lv<1)continue;
+const cd=combat.playerCooldowns[sk.id]||0;
+if(cd>combat.currentTime)continue;
+const cost=sk.cost||0;
+if(combat.playerResource.current<cost)continue;
+chosen=sk;
+break;
+}
+if(!chosen){
+chosen=cls.active.find(s=>s.id===cls.basicAttackId);
+if(!chosen)return;
+}
+const lv=state.skills[chosen.id]||1;
+const cost=chosen.cost||0;
+combat.playerResource.current-=cost;
+executeSkillAction(player,chosen,lv);
+if(chosen.cd&&chosen.cd>0){combat.playerCooldowns[chosen.id]=combat.currentTime+chosen.cd*1000}
+combat.playerNextActionAt=combat.currentTime+getAttackIntervalMs(chosen);
+}
+function executeSkillAction(player,sk,lv){
+const bonusLv=lv-1;
+let playerBlocking=false,blockReduction=0.5,playerMult=1,playerCritBonus=0,playerLifestealPct=0,playerHealPct=0,isBuff=false;
+if(sk.type==='block'||sk.type==='evade'||sk.type==='guard'){
+playerBlocking=true;
+blockReduction=Math.min(0.85,(sk.blockBase||0.5)+bonusLv*(sk.blockPerLvl||0.02));
+if(sk.healBase)playerHealPct=sk.healBase+bonusLv*(sk.healPerLvl||0);
+}else if(sk.type==='attack'||sk.type==='heavy'||sk.type==='lifesteal_attack'){
+playerMult=(sk.baseMult||1)+bonusLv*(sk.perLvl||0.06);
+if(sk.critBonusPerLvl)playerCritBonus=bonusLv*sk.critBonusPerLvl;
+if(sk.lifestealBase)playerLifestealPct=sk.lifestealBase+bonusLv*(sk.lifestealPerLvl||0);
+}else if(sk.type==='buff'){
+isBuff=true;
+player.nextAttackMult=(sk.buffBase||1.5)+bonusLv*(sk.buffPerLvl||0.05);
+}
+let pMsg='';
+let playerDealtDmg=0;
+combat.playerBlocking=false;
+combat.blockReduction=0;
+if(playerHealPct>0){
+const heal=Math.max(1,Math.round(player.maxHp*playerHealPct));
+player.hp=Math.min(player.maxHp,player.hp+heal);
+pMsg+='<span class="log-block">'+sk.name+': +'+heal+' HP. </span>';
+spawnDamageNumber('player',heal,false,false,true);
+}
+if(isBuff){
+pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
+}else if(playerBlocking){
+pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
+combat.playerBlocking=true;
+combat.blockReduction=blockReduction;
+}else{
+const target=pickLivingEnemy();
+if(target){
+const weaponSound=getWeaponSound(state.equipped.weapon1);
+playSound(weaponSound);
+animateAttack('player',true);
+const multTotal=playerMult*(player.nextAttackMult||1);
+const res=resolveStrike(player,target,false,{mult:multTotal,critBonus:playerCritBonus,blockReduction:0.5});
+pMsg+=res.msg;
+playerDealtDmg=res.dmg;
+player.nextAttackMult=1;
+if(res.dmg>0){
+animateHit(target.id);
+spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
+if(res.isCrit)playSound('crit_accent');
+}else{
+spawnDamageNumber(target.id,0,false,true,false);
+}
+const totalLifesteal=(player.lifesteal||0)+playerLifestealPct;
+if(playerDealtDmg>0&&totalLifesteal>0){
+const heal=Math.max(1,Math.round(playerDealtDmg*totalLifesteal));
+player.hp=Math.min(player.maxHp,player.hp+heal);
+pMsg+=' <span class="log-sys">+'+heal+' HP</span>';
+spawnDamageNumber('player',heal,false,false,true);
+}
+}else{
+pMsg+='<span class="log-block">Нет живых противников.</span>';
+}
+}
+addCombatLog(pMsg);
+}
+function executeUnitBasicAttack(unit){
+/* Сторона определяется принадлежностью к списку союзников.
+   (Раньше наёмник в 2v2 атаковал СВОИХ — цель бралась из combat.allies.) */
+const isAllySide=combat.allies.indexOf(unit)>=0;
+const targetSide=isAllySide?combat.enemies:combat.allies;
+const living=targetSide.filter(t=>t.hp>0);
+if(living.length===0)return;
+const target=living[randInt(0,living.length-1)];
+const targetBlocking=target.isPlayer?combat.playerBlocking:false;
+const blockRed=target.isPlayer?combat.blockReduction:0;
+if(unit.isPlayer){
+playSound(getWeaponSound(state.equipped.weapon1));
+}else{
+playSound(unit.weaponSound||'blunt_hit');
+}
+animateAttack(unit.id,isAllySide);
+const res=resolveStrike(unit,target,targetBlocking,{mult:1,blockReduction:blockRed});
+addCombatLog(res.msg);
+if(res.dmg>0){
+animateHit(target.id);
+spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
+if(target.isPlayer)playSound('hit_player');
+}else{
+spawnDamageNumber(target.id,0,false,true,false);
+}
+}
+function pickLivingEnemy(){
+const arr=combat.enemies.filter(e=>e.hp>0);
+return arr.length?arr[randInt(0,arr.length-1)]:null;
+}
+function resolveStrike(attacker,defender,defenderBlocking,opts){
+opts=opts||{};
+const mult=opts.mult||1;
+const critBonus=opts.critBonus||0;
+const blockReduction=opts.blockReduction!=null?opts.blockReduction:0.5;
+const effDodge=Math.max(5,Math.min(75,defender.dodge-attacker.adodge));
+if(Math.random()*100<effDodge){
+return {msg:'<span class="log-dodge">'+attacker.name+' атаковал, но '+defender.name+' увернулся!</span>',dmg:0,isCrit:false};
+}
+const effCrit=Math.max(5,Math.min(75,attacker.crit+critBonus-defender.acrit));
+let isCrit=(Math.random()*100<effCrit);
+if(defenderBlocking&&!isCrit)isCrit=false;
+const zone=pickRandomZone();
+let rawDmg=randInt(attacker.dmgMin,attacker.dmgMax)*mult;
+const armorVal=defender.armor[zone]||0;
+let finalDmg=Math.max(1,rawDmg-armorVal);
+if(isCrit)finalDmg=finalDmg*1.8;
+else if(defenderBlocking)finalDmg=finalDmg*(1-blockReduction);
+const defReduction=defender.dmgTakenReduction||0;
+if(defReduction>0)finalDmg=finalDmg*(1-Math.min(0.8,defReduction));
+finalDmg=Math.max(1,Math.round(finalDmg));
+defender.hp=Math.max(0,defender.hp-finalDmg);
+let msg;
+if(isCrit)msg='<span class="log-crit">💥 КРИТ! '+attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>!</span>';
+else if(defenderBlocking)msg='<span class="log-block">'+defender.name+' блокировал — '+finalDmg+' HP.</span>';
+else msg=attacker.name+' → '+defender.name+' <strong>'+finalDmg+' HP</strong>';
+return {msg,dmg:finalDmg,isCrit};
+}
+function rollDrops(drops){
+const results=[];
+drops.forEach(drop=>{
+if(Math.random()<drop.chance){
+if(drop.item){
+const item=JSON.parse(JSON.stringify(drop.item));
+state.inventory.push(item);
+results.push({item:item});
+}else if(drop.matId){
+const qty=randInt(drop.min,drop.max);
+state.materials[drop.matId]=(state.materials[drop.matId]||0)+qty;
+results.push({matId:drop.matId,qty:qty});
+}
+}
+});
+return results;
+}
+function dropResultsToText(dropped){
+return dropped.map(d=>{
+if(d.item)return d.item.icon+' '+d.item.name;
+const mat=MATERIALS[d.matId];
+return (mat?mat.icon+' '+mat.name:d.matId)+' ×'+d.qty;
+}).join(', ');
+}
+function endCombatVictory(){
+combat.finished=true;
+stopCombatTick();
+state.fights++;
+state.wins++;
+const player=combat.allies.find(a=>a.isPlayer);
+if(player)state.currentHp=Math.max(1,player.hp);
+const reward=combat.rewardCredits||0;
+if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">🏆 Победа! +'+reward+' кр.</span>')}
+else addCombatLog('<span class="log-sys">🏆 Победа!</span>');
+let dropped=[];
+if(combat.drops&&combat.drops.length>0){
+dropped=rollDrops(combat.drops);
+if(dropped.length>0)addCombatLog('<span class="log-drop">🎁 '+dropResultsToText(dropped)+'</span>');
+}
+if(combat.xpReward>0){
+const resXp=addXp(combat.xpReward);
+addCombatLog('<span class="log-sys">✨ +'+combat.xpReward+' опыта</span>');
+if(resXp.leveledUp){
+addCombatLog('<span class="log-sys">⬆ Уровень '+state.level+'! +2 очка умений, +2 очка характеристик</span>');
+}
+}
+if(state.quests.scroll.status==='active'&&!state.quests.scroll.ready){
+state.quests.scroll.ready=true;
+addCombatLog('<span class="log-sys">📜 Найден Древний свиток! Сдайте Алдрику.</span>');
+}
+if(combat.templateId==='young_dragon'&&state.quests.dragon.status==='active'&&!state.quests.dragon.ready){
+state.quests.dragon.ready=true;
+addCombatLog('<span class="log-sys">🐉 Дракон побеждён! Сдайте квест.</span>');
+}
+if(combat.isBoss){
+state.bossCooldown=state.bossCooldown||{};
+state.bossCooldown[combat.templateId]=Date.now()+10000;
+addCombatLog('<span class="log-sys">Босс восстанет через 10 секунд.</span>');
+}
+saveState();
+updateCombatBars();
+renderHeader();
+playSound('victory');
+const source=combat.source;
+const templateId=combat.templateId;
+const isBoss=combat.isBoss;
+if(source==='forest'&&!isBoss){
+/* НЕПРЕРЫВНЫЙ ФАРМ: зверь заменяется новым сразу после убийства.
+   Баг-фикс: раньше проверялось !combat.finished, а finished уже был true,
+   поэтому респавн никогда не происходил. */
+if(farmSession&&farmSession.templateId===templateId){
+farmSession.kills++;
+farmSession.credits+=reward;
+farmSession.xp+=combat.xpReward||0;
+}
+renderFarmStrip();
+showToast('🏆 +'+reward+' кр. • +'+(combat.xpReward||0)+' XP'+(dropped.length?' • '+dropResultsToText(dropped):''),1700);
+const d=calcDerivedStats(state.baseStats,state.equipped);
+if(state.currentHp<d.maxHp*0.25){
+addCombatLog('<span class="log-crit">⚠ Мало здоровья! Покиньте бой или рискните...</span>');
+}
+addCombatLog('<span class="log-sys">Новый противник появляется...</span>');
+const prev=combat;
+combat.respawnTimer=setTimeout(()=>{
+if(combat===prev&&currentScreen==='combat'){
+startCombat(templateId,'forest',true);
+}
+},FOREST_RESPAWN_DELAY_MS);
+} else {
+const btnLabel=source==='forest'?'Вернуться в Лес':'Вернуться на Арену';
+showModal('🏆 Победа!',
+'<div>Получено: <strong>'+reward+' кр.</strong> и <strong>'+combat.xpReward+' XP</strong>.</div>'+
+(dropped.length?'<div style="margin-top:4px" class="log-drop">🎁 '+dropResultsToText(dropped)+'</div>':''),
+[{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;showScreen(source);renderAll()}}]);
+}
+}
+function endCombatDefeat(){
+combat.finished=true;
+stopCombatTick();
+state.fights++;
+const player=combat.allies.find(a=>a.isPlayer);
+if(player)state.currentHp=0;
+addCombatLog('<span class="log-kill">💀 Вы пали!</span>');
+updateCombatBars();
+renderHeader();
+playSound('defeat');
+saveState();
+const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
+const canPay=state.credits>=100;
+const actions=[];
+if(canPay){actions.push({label:'💸 Воскреснуть за 100 кр. (без потери XP)',primary:true,onClick:()=>revivePlayer(true)})}
+actions.push({label:'💀 Воскреснуть в городе (потеря '+xpLoss+' XP)',primary:!canPay,onClick:()=>revivePlayer(false)});
+showModal('Вы погибли','<div>Выберите способ воскрешения.</div>'+
+(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">У вас '+state.credits+' кр.</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">Недостаточно кредитов (нужно 100)</div>'),
+actions);
+}
+function revivePlayer(paid){
+if(paid){
+if(state.credits<100){showToast('Недостаточно кредитов','error');return}
+state.credits-=100;
+showToast('Воскрешение за 100 кр.','success');
+}else{
+const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
+state.xp-=xpLoss;
+showToast('Воскрешение в городе. Потеряно '+xpLoss+' XP','error');
+}
+state.currentHp=1;
+clearRespawnTimer();
+stopCombatTick();
+combat=null;
+farmSession=null;
+saveState();
+showScreen('city');
+renderAll();
+}
+function surrenderCombat(){
+/* Баг-фикс: выход работал только при !combat.finished, поэтому в окне
+   респавна (и после закрытия модалки) кнопка была мертва. Теперь выход
+   доступен всегда, таймер респавна отменяется. HP синхронизируется
+   только если бой ещё шёл и игрок жив (без читерского воскрешения). */
+if(!combat)return;
+const player=combat.allies.find(a=>a.isPlayer);
+if(player&&!combat.finished&&player.hp>0){
+state.currentHp=Math.max(1,player.hp);
+}
+clearRespawnTimer();
+combat.finished=true;
+stopCombatTick();
+const source=combat.source||'forest';
+combat=null;
+farmSession=null;
+saveState();
+showScreen(source);
+renderAll();
+showToast('Вы покинули бой');
+}
+function addCombatLog(html){
+if(!combat)return;
+combat.logs.push(html);
+if(combat.logs.length>60)combat.logs.shift();
+const logBox=document.getElementById('combat-log');
+if(logBox){
+logBox.innerHTML=combat.logs.map(line=>'<div class="log-entry">'+line+'</div>').join('');
+logBox.scrollTop=logBox.scrollHeight;
+}
+}
+/* Структура юнитов строится один раз за бой; каждый тик обновляются только
+   полоски/текст. Раньше полная перерисовка каждые 200 мс убивала анимации
+   удара и всплывающие цифры урона. */
+function renderCombatUI(){
+if(!combat)return;
+buildCombatSide('combat-allies',combat.allies);
+buildCombatSide('combat-enemies',combat.enemies);
+updateCombatBars();
+}
+function buildCombatSide(containerId,units){
+const c=document.getElementById(containerId);
+if(!c)return;
+c.innerHTML='';
+units.forEach(unit=>{
+const unitEl=document.createElement('div');
+unitEl.className='combat-unit';
+unitEl.setAttribute('data-combat-id',unit.id);
+let resBarHtml='';
+if(unit.isPlayer){
+resBarHtml='<div class="cu-res"><div class="cu-res-fill" data-res-fill style="width:100%"></div><div class="cu-res-text" data-res-text></div></div>';
+}
+unitEl.innerHTML=
+'<div class="cu-avatar">'+unit.avatar+'</div>'+
+'<div class="cu-info">'+
+'<div class="cu-name-row"><span class="cu-name">'+unit.name+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
+'<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+
+resBarHtml+
+'</div>';
+c.appendChild(unitEl);
+});
+}
+function updateCombatBars(){
+if(!combat)return;
+combat.allies.concat(combat.enemies).forEach(unit=>{
+const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
+if(!el)return;
+el.classList.toggle('dead',unit.hp<=0);
+const hpPct=Math.max(0,Math.min(100,(unit.hp/unit.maxHp)*100));
+const fill=el.querySelector('[data-hp-fill]');
+if(fill)fill.style.width=hpPct+'%';
+const text=el.querySelector('[data-hp-text]');
+if(text)text.textContent=unit.hp+' / '+unit.maxHp;
+if(unit.isPlayer){
+const resPct=Math.max(0,Math.min(100,(combat.playerResource.current/combat.playerResource.max)*100));
+const rf=el.querySelector('[data-res-fill]');
+if(rf)rf.style.width=resPct+'%';
+const rt=el.querySelector('[data-res-text]');
+if(rt)rt.textContent=Math.round(combat.playerResource.current)+'/'+combat.playerResource.max;
+}
+});
+}
+function renderFarmStrip(){
+const el=document.getElementById('farm-strip');
+if(!el)return;
+if(!combat||combat.source!=='forest'||combat.isBoss||!farmSession){
+el.style.display='none';
+return;
+}
+const enemy=combat.enemies[0];
+el.style.display='flex';
+el.innerHTML=
+'<span class="fs-name">🏹 '+enemy.name+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
+'<span>Серия: <strong>'+farmSession.kills+'</strong></span>'+
+'<span>💰 <strong>+'+farmSession.credits+'</strong></span>'+
+'<span>✨ <strong>+'+farmSession.xp+'</strong></span>'+
+'<span class="fs-hint">непрерывная охота</span>';
+}
