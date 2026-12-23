@@ -23,8 +23,34 @@
 -->
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="in-auth">
 <div class="container">
+<section id="screen-splash" class="screen auth-screen" onclick="goToLogin()">
+<div class="splash-wrap" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToLogin()}">
+<div class="splash-emblem">🏰</div>
+<div class="splash-title">Старый Город</div>
+<div class="splash-subtitle">Браузерная РПГ</div>
+<div class="splash-divider"><span>✦</span></div>
+<div class="splash-tagline">Тёмный лес • Древние тайны • Путь героя</div>
+<div class="splash-loader"><div class="splash-loader-bar"></div></div>
+<div class="splash-hint">Нажмите, чтобы войти</div>
+</div>
+</section>
+<section id="screen-login" class="screen auth-screen">
+<div class="login-card">
+<div class="login-emblem">🏰</div>
+<div class="login-title">Старый Город</div>
+<div class="login-subtitle">Вход в игру</div>
+<form id="login-form" class="login-form" onsubmit="submitLogin(event)">
+<label class="login-label" for="login-user">Логин</label>
+<input class="login-input" id="login-user" type="text" autocomplete="username" placeholder="Любой логин" maxlength="32">
+<label class="login-label" for="login-pass">Пароль</label>
+<input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="Любой пароль" maxlength="32">
+<button class="btn login-btn" id="btn-login" type="submit">Войти в игру</button>
+</form>
+<div class="login-hint">Тестовый режим: подойдёт любой логин и пароль</div>
+</div>
+</section>
 <header>
 <div class="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
 <span class="hud-avatar" id="hud-avatar">🧍</span>
@@ -49,6 +75,7 @@
 </span>
 </div>
 <div class="hud-right">
+<button class="hud-btn hud-reset" id="hdr-reset" onclick="confirmResetProgress()" title="Сбросить прогресс (тест)">♻</button>
 <button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
 <button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
 <button class="hud-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
@@ -59,7 +86,7 @@
 <div class="card">
 <div class="card-body">
 <div class="creation-title">Создание персонажа</div>
-<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик. За каждый уровень даётся 1 очко; капа нет, пороги 30/40/50 считаются по итоговому значению и суммируются.</div>
+<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик. Нажмите на характеристику, чтобы посмотреть подробности и пороги.</div>
 <strong class="section-title">Класс</strong>
 <div class="class-selector" id="creation-class-selector"></div>
 <strong class="section-title">Характеристики — свободных очков: <span id="c-free-points" style="color:var(--accent)">10</span></strong>
@@ -68,7 +95,7 @@
 </div>
 </div>
 </section>
-<section id="screen-city" class="screen active">
+<section id="screen-city" class="screen">
 <div class="city-map-wrap">
 <div class="city-map-wall"></div>
 <div class="city-map-compass">N ▲</div>
@@ -92,16 +119,16 @@
 <div class="npc-box" style="margin-bottom:8px">
 <div class="npc-avatar">👩‍⚕️</div>
 <div class="dialogue-box">
-<div style="font-weight:bold;color:var(--accent);font-size:0.82rem">Знахарка Мирта</div>
-<div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px">Лечит раны за плату (2 кр. за 1 HP)</div>
-<button class="btn" onclick="healAtTavern()">💊 Лечиться</button>
+<div class="npc-name">Знахарка Мирта</div>
+<div class="npc-role">Лечит раны бесплатно</div>
+<button class="btn" onclick="healAtTavern()">💊 Лечиться бесплатно</button>
 </div>
 </div>
 <div class="npc-box">
 <div class="npc-avatar">🧙‍♂️</div>
 <div class="dialogue-box">
-<div style="font-weight:bold;color:var(--accent);font-size:0.82rem">Магистр Алдрик</div>
-<div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px">Хранитель библиотеки</div>
+<div class="npc-name">Магистр Алдрик</div>
+<div class="npc-role">Хранитель библиотеки</div>
 <div id="tavern-quests"><div class="quest-card"><div class="quest-title">📜 Поиски Древнего свитка</div><div class="quest-desc">Победи любого противника.</div><div class="quest-status ready"><strong style="color:#68d391">Готово!</strong> <span style="color:var(--accent)">Награда: 100 кр., +3 стат</span></div><div class="quest-actions"><button class="btn" onclick="completeQuest('scroll')">Сдать</button></div></div><div class="quest-card"><div class="quest-title">🦷 Поставка материалов</div><div class="quest-desc">Принеси 5 клыков и 3 шкуры.</div><div class="quest-status"><strong style="color:#68d391">Завершено.</strong> <span style="color:var(--accent)">Награда: 150 кр., +2 умений</span></div></div><div class="quest-card"><div class="quest-title">🐉 Покоритель дракона</div><div class="quest-desc">Победи Молодого Дракона.</div><div class="quest-status"><strong>В процессе</strong>. <span style="color:var(--accent)">Награда: 300 кр., +5 стат</span></div></div></div>
 </div>
 </div>
@@ -128,7 +155,7 @@
 <div class="card">
 <div class="card-header"><span class="card-title">🌲 Тёмный Лес</span></div>
 <div class="card-body">
-<div class="compact-cards" id="forest-enemy-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐗</span><span class="compact-card-name">Дикий Кабан</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('boar','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐺</span><span class="compact-card-name">Серый Волк</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('wolf','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐻</span><span class="compact-card-name">Бурый Медведь</span><span class="compact-card-lvl">Lvl 3</span></div><button class="btn" onclick="startCombat('bear','forest')">🏹 Охотиться</button></div><div class="compact-card boss"><div class="compact-card-boss-tag">🐉 БОСС</div><div class="compact-card-head"><span class="compact-card-icon">🐉</span><span class="compact-card-name">Молодой Дракон</span><span class="compact-card-lvl">Lvl 5</span></div><button class="btn" onclick="startCombat('young_dragon','forest')">🏹 Охотиться</button></div></div>
+<div class="compact-cards" id="forest-enemy-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐀</span><span class="compact-card-name">Серая Крыса</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('rat','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐗</span><span class="compact-card-name">Дикий Кабан</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('boar','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐺</span><span class="compact-card-name">Серый Волк</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('wolf','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐻</span><span class="compact-card-name">Бурый Медведь</span><span class="compact-card-lvl">Lvl 3</span></div><button class="btn" onclick="startCombat('bear','forest')">🏹 Охотиться</button></div><div class="compact-card boss"><div class="compact-card-boss-tag">🐉 БОСС</div><div class="compact-card-head"><span class="compact-card-icon">🐉</span><span class="compact-card-name">Молодой Дракон</span><span class="compact-card-lvl">Lvl 5</span></div><button class="btn" onclick="startCombat('young_dragon','forest')">🏹 Охотиться</button></div></div>
 </div>
 </div>
 </section>
@@ -208,16 +235,16 @@
 </div>
 <div id="char-pane-stats" class="char-tab-pane">
 <div class="stats-two-col">
-<div class="stats-panel">
+<div class="stats-panel stats-panel-left">
 <strong class="section-title">Характеристики</strong>
-<div class="stats-meta">Класс: <strong id="stats-class-name">Странник</strong></div>
-<div class="stats-meta-muted">Уровень: <strong id="stats-level">1</strong>/50 • Опыт: <strong id="stats-xp">0 / 100</strong></div>
+<div class="stats-meta"><span>Класс: <strong id="stats-class-name">Странник</strong></span><span>Ур. <strong id="stats-level">1</strong>/50</span></div>
+<div class="stats-meta-muted">Опыт: <strong id="stats-xp">0 / 100</strong></div>
 <div class="stats-free-points"><span>Свободных очков:</span><strong id="free-points">10</strong></div>
 <div id="stats-rows"></div>
-<div class="stats-legend">+1 очко за уровень, капа нет. Пороги 30/40/50 считаются по итоговому значению, бонусы перемножаются. Нажмите на характеристику — подробнее.</div>
+<div class="stats-legend">Нажмите на характеристику, чтобы посмотреть подробности.</div>
 <button class="btn" id="btn-save-stats" onclick="saveStats()" disabled="">Сохранить</button>
 </div>
-<div class="stats-panel">
+<div class="stats-panel stats-panel-right">
 <strong class="section-title">Итоговые параметры</strong>
 <div id="derived-stats-list"></div>
 </div>

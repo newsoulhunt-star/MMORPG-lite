@@ -145,6 +145,10 @@ stats:{str:5,agi:8,int:7,end:5},bonus:{hp:6,dmgMin:2,dmgMax:4,crit:8,acrit:4,dod
 rewardCredits:45,xp:100}
 ];
 const FOREST_ENEMIES=[
+{id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:1,avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',
+stats:{str:1,agi:2,int:1,end:1},bonus:{hp:0,dmgMin:0,dmgMax:1,crit:0,acrit:0,dodge:0,adodge:0,armor:{head:0,chest:0,belly:0,legs:0}},
+drops:[{matId:'leather',chance:0.3,min:1,max:1}],
+xp:25,rewardCredits:2},
 {id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:1,avatar:'🐗',attackIntervalMs:2000,weaponSound:'beast_bite',
 stats:{str:5,agi:3,int:1,end:4},bonus:{hp:5,dmgMin:1,dmgMax:3,crit:3,acrit:2,dodge:2,adodge:2,armor:{head:1,chest:2,belly:2,legs:1}},
 drops:[{matId:'boar_tusk',chance:0.75,min:1,max:2},{matId:'leather',chance:0.6,min:1,max:2}],

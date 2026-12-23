@@ -1,4 +1,6 @@
 /* ============ SCREENS / NAV ============ */
+var splashTimer=null;
+var loginUser='';
 function hudPlayerKey(e){
 if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacter()}
 }
@@ -21,6 +23,7 @@ const el=document.getElementById('screen-'+tabId);
 if(el)el.classList.add('active');
 document.body.classList.toggle('in-combat',tabId==='combat');
 document.body.classList.toggle('in-creation',tabId==='creation');
+document.body.classList.toggle('in-auth',tabId==='splash'||tabId==='login');
 const fs=document.getElementById('farm-strip');
 if(fs&&tabId!=='combat')fs.style.display='none';
 updateHud();
@@ -88,15 +91,6 @@ el.appendChild(btn);
 });
 }
 function selectCreationClass(cid){creationClass=cid;renderCreation()}
-function getStatBpPips(val,def){
-let nextSet=false;
-return def.breakpoints.map(bp=>{
-let cls='';
-if(val>=bp.value)cls=' on';
-else if(!nextSet){cls=' next';nextSet=true;}
-return '<span class="stat-bp'+cls+'" title="'+bp.value+': '+bp.text+'">'+bp.value+'</span>';
-}).join('');
-}
 function openStatDetail(key,useCreation){
 const def=STAT_DEFS[key];
 if(!def)return;
@@ -136,7 +130,6 @@ html+='<div class="stat-block">'+
 '<strong id="c-val-'+k+'" class="stat-val">'+val+'</strong>'+
 '<button class="stat-btn" id="c-btn-plus-'+k+'" onclick="changeCreationStat(\''+k+'\',1)" '+(creationTempFree<=0?'disabled':'')+'>+</button>'+
 '</div></div>'+
-'<div class="stat-hint" onclick="openStatDetail(\''+k+'\',true)" title="'+def.perPoint+'"><span>'+def.perPoint+'</span><span class="stat-bps">'+getStatBpPips(val,def)+'</span></div>'+
 '</div>';
 });
 el.innerHTML=html;
@@ -696,13 +689,10 @@ function healAtTavern(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const missing=d.maxHp-state.currentHp;
 if(missing<=0){showToast('Вы полностью здоровы');return}
-const cost=missing*2;
-if(state.credits<cost){showToast('Не хватает кредитов (нужно '+cost+' кр.)','error');return}
-state.credits-=cost;
 state.currentHp=d.maxHp;
 saveState();
 renderAll();
-showToast('Вылечено '+missing+' HP за '+cost+' кр.','success');
+showToast('Вылечено '+missing+' HP бесплатно','success');
 }
 function buyShopItem(id){
 const offer=SHOP_ITEMS.find(x=>x.id===id);
@@ -1140,7 +1130,6 @@ html+='<div class="stat-block">'+
 '<strong id="val-'+k+'" class="stat-val">'+val+'</strong>'+
 '<button class="stat-btn" id="btn-plus-'+k+'" onclick="changeTempStat(\''+k+'\',1)" '+(tempFree<=0?'disabled':'')+'>+</button>'+
 '</div></div>'+
-'<div class="stat-hint" onclick="openStatDetail(\''+k+'\')" title="'+def.perPoint+'"><span>'+def.perPoint+'</span><span class="stat-bps">'+getStatBpPips(val,def)+'</span></div>'+
 '</div>';
 });
 el.innerHTML=html;
@@ -1183,7 +1172,14 @@ renderArenaLobby();
 renderForestLobby();
 }
 }
-/* Init */
+function goToLogin(){
+if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
+if(currentScreen==='login')return;
+showScreen('login');
+setTimeout(()=>{const inp=document.getElementById('login-user');if(inp&&currentScreen==='login')try{inp.focus()}catch(e){}},60);
+}
+function enterGameAfterLogin(){
+if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
 if(!state.created){
 showScreen('creation');
 renderCreation();
@@ -1192,3 +1188,52 @@ switchCharTab(charTab);
 showScreen('city');
 renderAll();
 }
+}
+function submitLogin(ev){
+if(ev&&ev.preventDefault)ev.preventDefault();
+const userEl=document.getElementById('login-user');
+const passEl=document.getElementById('login-pass');
+const user=(userEl&&userEl.value||'').trim();
+/* Тестовый вход: подходит любой логин и пароль (в том числе пустые) */
+loginUser=user||'Странник';
+const hint=document.querySelector('.login-hint');
+if(hint)hint.textContent='Вход выполнен: '+loginUser;
+if(passEl)passEl.value='';
+showToast('Добро пожаловать, '+loginUser+'!','success');
+enterGameAfterLogin();
+}
+function confirmResetProgress(){
+showModal('Сбросить прогресс?',
+'<div>Весь прогресс персонажа будет удалён без возможности восстановления.<br>Вы вернётесь на экран входа.</div>',
+[
+{label:'Да, сбросить',danger:true,onClick:()=>resetProgress()},
+{label:'Отмена',onClick:()=>{}}
+]);
+}
+function resetProgress(){
+clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;
+if(forestTimer){clearInterval(forestTimer);forestTimer=null}
+if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
+try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+state=getDefaultState();
+validateState();
+tempStats={...state.baseStats};
+tempFree=state.freePoints;
+invSelected=null;shopSelectedOffer=null;recipeSelected=null;blacksmithSelected=null;invSubTab='gear';charTab='inventory';
+characterReturnScreen='city';miningCooldownUntil=0;
+creationClass=null;creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
+closeModal();
+const hint=document.querySelector('.login-hint');
+if(hint)hint.textContent='Тестовый режим: подойдёт любой логин и пароль';
+const lu=document.getElementById('login-user');if(lu)lu.value='';
+const lp=document.getElementById('login-pass');if(lp)lp.value='';
+goToLogin();
+showToast('Прогресс сброшен. Можно войти заново.');
+}
+function startAuthFlow(){
+showScreen('splash');
+if(splashTimer)clearTimeout(splashTimer);
+splashTimer=setTimeout(()=>{if(currentScreen==='splash')goToLogin()},2200);
+}
+/* Init */
+startAuthFlow();
