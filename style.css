@@ -30,32 +30,32 @@ user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparen
 }
 .hud-player:hover,.hud-player:focus-visible{border-color:var(--accent);outline:none}
 .hud-class-icon{
-width:20px;height:20px;flex-shrink:0;
-background:#1a1815;border:1px solid var(--accent);border-radius:4px;
-display:flex;align-items:center;justify-content:center;font-size:0.8rem;
+flex:0 0 30px;width:30px;height:14px;line-height:1;
+background:#1a1815;border:1px solid var(--border);border-radius:4px;
+display:flex;align-items:center;justify-content:center;font-size:0.66rem;
 }
 .hud-avatar{
-width:24px;height:24px;flex-shrink:0;
-background:#1a1815;border:1px solid var(--border);border-radius:4px;
-display:flex;align-items:center;justify-content:center;font-size:0.95rem;
+width:26px;height:26px;flex-shrink:0;
+background:#1a1815;border:1px solid var(--border);border-radius:5px;
+display:flex;align-items:center;justify-content:center;font-size:1rem;
 }
-.hud-player-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hud-player-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .hud-name-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;line-height:1.05}
 .hud-name{font-weight:bold;font-size:10px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hud-bar-row{display:flex;align-items:center;gap:4px;min-width:0}
-.hud-bar-tag{flex:0 0 32px;font-size:0.66rem;line-height:1;white-space:nowrap;text-align:left}
+.hud-bar-tag{flex:0 0 30px;font-size:0.6rem;line-height:1;white-space:nowrap;text-align:left}
 .hud-lvl{font-size:0.6rem;color:var(--accent);font-weight:bold;flex-shrink:0}
-.hud-bar{position:relative;display:block;flex:1 1 0;min-width:0;height:15px;border-radius:5px;overflow:hidden;border:1px solid;line-height:1}
-.hud-hp-bar{height:15px;background:linear-gradient(180deg,#241010,#1a0c0c);border-color:#7a2c2c;box-shadow:inset 0 1px 2px rgba(0,0,0,.55)}
-.hud-hp-fill{display:block;height:100%;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#ea6464 0%,#c33b3b 50%,#8f2424 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);transition:width 0.2s}
-.hud-xp-bar{height:15px;background:linear-gradient(180deg,#0f1f16,#0b1610);border-color:#2f5c3c;box-shadow:inset 0 1px 2px rgba(0,0,0,.55)}
-.hud-xp-fill{display:block;height:100%;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#9cf2bd 0%,#55c985 50%,#2f8f55 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:width 0.2s}
+.hud-bar{position:relative;display:block;flex:1 1 0;min-width:0;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--border);line-height:1;box-shadow:inset 0 1px 2px rgba(0,0,0,.55)}
+.hud-hp-bar{height:14px;background:#191210;border-color:#5a332d}
+.hud-hp-fill{display:block;height:100%;background:linear-gradient(180deg,#bf5450 0%,#9c3636 55%,#752424 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);transition:width 0.2s}
+.hud-xp-bar{height:14px;background:#14160f;border-color:#5a4a2d}
+.hud-xp-fill{display:block;height:100%;background:linear-gradient(180deg,#d8b56a 0%,#b6904a 55%,#8a6a30 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:width 0.2s}
 .hud-bar-text{
 position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
 font-size:0.7rem;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9),1px 1px 1px #000;
 letter-spacing:.2px;pointer-events:none;line-height:1;
 }
-.hud-xp-text{font-size:0.8rem;letter-spacing:0;color:#f0fff5}
+.hud-xp-text{font-size:0.8rem;letter-spacing:0;color:#fff8e8}
 .hud-right{display:flex;align-items:center;gap:3px;margin-left:auto;flex-shrink:0;flex-wrap:nowrap}
 .hud-btn{
 background:var(--panel-light);color:var(--text);border:1px solid var(--border);
@@ -68,8 +68,8 @@ white-space:nowrap;-webkit-tap-highlight-color:transparent;
 .hud-city.current{opacity:.5;cursor:default}
 .hud-gold{color:var(--accent);font-weight:bold;font-size:0.66rem;white-space:nowrap}
 @media (max-width:430px){
- .hud-avatar{display:none}
  .hud-bar-tag{flex-basis:29px}
+ .hud-class-icon{flex-basis:29px;width:29px}
  .hud-lvl{font-size:0.56rem}
 }
 body.in-combat header,body.in-creation header{display:none}
