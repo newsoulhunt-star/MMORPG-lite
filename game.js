@@ -1274,6 +1274,7 @@ const before=Object.keys(state.skillCooldowns).length;
 if(typeof degradeCooldowns==='function')degradeCooldowns();
 const after=Object.keys(state.skillCooldowns).length;
 if(after!==before)saveState();
+if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
 }
 if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_MS);
 /* Init */
