@@ -128,6 +128,8 @@ respawnTimer:null,
 source:cfg.source,mode:cfg.mode,
 allies:cfg.allies,enemies:cfg.enemies,
 logs:keepLogs?cfg.carryLogs.slice():[],
+castHold:false,
+_castHoldTimer:null,
 rewardCredits:cfg.rewardCredits||0,
 xpReward:cfg.xpReward||0,
 drops:cfg.drops||null,
@@ -157,10 +159,12 @@ showScreen('combat');
 renderCombatUI();
 renderFarmStrip();
 renderCombatSkillbar();
+const castFillInit=document.getElementById('combat-cast-fill');
+if(castFillInit){castFillInit.style.transition='none';castFillInit.style.width='0%';void castFillInit.offsetWidth;castFillInit.style.transition=''}
 updateCombatCast();
-if(playerUnit&&firstAct)scheduleAttackWindup(playerUnit,true,firstAligned,0);
-combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackWindup(e,false,Math.ceil(iv/TICK_MS)*TICK_MS,0)});
-combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackWindup(a,true,Math.ceil(iv/TICK_MS)*TICK_MS,0)});
+if(playerUnit&&firstAct)scheduleAttackSwing(playerUnit,true,firstAligned);
+combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackSwing(e,false,Math.ceil(iv/TICK_MS)*TICK_MS)});
+combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackSwing(a,true,Math.ceil(iv/TICK_MS)*TICK_MS)});
 if(!keepLogs){
 const logBox=document.getElementById('combat-log');
 if(logBox)logBox.innerHTML='';
@@ -196,6 +200,7 @@ player.hp=Math.min(player.maxHp,player.hp+heal);
 }
 }
 if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt){
+markCombatCastCompleted();
 executePlayerAutoAction();
 }
 combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
@@ -203,7 +208,7 @@ if(combat.currentTime>=ally.nextActionAt){
 executeUnitBasicAttack(ally);
 const iv=getAttackIntervalMs(null,ally);
 ally.nextActionAt=combat.currentTime+iv;
-scheduleAttackWindup(ally,true,Math.ceil(iv/TICK_MS)*TICK_MS,ATTACK_STRIKE_MS);
+scheduleAttackSwing(ally,true,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
 combat.enemies.filter(e=>e.hp>0).forEach(enemy=>{
@@ -211,7 +216,7 @@ if(combat.currentTime>=enemy.nextActionAt){
 executeUnitBasicAttack(enemy);
 const iv=getAttackIntervalMs(null,enemy);
 enemy.nextActionAt=combat.currentTime+iv;
-scheduleAttackWindup(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS,ATTACK_STRIKE_MS);
+scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
@@ -293,9 +298,34 @@ if(iconEl)iconEl.textContent=pending.sk.icon;
 if(nameEl)nameEl.textContent=pending.sk.name;
 const dur=Math.max(1,pending.duration||1);
 const elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
-const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
-if(fillEl)fillEl.style.width=pct.toFixed(1)+'%';
+/* Полоска держится на 100% короткую паузу в момент удара, затем плавно стартует следующий каст */
+if(combat.castHold){
+if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
+if(timeEl)timeEl.textContent='0.0с';
+return;
+}
+/* Целимся в прогресс на следующий тик: CSS-transition 200ms linear доводит полоску плавно и ровно до 100% к удару */
+const target=Math.max(0,Math.min(100,((elapsed+TICK_MS)/dur)*100));
+if(fillEl)fillEl.style.width=target.toFixed(1)+'%';
 if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+'с';
+}
+function markCombatCastCompleted(){
+if(!combat||!combat.playerPending)return;
+combat.castHold=true;
+const fillEl=document.getElementById('combat-cast-fill');
+if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
+const timeEl=document.getElementById('combat-cast-time');
+if(timeEl)timeEl.textContent='0.0с';
+if(combat._castHoldTimer)clearTimeout(combat._castHoldTimer);
+const hold=()=>{
+combat._castHoldTimer=null;
+if(!combat||combat.finished)return;
+combat.castHold=false;
+const f=document.getElementById('combat-cast-fill');
+if(f){f.style.transition='none';f.style.width='0%';void f.offsetWidth;f.style.transition=''}
+updateCombatCast();
+};
+combat._castHoldTimer=setTimeout(hold,160);
 }
 function getPlayerAutoAction(){
 const cls=CLASSES[state.classId];
@@ -334,7 +364,7 @@ combat.playerNextActionAt=combat.currentTime+nextInterval;
 const nextAligned=Math.ceil(nextInterval/TICK_MS)*TICK_MS;
 const nextAct=getPlayerAutoAction();
 combat.playerPending=nextAct?{sk:nextAct.sk,lv:nextAct.lv,startAt:combat.currentTime,duration:nextAligned}:null;
-if(nextAct)scheduleAttackWindup(player,true,nextAligned,ATTACK_STRIKE_MS);
+if(nextAct)scheduleAttackSwing(player,true,nextAligned);
 updateCombatCast();
 updateCombatSkillbar();
 }
@@ -365,7 +395,6 @@ spawnDamageNumber('player',heal,false,false,true);
 }
 if(isBuff){
 pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
-animateAttack('player',true);
 }else if(playerBlocking){
 pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
 combat.playerBlocking=true;
@@ -376,7 +405,6 @@ if(target){
 const school=getSkillSchool(sk);
 const weaponSound=getWeaponSound(state.equipped.weapon1);
 playSound(weaponSound);
-animateAttack('player',true);
 const multTotal=playerMult*(player.nextAttackMult||1);
 const power=school==='magic'?player.magSkillPower:player.physSkillPower;
 const dblChance=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
@@ -425,7 +453,6 @@ playSound(getWeaponSound(state.equipped.weapon1));
 }else{
 playSound(unit.weaponSound||'blunt_hit');
 }
-animateAttack(unit.id,isAllySide);
 const res=resolveStrike(unit,target,targetBlocking,{mult:1,blockReduction:blockRed});
 addCombatLog(res.msg);
 if(res.dmg>0){
@@ -667,7 +694,7 @@ const unitEl=document.createElement('div');
 unitEl.className='combat-unit'+(unit.isPlayer?' is-player':'');
 unitEl.setAttribute('data-combat-id',unit.id);
 unitEl.innerHTML=
-'<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span>'+(unit.weaponIcon?'<span class="cu-weapon">'+unit.weaponIcon+'</span>':'')+'</div>'+
+'<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span>'+(unit.weaponIcon?'<span class="cu-weapon"><span class="cu-weapon-glyph">'+unit.weaponIcon+'</span></span>':'')+'</div>'+
 '<div class="cu-info">'+
 '<div class="cu-name-row"><span class="cu-name">'+unit.name+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+

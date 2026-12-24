@@ -375,7 +375,9 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-group>div[id].duo .cu-avatar{font-size:min(19vh,13vw,7rem)}
 .combat-group>div[id].duo .combat-unit.is-player .cu-avatar{font-size:min(56vh,34vw,21rem)}
 .cu-body{display:inline-block;line-height:1;will-change:transform}
-.cu-weapon{position:absolute;right:6%;top:36%;line-height:1;font-size:min(16vh,8vw,6rem);pointer-events:none;transform-origin:65% 75%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
+.cu-weapon{position:absolute;right:6%;top:36%;line-height:1;font-size:min(16vh,8vw,6rem);pointer-events:none;transform-origin:65% 78%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
+/* Зеркалим топор/клинок, чтобы удар наносился лезвием вперёд, а не обухом */
+.cu-weapon-glyph{display:inline-block;line-height:1;transform:scaleX(-1)}
 .combat-unit.is-player .cu-weapon{font-size:min(24vh,12vw,9rem);right:5%;top:34%}
 .combat-group>div[id].duo .cu-weapon{font-size:min(11vh,6.5vw,4.2rem)}
 .combat-group>div[id].duo .combat-unit.is-player .cu-weapon{font-size:min(15vh,8.5vw,5.5rem)}
@@ -393,7 +395,7 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-cast-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .combat-cast-name{font-size:0.64rem;font-weight:bold;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combat-cast-track{position:relative;height:9px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
-.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);transition:width .12s linear}
+.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);transition:width .2s linear;will-change:width}
 .combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 /* 4 слота активных умений в бою (настраиваются нажатием) */
 .combat-skillbar{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -455,32 +457,36 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 30%{background-color:rgba(255,80,80,0.35)}
 100%{background-color:transparent}
 }
-.combat-unit.attacking-right{animation:attackLungeRight 0.24s ease-out}
-.combat-unit.attacking-left{animation:attackLungeLeft 0.24s ease-out}
-.combat-unit.windup-right .cu-body{animation:bodyWindupRight var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
-.combat-unit.windup-left .cu-body{animation:bodyWindupLeft var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
-.combat-unit.windup-right .cu-weapon{animation:weaponWindupRight var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
-.combat-unit.attacking-right .cu-weapon{animation:weaponSlashRight 0.24s cubic-bezier(.2,.7,.3,1)}
-@keyframes bodyWindupRight{
+/* Единая анимация замаха и удара: тянется ровно время применения умения, без пауз */
+.combat-unit.attacking-right .cu-body{animation:bodySwingRight var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
+.combat-unit.attacking-left .cu-body{animation:bodySwingLeft var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
+.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
+@keyframes bodySwingRight{
 0%{transform:translateX(0) rotate(0deg) scale(1)}
-65%{transform:translateX(-3%) rotate(-3deg) scale(.99)}
-100%{transform:translateX(-6%) rotate(-6deg) scale(.97)}
+25%{transform:translateX(-2%) rotate(-2deg) scale(.99)}
+58%{transform:translateX(-6%) rotate(-6deg) scale(.97)}
+72%{transform:translateX(-6.5%) rotate(-6.5deg) scale(.96)}
+82%{transform:translateX(1%) rotate(1deg) scale(1.01)}
+91%{transform:translateX(7%) rotate(5deg) scale(1.04)}
+100%{transform:translateX(6%) rotate(4deg) scale(1.03)}
 }
-@keyframes bodyWindupLeft{
+@keyframes bodySwingLeft{
 0%{transform:translateX(0) rotate(0deg) scale(1)}
-65%{transform:translateX(3%) rotate(3deg) scale(.99)}
-100%{transform:translateX(6%) rotate(5deg) scale(.95)}
+25%{transform:translateX(2%) rotate(2deg) scale(.99)}
+58%{transform:translateX(6%) rotate(5deg) scale(.97)}
+72%{transform:translateX(6.5%) rotate(5.5deg) scale(.96)}
+82%{transform:translateX(-1%) rotate(-1deg) scale(1.01)}
+91%{transform:translateX(-7%) rotate(-4deg) scale(1.04)}
+100%{transform:translateX(-6%) rotate(-3deg) scale(1.03)}
 }
-@keyframes weaponWindupRight{
+@keyframes weaponSwingRight{
 0%{transform:rotate(-8deg) translate(0,0) scale(1)}
-60%{transform:rotate(-42deg) translate(-4%,-5%) scale(1.04)}
-100%{transform:rotate(-78deg) translate(-7%,-9%) scale(1.09)}
-}
-@keyframes weaponSlashRight{
-0%{transform:rotate(-78deg) translate(-7%,-9%) scale(1.09)}
-40%{transform:rotate(34deg) translate(11%,13%) scale(1.17)}
-60%{transform:rotate(26deg) translate(8%,9%) scale(1.1)}
-100%{transform:rotate(-8deg) translate(0,0) scale(1)}
+25%{transform:rotate(-26deg) translate(-2%,-2%) scale(1.02)}
+58%{transform:rotate(-82deg) translate(-7%,-10%) scale(1.08)}
+72%{transform:rotate(-88deg) translate(-8%,-11%) scale(1.1)}
+82%{transform:rotate(-5deg) translate(4%,4%) scale(1.13)}
+91%{transform:rotate(40deg) translate(13%,15%) scale(1.2)}
+100%{transform:rotate(34deg) translate(11%,13%) scale(1.16)}
 }
 /* Импакт в точке контакта */
 .cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}

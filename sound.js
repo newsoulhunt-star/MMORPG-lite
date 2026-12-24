@@ -132,31 +132,28 @@ return 'sword_swish';
 }
 /* ============ ANIMATION HELPERS ============ */
 const ATTACK_STRIKE_MS=240;
-function scheduleAttackWindup(unit,isPlayerSide,durationMs,delayMs){
+/* Единая анимация замаха-удара: длится ровно время применения умения и стартует в момент начала каста.
+   При запуске следующего каста класс перезапускается без паузы, поэтому анимация не замирает. */
+function scheduleAttackSwing(unit,isPlayerSide,durationMs){
 if(!unit||!unit.id)return;
 const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
 if(!el)return;
 if(unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
-const delay=Math.max(0,delayMs||0);
-const start=()=>{
-unit._animTimer=null;
-if(!combat||!el.isConnected)return;
-el.classList.remove('windup-left','windup-right');
-const dur=Math.max(80,durationMs-delay);
+const dur=Math.max(80,durationMs||0);
 el.style.setProperty('--atk-dur',dur+'ms');
+el.classList.remove('attacking-left','attacking-right');
 void el.offsetWidth;
-el.classList.add(isPlayerSide?'windup-right':'windup-left');
-};
-if(delay>0)unit._animTimer=setTimeout(start,delay);
-else start();
+if(!combat||!el.isConnected)return;
+el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
 }
 function animateAttack(unitId,isPlayerSide){
+/* Обратная совместимость: анимация теперь запускается на старте каста через scheduleAttackSwing */
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
-el.classList.remove('windup-left','windup-right','attacking-left','attacking-right');
+if(!el.classList.contains(isPlayerSide?'attacking-right':'attacking-left')){
 void el.offsetWidth;
 el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
-setTimeout(()=>el.classList.remove('attacking-left','attacking-right'),ATTACK_STRIKE_MS+40);
+}
 }
 function unitContactPoint(el){
 const av=el.querySelector('.cu-avatar')||el;
