@@ -66,7 +66,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v4','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v5','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(exists(u==='./'?'index.html':u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

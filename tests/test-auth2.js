@@ -22,6 +22,16 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  const card=w.document.querySelector('#screen-login .login-card');
  assert(bg&&card&&bg.querySelector('.lb-castle')&&bg.querySelector('.lb-embers'),'animated splash background is inside login');
  assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'procedural menu music functions exist');
+ assert(ev('MENU_TRACKS.length')>=3 && ev('MENU_TRACKS.every(t=>Array.isArray(t.melody)&&t.melody.length>0)'),'несколько оригинальных флейтовых мелодий');
+ assert(!/musicPad|musicHarp|MENU_CHORDS/.test(fs.readFileSync(path.join(dir,'sound.js'),'utf8')),'музыка меню состоит только из флейты');
+ assert(ev("typeof setMenuTrack==='function' && typeof initMenuTrackPicker==='function'"),'выбор мелодии доступен');
+ const sel=$('music-track-select');
+ assert(sel&&sel.options.length===ev('MENU_TRACKS.length'),'в селекторе все мелодии');
+ const first=ev('getMenuTrack().id');
+ w.setMenuTrack('river');
+ assert(w.localStorage.getItem('old_city_music')==='river' && ev('getMenuTrack().id')==='river','выбор мелодии сохраняется');
+ assert(sel.options.length===ev('MENU_TRACKS.length')&&sel.value==='river','селектор синхронизирован с выбранной мелодией');
+ w.setMenuTrack(first);
  w.startMenuMusic=function(){w.__musicStarted=true};
  w.stopMenuMusic=function(){w.__musicStopped=true};
  w.showScreen('city');

@@ -1474,6 +1474,7 @@ if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_M
 refreshLangUI();
 if(typeof updateMuteIcon==='function')updateMuteIcon();
 startAuthFlow();
+if(typeof initMenuTrackPicker==='function')initMenuTrackPicker();
 initLang();
 /* PWA: установка приложения и регистрация service worker (оболочка кэшируется для установки и офлайн-тестов) */
 var deferredInstallPrompt=null;

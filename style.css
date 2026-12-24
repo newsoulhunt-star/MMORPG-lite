@@ -131,6 +131,10 @@ body.in-auth .container{max-width:none}
 .login-divider{display:flex;align-items:center;gap:8px;width:100%;color:var(--accent);font-size:.62rem;margin:8px 0 4px}
 .login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--accent));opacity:.65}
 .login-divider::after{background:linear-gradient(90deg,var(--accent),transparent)}
+.login-music-picker{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.login-music-label{font-size:.64rem;color:var(--accent);font-weight:600;letter-spacing:.4px;white-space:nowrap}
+.login-music-select{flex:1;min-width:0;background:#14110e;border:1px solid var(--border);border-radius:5px;color:var(--text);font-size:.72rem;padding:6px 8px;outline:none;cursor:pointer}
+.login-music-select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,157,84,.15)}
 @keyframes castleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .login-form{display:flex;flex-direction:column;gap:4px}
 .login-label{font-size:.66rem;color:var(--accent);font-weight:600;letter-spacing:.5px;margin-top:3px}
