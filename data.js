@@ -47,7 +47,7 @@ const STAT_DEFS={
  ]}
 };
 const SAVE_KEY='old_city_rpg_v5';
-const SAVE_VERSION=7;
+const SAVE_VERSION=8;
 const ZONES={head:'Голова',chest:'Грудь',belly:'Живот',legs:'Ноги'};
 const SLOT_NAMES={
 helmet:'Шлем',mask:'Маска',crown:'Венец',

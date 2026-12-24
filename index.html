@@ -52,12 +52,13 @@
 </div>
 </section>
 <header>
-<div class="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
+<div class="hud-player" id="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
 <span class="hud-avatar" id="hud-avatar">🧍</span>
-<span class="hud-identity">
-<span class="hud-name">Странник</span>
+<span class="hud-main">
+<span class="hud-topline">
+<span class="hud-name" id="hud-name">Странник</span>
 <span class="hud-class-icon" id="hud-class-icon">🪓</span>
-<span class="hud-lvl" id="hdr-char-lvl">Lvl 1</span>
+<span class="hud-lvl" id="hdr-char-lvl">1</span>
 </span>
 <span class="hud-bars">
 <span class="hud-bar-row">
@@ -70,6 +71,7 @@
 <span class="hud-bar hud-xp-bar" id="hud-xp-wrap" title="Опыт: МАКС">
 <span class="hud-xp-fill" id="hdr-xp-bar" style="width: 100%;"></span>
 <span class="hud-bar-text hud-xp-text" id="hdr-xp-text">100%</span>
+</span>
 </span>
 </span>
 </span>
