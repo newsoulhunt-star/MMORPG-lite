@@ -21,23 +21,40 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  const bg=w.document.querySelector('#screen-login .login-bg');
  const card=w.document.querySelector('#screen-login .login-card');
  assert(bg&&card&&bg.querySelector('.lb-castle')&&bg.querySelector('.lb-embers'),'animated splash background is inside login');
- assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'procedural menu music functions exist');
- assert(ev('MENU_TRACKS.length')>=3 && ev('MENU_TRACKS.every(t=>Array.isArray(t.melody)&&t.melody.length>0)'),'несколько оригинальных флейтовых мелодий');
- assert(!/musicPad|musicHarp|MENU_CHORDS/.test(fs.readFileSync(path.join(dir,'sound.js'),'utf8')),'музыка меню состоит только из флейты');
- assert(ev("typeof setMenuTrack==='function' && typeof initMenuTrackPicker==='function'"),'выбор мелодии доступен');
- const sel=$('music-track-select');
- assert(sel&&sel.options.length===ev('MENU_TRACKS.length'),'в селекторе все мелодии');
- const first=ev('getMenuTrack().id');
- w.setMenuTrack('river');
- assert(w.localStorage.getItem('old_city_music')==='river' && ev('getMenuTrack().id')==='river','выбор мелодии сохраняется');
- assert(sel.options.length===ev('MENU_TRACKS.length')&&sel.value==='river','селектор синхронизирован с выбранной мелодией');
- w.setMenuTrack(first);
+ assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'menu music functions exist');
+ assert(ev("typeof MENU_TRACKS==='undefined' && typeof setMenuTrack==='undefined' && typeof initMenuTrackPicker==='undefined' && typeof getMenuTrack==='undefined'"),'procedural menu tracks removed');
+ assert(!$('music-track-select'),'track picker removed from login');
+ const soundSrc=fs.readFileSync(path.join(dir,'sound.js'),'utf8');
+ assert(fs.existsSync(path.join(dir,'loginmusic.ogg')) && soundSrc.includes("MENU_MUSIC_SRC='loginmusic.ogg'") && soundSrc.includes('new Audio('),'login uses loginmusic.ogg via Audio');
+ assert(!/musicFlute|MUSIC_NOTES|MENU_TRACKS/.test(soundSrc),'no procedural menu music left');
+ {
+  const fake={plays:0,pauses:0,src:''};
+  const b=await boot(w=>{
+   w.Audio=function(src){this.src=src;this.paused=true;this.loop=false;this.volume=1;this.currentTime=0;
+    this.play=()=>{this.paused=false;fake.plays++;fake.src=src;return Promise.resolve()};
+    this.pause=()=>{this.paused=true;fake.pauses++};
+   };
+  });
+  const bw=b.w,b$=id=>bw.document.getElementById(id),bev=c=>bw.eval(c);
+  assert(fake.plays===1&&fake.src==='loginmusic.ogg','music auto-starts on login after init');
+  assert(bev("menuMusicAudio.loop===true && menuMusicAudio.paused===false && menuMusicAudio.volume===0.55"),'audio loops at configured volume');
+  bw.toggleMute();
+  assert(bev('menuMusicAudio.paused')===true,'mute pauses login music');
+  bw.toggleMute();
+  assert(fake.plays===2&&bev('menuMusicAudio.paused')===false,'unmute resumes login music');
+  bw.showScreen('city');
+  assert(bev('menuMusicAudio.paused')===true&&bev('menuMusicAudio.currentTime')===0,'leaving auth stops menu music');
+  const before=fake.plays;
+  bw.showScreen('login');
+  assert(fake.plays===before+1,'returning to login restarts menu music');
+  assert(b.errs.length===0,'no runtime errors in file music scenario '+b.errs.join('|'));
+  bw.close();
+ }
  w.startMenuMusic=function(){w.__musicStarted=true};
  w.stopMenuMusic=function(){w.__musicStopped=true};
- w.showScreen('city');
- assert(w.__musicStopped===true,'leaving auth stops menu music');
  w.goToLogin();
- assert(w.__musicStarted===true && ev('currentScreen')==='login','returning to login starts menu music');
+ assert(w.__musicStarted===true && ev('currentScreen')==='login','returning to login calls menu music');
+ w.goToLogin();
  // submit via form event
  w.document.getElementById('login-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
  assert(w.eval('currentScreen')==='creation','form submit with empty creds enters creation');

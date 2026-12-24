@@ -66,131 +66,33 @@ source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);
 source.start(now);source.stop(now+dur);
 }catch(e){}
 }
-/* ============ MENU MUSIC (оригинальные флейтовые темы, WebAudio) ============ */
-let menuMusicTimer=null;
-let menuMusicBus=null;
-let menuMusicNodes=[];
-let menuMusicPlaying=false;
-const MENU_TRACK_KEY='old_city_music';
-const MENU_TRACKS=[
- {id:'dawn',name:'Тихий рассвет',bpm:68,melody:[
-  [76,2],[74,1],[72,1], [72,2],[69,1],[72,1], [76,1.5],[74,0.5],[72,1],[67,1], [74,2],[71,1],[74,1],
-  [76,1],[79,1],[76,2], [77,1.5],[76,0.5],[72,2], [74,1],[77,1],[81,1],[79,1], [76,2],[71,1],[76,1]
- ]},
- {id:'path',name:'Древний путь',bpm:76,melody:[
-  [69,2],[67,1],[65,1], [64,1],[65,1],[67,2], [69,1.5],[72,0.5],[74,2], [72,1],[69,1],[67,2],
-  [65,1],[67,1],[69,1],[72,1], [74,2],[76,1],[74,1], [72,1],[69,1],[67,1],[64,1], [62,2],[64,1],[62,1]
- ]},
- {id:'river',name:'Лунная река',bpm:60,melody:[
-  [71,2],[69,1],[67,1], [64,3],[66,1], [67,1.5],[69,0.5],[71,2], [74,2],[71,1],[69,1],
-  [67,1],[71,1],[76,2], [74,1.5],[72,0.5],[71,2], [69,1],[67,1],[66,1],[64,1], [71,2],[64,2]
- ]},
- {id:'castle',name:'Забытый замок',bpm:64,melody:[
-  [76,2],[74,1],[72,1], [71,1.5],[69,0.5],[68,2], [69,1],[71,1],[72,2], [74,2],[71,2],
-  [72,1],[76,1],[81,2], [79,1.5],[76,0.5],[74,2], [72,1],[71,1],[69,1],[68,1], [69,4]
- ]}
-];
-let menuTrackId='dawn';
-try{const saved=localStorage.getItem(MENU_TRACK_KEY);if(saved&&MENU_TRACKS.some(t=>t.id===saved))menuTrackId=saved}catch(e){}
-function getMenuTrack(){return MENU_TRACKS.find(t=>t.id===menuTrackId)||MENU_TRACKS[0]}
-function setMenuTrack(id){
- if(!MENU_TRACKS.some(t=>t.id===id))return;
- menuTrackId=id;
- try{localStorage.setItem(MENU_TRACK_KEY,id)}catch(e){}
- const sel=document.getElementById('music-track-select');if(sel&&sel.value!==id)sel.value=id;
- const wasPlaying=menuMusicPlaying;
- stopMenuMusic();
- if(wasPlaying||(isAuthMusicScreen()&&!soundMuted))startMenuMusic();
-}
-function initMenuTrackPicker(){
- const sel=document.getElementById('music-track-select');if(!sel)return;
- sel.innerHTML='';
- MENU_TRACKS.forEach(t=>{
-  const o=document.createElement('option');
-  o.value=t.id;o.textContent=typeof tr==='function'?tr(t.name):t.name;
-  sel.appendChild(o);
- });
- sel.value=getMenuTrack().id;
-}
+/* ============ MENU MUSIC (loginmusic.ogg) ============ */
+const MENU_MUSIC_SRC='loginmusic.ogg';
+const MENU_MUSIC_VOLUME=0.55;
+let menuMusicAudio=null;
 function isAuthMusicScreen(){return typeof currentScreen!=='undefined'&&(currentScreen==='login'||currentScreen==='creation')}
-function musicFreq(midi){return 440*Math.pow(2,(midi-69)/12)}
-function musicNoteStart(start){return Math.max(start,audioCtx?audioCtx.currentTime:0)}
-function musicFlute(midi,start,dur,vol){
-if(!audioCtx||!menuMusicBus||midi==null)return;
+function getMenuMusicAudio(){
+if(menuMusicAudio)return menuMusicAudio;
+if(typeof Audio==='undefined')return null;
 try{
- const now=musicNoteStart(start),f=musicFreq(midi);
- const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(2200,now);filter.Q.value=0.6;
- const g=audioCtx.createGain();
- const o1=audioCtx.createOscillator(),o2=audioCtx.createOscillator();
- o1.type='sine';o2.type='triangle';
- o1.frequency.setValueAtTime(f,now);o2.frequency.setValueAtTime(f*1.002,now);
- const lfo=audioCtx.createOscillator(),lfoGain=audioCtx.createGain();
- lfo.frequency.setValueAtTime(4.7,now);lfoGain.gain.setValueAtTime(2.2,now);
- lfo.connect(lfoGain);lfoGain.connect(o1.frequency);lfoGain.connect(o2.frequency);
- const peak=Math.max(0.0002,vol),attack=Math.min(0.16,dur*0.25),release=Math.min(0.42,dur*0.3);
- g.gain.setValueAtTime(0.0001,now);
- g.gain.exponentialRampToValueAtTime(peak,now+attack);
- g.gain.setValueAtTime(peak,Math.max(now+attack,now+dur-release));
- g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
- o1.connect(filter);o2.connect(filter);filter.connect(g);g.connect(menuMusicBus);
- o1.start(now);o2.start(now);lfo.start(now);
- const end=now+dur+0.05;o1.stop(end);o2.stop(end);lfo.stop(end);
-}catch(e){}
-}
-function scheduleMenuPhrase(){
-if(!audioCtx||!menuMusicBus||!menuMusicPlaying)return;
-const track=getMenuTrack(),beat=60/track.bpm,t0=audioCtx.currentTime+0.08;
-let mt=t0,lastEnd=t0;
-(track.melody||[]).forEach(pair=>{
- if(pair[0]!=null)musicFlute(pair[0],mt,pair[1]*beat*0.95,0.11);
- mt+=pair[1]*beat;lastEnd=mt;
-});
-const loopMs=Math.max(500,(lastEnd-audioCtx.currentTime-0.35)*1000);
-menuMusicTimer=setTimeout(()=>{
- menuMusicTimer=null;
- if(menuMusicPlaying&&!soundMuted&&isAuthMusicScreen())scheduleMenuPhrase();
- else menuMusicPlaying=false;
-},loopMs);
+menuMusicAudio=new Audio(MENU_MUSIC_SRC);
+menuMusicAudio.loop=true;
+menuMusicAudio.preload='auto';
+menuMusicAudio.volume=MENU_MUSIC_VOLUME;
+}catch(e){menuMusicAudio=null}
+return menuMusicAudio;
 }
 function startMenuMusic(){
-if(menuMusicPlaying||soundMuted)return;
-initAudio();
-if(!audioCtx)return;
-ensureAudioOnGesture();
-if(audioCtx.state==='suspended'){
- try{audioCtx.resume().then(()=>{if(!soundMuted&&isAuthMusicScreen())startMenuMusic()}).catch(()=>{})}catch(e){}
- return;
-}
+if(soundMuted||!isAuthMusicScreen())return;
+const a=getMenuMusicAudio();if(!a)return;
 try{
- const bus=audioCtx.createGain();
- const delay=audioCtx.createDelay(1);
- const wet=audioCtx.createGain();
- bus.gain.setValueAtTime(0.0001,audioCtx.currentTime);
- bus.gain.exponentialRampToValueAtTime(0.16,audioCtx.currentTime+1.0);
- delay.delayTime.setValueAtTime(0.34,audioCtx.currentTime);
- wet.gain.value=0.24;
- bus.connect(audioCtx.destination);
- bus.connect(delay);delay.connect(wet);wet.connect(audioCtx.destination);
- menuMusicBus=bus;menuMusicNodes=[bus,delay,wet];
- menuMusicPlaying=true;
- scheduleMenuPhrase();
-}catch(e){menuMusicBus=null;menuMusicNodes=[];menuMusicPlaying=false}
+a.volume=MENU_MUSIC_VOLUME;
+if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
+}catch(e){}
 }
 function stopMenuMusic(){
-if(menuMusicTimer){clearTimeout(menuMusicTimer);menuMusicTimer=null}
-menuMusicPlaying=false;
-const nodes=menuMusicNodes,bus=menuMusicBus;
-menuMusicBus=null;menuMusicNodes=[];
-if(!nodes.length)return;
-if(bus&&audioCtx){
- try{
-  const now=audioCtx.currentTime;
-  bus.gain.cancelScheduledValues(now);
-  bus.gain.setValueAtTime(Math.max(0.0001,bus.gain.value),now);
-  bus.gain.exponentialRampToValueAtTime(0.0001,now+0.35);
- }catch(e){}
-}
-setTimeout(()=>{nodes.forEach(n=>{try{n.disconnect()}catch(e){}})},420);
+if(!menuMusicAudio)return;
+try{menuMusicAudio.pause();if(menuMusicAudio.currentTime)menuMusicAudio.currentTime=0}catch(e){}
 }
 function playSound(soundId){
 if(soundMuted)return;
