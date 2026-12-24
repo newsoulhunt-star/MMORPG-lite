@@ -12,7 +12,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
 w.goToLogin();
 $('login-user').value='Арагорн';
 w.submitLogin({preventDefault(){}});
-w.selectCreationClass('berserker');
+w.selectCreationClass('warrior');
 w.confirmCreation();
 assert($('hud-name').textContent==='Арагорн','ник берётся из логина');
 assert(ev('state.nick')==='Арагорн','ник сохранён в state');

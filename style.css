@@ -602,4 +602,51 @@ will-change:transform,opacity;
  .queue-section{padding:3px 5px;margin-bottom:3px}
  .queue-slot{min-height:34px}
  .skill-tile{min-height:42px}
-}
+}/* ============ ФАЗА 1: создание персонажа (раса/пол/ник) ============ */
+.race-selector{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:4px;margin-bottom:5px;flex-shrink:0}
+.race-btn{background:var(--panel-dark);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:3px 4px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;font-size:0.66rem;-webkit-tap-highlight-color:transparent}
+.race-btn:hover{border-color:var(--accent)}
+.race-btn.active{border-color:var(--accent);background:#332c22;color:var(--accent);font-weight:bold}
+.race-btn.locked{opacity:.5}
+.race-btn .rb-icon{font-size:0.95rem;line-height:1}
+.race-btn .rb-lock{font-size:0.55rem}
+.gender-selector{display:flex;gap:4px;margin-bottom:5px;flex-shrink:0}
+.gender-btn{flex:1 1 0;background:var(--panel-dark);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:3px 6px;cursor:pointer;font-size:0.68rem;-webkit-tap-highlight-color:transparent}
+.gender-btn:hover{border-color:var(--accent)}
+.gender-btn.active{border-color:var(--accent);background:#332c22;color:var(--accent);font-weight:bold}
+.creation-nick{width:100%;background:#14110e;border:1px solid var(--border);border-radius:5px;color:var(--text);font-size:0.8rem;padding:5px 8px;outline:none;margin-bottom:5px;flex-shrink:0}
+.creation-nick:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,157,84,.15)}
+.creation-nick::placeholder{color:#6f665b}
+/* ============ ФАЗА 1: пассивки, автозелья, ульта и защита ============ */
+.auto-potion-box{flex-shrink:0;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:4px 6px;margin-bottom:4px;font-size:0.64rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.auto-potion-box label{display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text)}
+.auto-potion-box input[type="checkbox"]{accent-color:var(--accent);width:14px;height:14px;margin:0}
+.auto-potion-box .ap-status{color:var(--muted);margin-left:auto;white-space:nowrap}
+.auto-potion-box .ap-status b{color:var(--accent)}
+.auto-potion-box .ap-step{width:22px;height:22px;padding:0;line-height:1;font-size:0.78rem}
+.auto-potion-box .ap-val{min-width:36px;text-align:center;color:var(--accent);font-weight:bold;font-size:0.72rem}
+.passive-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:4px;flex-shrink:0}
+.passive-slot{background:var(--panel-light);border:1px solid var(--border);border-radius:4px;padding:3px 2px;min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-align:center;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.passive-slot.filled{border-color:var(--accent);background:#2e2820}
+.passive-slot:hover{border-color:var(--accent)}
+.passive-slot .ps-icon{font-size:0.86rem;line-height:1.1}
+.passive-slot .ps-name{font-size:0.52rem;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.passive-slot .ps-empty{font-size:0.58rem;color:var(--muted)}
+.passive-slot .ps-num{position:absolute;top:1px;left:3px;font-size:0.46rem;color:var(--muted)}
+.passive-slot{position:relative}
+.skill-tile.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(200,157,84,.45)}
+.combat-actions{flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.combat-action{display:flex;align-items:center;gap:5px;background:var(--panel-light);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:38px;color:var(--text);cursor:pointer;text-align:left;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+.combat-action:hover:not(:disabled){border-color:var(--accent)}
+.combat-action:disabled{opacity:.55;cursor:not-allowed}
+.combat-action .ca-icon{font-size:1.05rem;line-height:1;flex-shrink:0}
+.combat-action .ca-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.combat-action .ca-name{font-size:0.58rem;font-weight:bold;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.combat-action .ca-sub{flex-shrink:0;font-size:0.56rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.combat-action .ca-track{display:block;height:7px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden}
+.combat-action .ca-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a3a22,#e0b468 65%,#ffe6a8);will-change:width}
+.combat-action.combat-ult.ready{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 10px rgba(200,157,84,.4)}
+.combat-action.combat-ult.ready .ca-name{color:#ffd27a}
+.combat-action.combat-def.active{border-color:#68d391;box-shadow:0 0 0 1px #68d391}
+.log-dot{color:#b794f4}
+.log-heal{color:#68d391}

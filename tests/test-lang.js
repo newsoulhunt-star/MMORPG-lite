@@ -45,10 +45,11 @@ const cyr=/[А-Яа-яЁё]/;
  $('login-user').value='Hero';$('login-pass').value='x';w.submitLogin({preventDefault(){}});
  assert(w.eval('currentScreen')==='creation','после входа открывается создание персонажа');
  assert(q('#screen-creation').textContent.includes('Character Creation'),'заголовок создания переведён');
- assert(q('.cb-name').textContent==='Knight' && q('.cb-desc').textContent==='Tank with sword and shield.','классы и описания переведены');
+ assert(q('.cb-name').textContent==='Warrior' && q('.cb-desc').textContent==='Weapon master: bleeds, armor crushing and heavy strikes.','классы и описания переведены');
  $('btn-create-confirm').disabled=true;
- w.selectCreationClass('berserker');
- assert(q('#screen-creation').textContent.includes('Berserker') && q('#screen-creation').textContent.includes('Warrior with a two-handed weapon.'),'выбранный класс переведён');
+ w.selectCreationClass('warrior');
+ assert(q('#screen-creation').textContent.includes('Warrior') && q('#screen-creation').textContent.includes('Weapon master: bleeds, armor crushing and heavy strikes.'),'выбранный класс переведён');
+ assert(q('#screen-creation').textContent.includes('Humans') && q('#screen-creation').textContent.includes('Male') && q('#screen-creation').textContent.includes('Base Class'),'раса, пол и класс переведены');
  w.confirmCreation();
  assert(w.eval('currentScreen')==='city','создание завершено');
  for(const label of ['Town Square','Forest','Tavern','Shop','Workshop','Arena','Mine','Forge']){
@@ -73,18 +74,18 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('screen-shop').textContent.includes("Tap a product.") || $('shop-detail').textContent.includes('Price'),'выбранный товар показывает цену');
  w.openCharacter();w.switchCharTab('stats');
  assert(!cyr.test($('screen-character').textContent),'персонаж (характеристики) без русских строк');
- for(const s of ['Class: Berserker','Strength','Dexterity','P. Attack (pAtk)','Crit Chance','Final Stats','Tap a stat to view details.']){
+ for(const s of ['Class: Warrior','Strength','Dexterity','P. Attack (pAtk)','Crit Chance','Final Stats','Tap a stat to view details.']){
   assert($('screen-character').textContent.includes(s),'характеристики: '+s);
  }
  w.openStatDetail('str');
  assert($('modal-title').textContent.includes('Strength') && $('modal-body').textContent.includes('+1% P. Attack') && $('modal-body').textContent.includes('Breakpoints'),'модалка характеристики переведена');
  w.closeModal();
  w.switchCharTab('skills');
- assert($('screen-character').textContent.includes('Skill Queue (auto-battle)') && $('skills-info').textContent.includes('Berserker'),'вкладка умений переведена');
- assert($('active-skills-list').textContent.includes('Cleaving Strike') && $('active-skills-list').textContent.includes('Bloodthirst'),'названия умений переведены');
+ assert($('screen-character').textContent.includes('Skill Queue (auto-battle)') && $('skills-info').textContent.includes('Warrior'),'вкладка умений переведена');
+ assert($('active-skills-list').textContent.includes('Cleaving Slash') && $('active-skills-list').textContent.includes('Blood Strike'),'названия умений переведены');
  assert($('passive-skills-list').textContent.includes('Might') && $('passive-skills-list').textContent.includes('Thick Skin'),'пассивки переведены');
- w.openSkillDetail('b_blood');
- assert($('modal-title').textContent.includes('Bloodthirst') && $('modal-body').textContent.includes('Attack with lifesteal.') && q('#modal-actions').textContent.includes('Unlock (1 point)'),'модалка умения переведена');
+ w.openSkillDetail('w_bloodstrike');
+ assert($('modal-title').textContent.includes('Blood Strike') && $('modal-body').textContent.includes('Attack with lifesteal.') && q('#modal-actions').textContent.includes('Unlock (1 point)'),'модалка умения переведена');
  w.closeModal();
  w.openQueuePicker(0);
  assert($('modal-title').textContent==='Skill queue slot 1' && $('modal-body').textContent.includes('Choose a skill for slot 1'),'выбор умений в очередь переведён');
@@ -108,19 +109,19 @@ const cyr=/[А-Яа-яЁё]/;
  assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS'),'лес и босс переведены');
  w.startCombat('rat','forest');
  assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'бой начался');
- assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Wanderer'),'имена в бою переведены');
+ assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Hero'),'имена в бою переведены');
  assert(!cyr.test($('screen-combat').textContent),'экран боя без русских строк');
  assert($('combat-log').textContent.includes('Battle started!') && $('combat-log').textContent.includes('Enemy: Gray Rat.'),'стартовый лог боя переведён');
- assert($('combat-skillbar').textContent.includes('Cleaving Strike'),'панель умений в бою переведена');
+ assert($('combat-skillbar').textContent.includes('Cleaving Slash'),'панель умений в бою переведена');
  assert($('btn-surrender').textContent.includes('Leave Battle') && $('combat-log-toggle').textContent.includes('Battle Log'),'кнопки боя переведены');
  /* переключение языка прямо в бою не сбрасывает бой и перерисовывает UI */
  w.eval('combat.enemies[0].hp=17;');
  w.toggleLang();
  assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'смена языка в бою не сбрасывает бой');
  assert(w.eval('combat.enemies[0].hp')===17,'состояние боя сохранено при смене языка');
- assert($('combat-enemies').textContent.includes('Серая Крыса') && $('combat-skillbar').textContent.includes('Рассекающий') && $('btn-surrender').textContent.includes('Покинуть бой'),'бой перерисован на русский');
+ assert($('combat-enemies').textContent.includes('Серая Крыса') && $('combat-skillbar').textContent.includes('Разрубающий удар') && $('btn-surrender').textContent.includes('Покинуть бой'),'бой перерисован на русский');
  w.toggleLang();
- assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-skillbar').textContent.includes('Cleaving Strike'),'бой перерисован обратно на английский');
+ assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-skillbar').textContent.includes('Cleaving Slash'),'бой перерисован обратно на английский');
  w.surrenderCombat();
  /* сброс прогресса сохраняет выбранный язык */
  w.confirmResetProgress();

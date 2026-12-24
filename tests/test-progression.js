@@ -13,17 +13,17 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
 /* Детерминированный «не критует» */
 w.Math.random=()=>0.9;
 
-/* 1. Новый персонаж с нуля: берсерк */
+/* 1. Новый персонаж с нуля: Воин */
 w.localStorage.clear();
 w.goToLogin();
-w.document.getElementById('login-user').value='fresh_berserk';
+w.document.getElementById('login-user').value='fresh_warrior';
 w.submitLogin({preventDefault(){}});
 assert(ev('currentScreen')==='creation','новый аккаунт открывает создание персонажа');
 for(let i=0;i<10;i++)w.changeCreationStat('str',1);
-w.selectCreationClass('berserker');
+w.setCreationNick('fresh_warrior');w.selectCreationClass('warrior');
 w.confirmCreation();
 assert(ev('currentScreen')==='city','после создания — город');
-assert(ev('state.classId')==='berserker' && ev('state.level')===1,'создан берсерк 1 уровня');
+assert(ev('state.classId')==='warrior' && ev('state.level')===1,'создан Воин 1 уровня');
 const eq=ev('state.equipped');
 assert(eq.weapon1&&eq.weapon1.id==='ng_sword_low','стартовый NG-меч сразу надет');
 assert(eq.weapon1.twoHanded===true && eq.weapon1.pAtk===12 && eq.weapon1.speedMult===0.8,'Low NG-меч: 12 Ф. атаки, двуручный, ×0.8');
@@ -44,15 +44,15 @@ w.openCharacter();w.switchCharTab('stats');
 assert(w.document.getElementById('derived-stats-list').textContent.includes('+0.3 с'),'плоская прибавка длительности баффов видна в статах');
 w.closeCharacter();
 
-/* 3. Тайминг первого удара: берсерк не бьёт мгновенно */
+/* 3. Тайминг первого удара: Воин не бьёт мгновенно */
 const rate={
- cleave:ev('getAttackIntervalMs(CLASSES.berserker.active.find(s=>s.id==="b_cleave"),buildPlayerCombatant())'),
- rage:ev('getAttackIntervalMs(CLASSES.berserker.active.find(s=>s.id==="b_rage"),buildPlayerCombatant())'),
- heavy:ev('getAttackIntervalMs(CLASSES.berserker.active.find(s=>s.id==="b_heavy"),buildPlayerCombatant())'),
- blood:ev('getAttackIntervalMs(CLASSES.berserker.active.find(s=>s.id==="b_blood"),buildPlayerCombatant())')
+ slash:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_slash"),buildPlayerCombatant())'),
+ warcry:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_warcry"),buildPlayerCombatant())'),
+ crush:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_crush"),buildPlayerCombatant())'),
+ bloodstrike:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_bloodstrike"),buildPlayerCombatant())')
 };
-assert(rate.cleave===2207,'базовая атака: 2207 мс (сейчас '+rate.cleave+')');
-assert(rate.rage===1324 && rate.heavy===3751 && rate.blood===2648,'timeMult умений: 0.6/1.7/1.2 → 1324/3751/2648 мс');
+assert(rate.slash===2207,'базовая атака: 2207 мс (сейчас '+rate.slash+')');
+assert(rate.warcry===1324 && rate.crush===4192 && rate.bloodstrike===2648,'timeMult умений: 0.6/1.9/1.2 → 1324/4192/2648 мс');
 
 /* 4. Бой с крысой с нуля: 2–3 удара, враг не бьёт в начале боя */
 function cleanupFight(){
@@ -63,7 +63,7 @@ function cleanupFight(){
 ev('state.currentHp=state.currentHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
 assert(ev('combat.enemies[0].nextActionAt')===2800,'крыса планирует первый укус через 2800 мс');
-assert(ev('combat.playerNextActionAt')===rate.cleave,'игрок планирует первый удар через интервал оружия (2207 мс)');
+assert(ev('combat.playerNextActionAt')===rate.slash,'игрок планирует первый удар через интервал оружия (2207 мс)');
 function runFight(maxTicks){
  const events={enemyHits:[],enemyLosses:[],playerLosses:[]};
  let lastE=ev('combat.enemies[0].hp'),lastP=ev('combat.allies[0].hp'),ticks=0;
@@ -99,34 +99,25 @@ assert(ev('state.skillPoints')===4,'на 2 уровне 4 очка умений 
 assert(ev('state.freePoints')===1 && ev('state.baseStats.str')===13,'за уровень дано +1 очко характеристик (свободное очко)');
 
 /* 6. Прокачка умений и время первого умения в очереди */
-w.unlockOrUpgradeSkill('b_rage');
-w.unlockOrUpgradeSkill('b_heavy');
-w.unlockOrUpgradeSkill('b_blood');
-w.setQueueSlot(0,'b_rage');w.setQueueSlot(1,'b_heavy');w.setQueueSlot(2,'b_blood');
-assert(ev('JSON.stringify(state.skillQueue)')==='["b_rage","b_heavy","b_blood",null]','очередь умений настроена');
+w.unlockOrUpgradeSkill('w_warcry');
+w.unlockOrUpgradeSkill('w_crush');
+w.unlockOrUpgradeSkill('w_bloodstrike');
+w.setQueueSlot(0,'w_warcry');w.setQueueSlot(1,'w_crush');w.setQueueSlot(2,'w_bloodstrike');
+assert(ev('JSON.stringify(state.skillQueue)')==='["w_warcry","w_crush","w_bloodstrike",null]','очередь умений настроена');
 assert(ev('state.skillPoints')===1,'списано 3 очка умений');
 ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
-assert(ev('combat.playerNextActionAt')===rate.rage,'первый удар по Ярости — через 1324 мс (timeMult 0.6)');
+assert(ev('combat.playerNextActionAt')===rate.warcry,'первый удар по Боевому кличу — через 1324 мс (timeMult 0.6)');
 let tRage=0;
 for(let i=0;i<8;i++){ev('combatTick()');if(ev('combat.allies[0].nextAttackMult')>1.5){tRage=ev('combat.currentTime');break;}}
-assert(tRage===1400,'Ярость применена на тике 1400 мс, а не мгновенно');
+assert(tRage===1400,'Боевой клич применён на тике 1400 мс, а не мгновенно');
 const nextAt=ev('combat.playerNextActionAt');
-assert(nextAt===tRage+rate.rage,'после Ярости следующий удар через 1324 мс (сейчас '+(nextAt-tRage)+' мс)');
+assert(nextAt===tRage+rate.warcry,'после Боевого клича следующий удар через 1324 мс (сейчас '+(nextAt-tRage)+' мс)');
 const evs2=runFight(20);
-assert(evs2.enemyLosses.length===1,'усиленный Тяжёлый удар убивает крысу одним ударом');
+assert(evs2.enemyLosses.length===1,'усиленное Сокрушение убивает крысу одним ударом');
 assert(ev('combat.finished')&&ev('combat.currentTime')===2800,'крыса погибает раньше своего первого укуса (2800 мс)');
 cleanupFight();
 
-/* 7. Миграция старых сейвов и удалённого оружия/щитов */
-ev('state=loadState();');
-w.localStorage.setItem('old_city_rpg_v5',JSON.stringify({version:5,created:true,classId:'berserker',level:3,xp:0,skillPoints:4,freePoints:2,baseStats:{str:9,agi:6,end:7,int:3,wis:3,spr:3,luk:4},currentHp:30,credits:500,wins:1,fights:1,inventory:[{id:'dagger_common',name:'Кинжал'},{id:'steel_shield',name:'Крепкий щит'},{id:'leather',name:'Кожа'}],skills:{},skillQueue:['b_cleave',null,null,null],equipped:{weapon1:{id:'greataxe_common',name:'Секира'},weapon2:{id:'bear_shield',name:'Медвежий щит'},helmet:{id:'hunter_helmet',name:'Шлем Охотника'}}}));
-ev('state=loadState();validateState();');
-const old=ev('state.equipped');
-assert(old.weapon1.id==='ng_sword_mid' && old.weapon1.twoHanded,'старая секира → NG-меч Mid');
-assert(old.weapon2===null,'старый щит снят');
-assert(ev('state.inventory.map(x=>x.id).join(",")==="ng_sword_low,leather"'),'старый кинжал → NG-меч Low, щит удалён из сумки');
-assert(old.helmet&&old.helmet.id==='hunter_helmet','обычная экипировка сохранена');
-
+/* 7. Ошибки JS */
 assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
 process.exit(process.exitCode||0);

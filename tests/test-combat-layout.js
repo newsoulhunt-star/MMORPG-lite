@@ -11,7 +11,7 @@ const $=id=>w.document.getElementById(id),ev=c=>w.eval(c);
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
 w.goToLogin();w.submitLogin({preventDefault(){}});
-w.selectCreationClass('berserker');w.confirmCreation();
+w.setCreationNick('Tester');w.selectCreationClass('warrior');w.confirmCreation();
 w.startCombat('rat','forest');w.stopCombatTick();
 assert(ev('currentScreen')==='combat','открыт экран боя');
 /* Лог */
@@ -29,8 +29,8 @@ assert(Number($('combat-log-count').textContent)>=1,'счётчик записе
 const pUnit=w.document.querySelector('[data-combat-id="player"]');
 const eUnit=w.document.querySelector('[data-combat-id="rat_0"]');
 assert(pUnit.classList.contains('is-player'),'юнит игрока помечен is-player');
-assert(pUnit.querySelector('.cu-body').textContent==='🧍','тело игрока на месте');
-assert(pUnit.querySelector('.cu-weapon')&&pUnit.querySelector('.cu-weapon').textContent==='🪓','у берсерка большой топор');
+assert(pUnit.querySelector('.cu-body').textContent==='👨','тело игрока на месте');
+assert(pUnit.querySelector('.cu-weapon')&&pUnit.querySelector('.cu-weapon').textContent==='⚔','у воина большой меч');
 assert(!eUnit.querySelector('.cu-weapon'),'у крысы нет оружия');
 assert(css.includes('.cu-avatar{flex:1 1 auto')&&css.includes('font-size:min(34vh,17vw,13rem)'),'базовая иконка большая');
 assert(css.includes('.combat-unit.is-player .cu-avatar{font-size:min(100vh,50vw,38rem)}'),'иконка игрока в 3 раза больше');
@@ -88,7 +88,7 @@ assert(num.style.getPropertyValue('--rot')&&css.includes('rotate(calc(var(--rot'
 assert(css.includes('@keyframes impactCore')&&css.includes('@keyframes impactRing'),'лёгкая анимация импакта');
 /* Панель каста и слоты умений */
 assert(!!$('combat-cast')&&!$('combat-cast').classList.contains('hidden'),'панель применяемого умения видна');
-assert($('combat-cast-icon').textContent==='🪓'&&$('combat-cast-name').textContent==='Рассекающий','показаны иконка и название умения');
+assert($('combat-cast-icon').textContent==='⚔'&&$('combat-cast-name').textContent==='Разрубающий удар','показаны иконка и название умения');
 const fill0=parseFloat($('combat-cast-fill').style.width);
 assert(fill0===100,'полоска каста доходит до 100% в момент удара: '+fill0);
 assert(ev('combat.castHold')===true,'100% удерживается короткую паузу перед следующим кастом');
@@ -104,12 +104,13 @@ const fillLate=parseFloat($('combat-cast-fill').style.width);
 assert(fillLate>90&&fillLate<100,'перед ударом полоска почти заполнена: '+fillLate+'%');
 const slots=w.document.querySelectorAll('.combat-skill-slot');
 assert(slots.length===4,'в бою 4 слота умений');
-assert(slots[0].classList.contains('filled')&&slots[0].querySelector('.css-icon').textContent==='🪓','слот 1 занят базовым умением');
+assert(slots[0].classList.contains('filled')&&slots[0].querySelector('.css-icon').textContent==='⚔','слот 1 занят базовым умением');
 assert(slots[1].classList.contains('empty'),'пустой слот показывает +');
 slots[1].click();
 assert($('modal-backdrop').style.display==='flex'&&$('modal-body').innerHTML.includes('Выберите умение для слота 2'),'клик по слоту открывает настройку в бою');
-w.setQueueSlot(1,'b_cleave');
-assert(ev('state.skillQueue[1]')==='b_cleave' && ev('combat.playerQueue[1]')==='b_cleave','настройка слота сразу применяется к бою');
+ev('state.skills.w_bleed=1;');
+w.setQueueSlot(1,'w_bleed');
+assert(ev('state.skillQueue[1]')==='w_bleed' && ev('combat.playerQueue[1]')==='w_bleed','настройка слота сразу применяется к бою');
 assert(w.document.querySelector('[data-combat-slot="1"]').classList.contains('filled'),'слот перерисован после настройки');
 /* Лог не сворачивается сам при респавне на охоте */
 w.toggleCombatLog(true);
@@ -119,18 +120,18 @@ w.startCombat('rat','forest',true);w.stopCombatTick();
 assert($('combat-log-panel').classList.contains('open'),'после победы и нового моба лог остаётся развёрнутым');
 assert(ev('combat.logs.length')>logsBefore&&ev('combat.logs[0]').includes('Крыса'),'история лога сохранена при респавне');
 /* КД умений привязаны к персонажу и не сбрасываются при обновлении противника */
-ev('state.skillCooldowns.b_rage=5000;');
+ev('state.skillCooldowns.w_warcry=5000;');
 w.startCombat('rat','forest',true);w.stopCombatTick();
-assert(ev('state.skillCooldowns.b_rage')===5000,'КД умения сохранился при смене противника ('+ev('state.skillCooldowns.b_rage')+')');
+assert(ev('state.skillCooldowns.w_warcry')===5000,'КД умения сохранился при смене противника ('+ev('state.skillCooldowns.w_warcry')+')');
 ev('combatTick()');
-assert(ev('state.skillCooldowns.b_rage')===4800,'КД тикает в бою и привязан к персонажу');
+assert(ev('state.skillCooldowns.w_warcry')===4800,'КД тикает в бою и привязан к персонажу');
 /* Вне боя и в паузе между мобами КД не замораживается (и обновляет слоты) */
 const queue0Before=ev('state.skillQueue[0]');
-ev('state.skills.b_rage=1;state.skillQueue[0]="b_rage";renderCombatSkillbar();');
+ev('state.skills.w_warcry=1;state.skillQueue[0]="w_warcry";renderCombatSkillbar();');
 ev('combat.finished=true;tickCooldownsOutsideCombat();');
-assert(ev('state.skillCooldowns.b_rage')===4600,'КД тикает и вне боя');
+assert(ev('state.skillCooldowns.w_warcry')===4600,'КД тикает и вне боя');
 assert(w.document.querySelector('[data-combat-slot="0"] .css-cd').textContent==='4.6'&&w.document.querySelector('[data-combat-slot="0"]').classList.contains('cooling'),'слот показывает идущий КД в паузе после победы: '+w.document.querySelector('[data-combat-slot="0"] .css-cd').textContent);
-ev('state.skillCooldowns.b_rage=0;delete state.skillCooldowns.b_rage;combat.finished=false;state.skillQueue[0]='+JSON.stringify(queue0Before)+';renderCombatSkillbar();');
+ev('state.skillCooldowns.w_warcry=0;delete state.skillCooldowns.w_warcry;combat.finished=false;state.skillQueue[0]='+JSON.stringify(queue0Before)+';renderCombatSkillbar();');
 /* Мёртвый враг не атакует и его анимация отменяется */
 const pUnit2=w.document.querySelector('[data-combat-id="player"]');
 const eUnit2=w.document.querySelector('[data-combat-id="rat_0"]');

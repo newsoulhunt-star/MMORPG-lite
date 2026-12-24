@@ -27,7 +27,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert($('modal-body').textContent.includes('+1% Ф. атаки'),'stat effect shown in modal');
  w.closeModal();
  for(let i=0;i<10;i++)w.changeCreationStat('str',1);
- w.selectCreationClass('berserker');
+ w.selectCreationClass('warrior');
  w.confirmCreation();
  assert(ev('currentScreen')==='city','confirm creation -> city');
  // stats tab

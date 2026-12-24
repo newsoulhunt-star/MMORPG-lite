@@ -61,7 +61,7 @@
 </section>
 <header>
 <div class="hud-player" id="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
-<span class="hud-avatar" id="hud-avatar">🧍</span>
+<span class="hud-avatar" id="hud-avatar">👨</span>
 <span class="hud-main">
 <span class="hud-topline">
 <span class="hud-name" id="hud-name">Странник</span>
@@ -97,8 +97,14 @@
 <div class="card">
 <div class="card-body">
 <div class="creation-title">Создание персонажа</div>
-<div class="creation-subtitle">Выберите класс и распределите 10 очков характеристик. Нажмите на характеристику, чтобы посмотреть подробности и пороги.</div>
-<strong class="section-title">Класс</strong>
+<div class="creation-subtitle">Выберите расу, пол, ник и базовый класс, затем распределите 10 очков характеристик.</div>
+<strong class="section-title">Раса</strong>
+<div class="race-selector" id="creation-race-selector"></div>
+<strong class="section-title">Пол</strong>
+<div class="gender-selector" id="creation-gender-selector"></div>
+<strong class="section-title">Ник</strong>
+<input class="creation-nick" id="creation-nick" type="text" maxlength="24" placeholder="Введите ник" autocomplete="off" oninput="setCreationNick(this.value)">
+<strong class="section-title">Базовый класс</strong>
 <div class="class-selector" id="creation-class-selector"></div>
 <strong class="section-title">Характеристики — свободных очков: <span id="c-free-points" style="color:var(--accent)">10</span></strong>
 <div id="creation-stats"></div>
@@ -262,19 +268,21 @@
 </div>
 </div>
 <div id="char-pane-skills" class="char-tab-pane">
-<div class="skills-info" id="skills-info">Класс: <strong>🪓 Берсерк</strong> • Очки умений: <strong>0</strong></div>
+<div class="skills-info" id="skills-info">Класс: <strong>⚔ Воин</strong> • Очки умений: <strong>0</strong></div>
 <div class="queue-section">
 <div class="queue-title">⚔ Очередь умений (автобой) — нажмите слот</div>
-<div class="queue-slots" id="queue-slots"><div class="queue-slot filled"><span class="qs-num">1</span><span class="qs-icon">🩸</span><span class="qs-name">Кровожадность</span></div><div class="queue-slot filled"><span class="qs-num">2</span><span class="qs-icon">🪓</span><span class="qs-name">Рассекающий</span></div><div class="queue-slot"><span class="qs-num">3</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">4</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div></div>
+<div class="queue-slots" id="queue-slots"><div class="queue-slot filled"><span class="qs-num">1</span><span class="qs-icon">⚔</span><span class="qs-name">Разрубающий удар</span></div><div class="queue-slot"><span class="qs-num">2</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">3</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">4</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div></div>
 </div>
+<div class="auto-potion-box" id="auto-potion-box"></div>
 <div class="skills-mosaic">
 <div class="skills-col">
 <div class="skills-col-title">Активные</div>
 <div class="skills-tiles" id="active-skills-list"><div class="skill-tile"><div class="skill-tile-icon">🪓</div><div class="skill-tile-name">Рассекающий</div><div class="skill-tile-lvl">5/10</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🔥</div><div class="skill-tile-name">Ярость</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">💥</div><div class="skill-tile-name">Тяжёлый удар</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile"><div class="skill-tile-icon">🩸</div><div class="skill-tile-name">Кровожадность</div><div class="skill-tile-lvl max">МАКС</div></div></div>
 </div>
 <div class="skills-col">
-<div class="skills-col-title">Пассивные</div>
-<div class="skills-tiles" id="passive-skills-list"><div class="skill-tile"><div class="skill-tile-icon">💪</div><div class="skill-tile-name">Мощь</div><div class="skill-tile-lvl">8/10</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🔥</div><div class="skill-tile-name">Бешенство</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🛡</div><div class="skill-tile-name">Толстая кожа</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🩸</div><div class="skill-tile-name">Чутьё на кровь</div><div class="skill-tile-lvl">🔒</div></div></div>
+<div class="skills-col-title" id="passive-col-title">Пассивные (выберите 3)</div>
+<div class="passive-slots" id="passive-slots"></div>
+<div class="skills-tiles" id="passive-skills-list"><div class="skill-tile"><div class="skill-tile-icon">💪</div><div class="skill-tile-name">Мощь</div><div class="skill-tile-lvl">0/10</div></div></div>
 </div>
 </div>
 </div>
@@ -297,14 +305,25 @@
 </div>
 </div>
 <div class="combat-cast" id="combat-cast">
-<span class="combat-cast-icon" id="combat-cast-icon">🪓</span>
+<span class="combat-cast-icon" id="combat-cast-icon">⚔</span>
 <span class="combat-cast-info">
-<span class="combat-cast-name" id="combat-cast-name">Рассекающий</span>
+<span class="combat-cast-name" id="combat-cast-name">Разрубающий удар</span>
 <span class="combat-cast-track"><span class="combat-cast-fill" id="combat-cast-fill" style="width:0%"></span></span>
 </span>
 <span class="combat-cast-time" id="combat-cast-time">0.0с</span>
 </div>
 <div class="combat-skillbar" id="combat-skillbar"></div>
+<div class="combat-actions" id="combat-actions">
+<button class="combat-action combat-ult" id="btn-ult" type="button" onclick="useUltimate()" disabled="">
+<span class="ca-icon" id="ult-icon">💥</span>
+<span class="ca-info"><span class="ca-name" id="ult-name">Казнь</span><span class="ca-track"><span class="ca-fill" id="ult-fill" style="width:0%"></span></span></span>
+<span class="ca-sub" id="ult-sub">0%</span>
+</button>
+<button class="combat-action combat-def" id="btn-defense" type="button" onclick="useDefense()">
+<span class="ca-icon" id="def-icon">🛡</span>
+<span class="ca-info"><span class="ca-name" id="def-name">Щитовая стена</span><span class="ca-sub" id="def-sub">Готово</span></span>
+</button>
+</div>
 <div class="combat-log-panel" id="combat-log-panel">
 <button class="combat-log-toggle" id="combat-log-toggle" type="button" onclick="toggleCombatLog()" aria-expanded="false" title="Показать или скрыть лог боя">📜 Лог боя <span class="combat-log-count" id="combat-log-count">0</span></button>
 <div class="combat-log-box" id="combat-log"></div>

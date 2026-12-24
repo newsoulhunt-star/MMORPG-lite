@@ -34,7 +34,9 @@ pPen:0,mPen:0,physSkillPower:1,magSkillPower:1,
 atkSpd:60000/attackIntervalMs,castSpd:BASE_PARAMS.castSpd,
 physCdRed:0,magCdRed:0,doubleAttackChance:0,doubleCastChance:0,
 healingEff:1,hpRegen:0,
-dmgTakenReduction:0,lifesteal:0,nextAttackMult:1,
+dmgTakenReduction:0,lifesteal:0,dotPower:1,gauge:0,gaugeGainMult:1,
+debuffs:[],dots:[],defendReduction:0,debuffResist:0,
+nextAttackMult:1,buffUntil:0,
 drops:template.drops||null,
 xp:template.xp||0,
 rewardCredits:template.rewardCredits||0,
@@ -48,11 +50,11 @@ isBoss:!!template.isBoss
 function buildPlayerCombatant(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const cls=CLASSES[state.classId];
-const weaponIcon=cls&&cls.id==='berserker'?'🪓':((state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔');
+const weaponIcon=(state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔';
 return {
-id:'player',isPlayer:true,name:'Странник',
+id:'player',isPlayer:true,name:state.nick||'Странник',
 classLabel:cls?cls.name:'Странник',
-level:getPlayerLevel(),avatar:'🧍',weaponIcon,
+level:getPlayerLevel(),avatar:getGenderAvatar(state.gender),weaponIcon,
 hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
 critRate:d.critRate,critPower:d.critPower,critResist:d.critResist||0,
@@ -61,8 +63,252 @@ atkSpd:d.atkSpd,castSpd:d.castSpd,physCdRed:d.physCdRed,magCdRed:d.magCdRed,
 doubleAttackChance:d.doubleAttackChance,doubleCastChance:d.doubleCastChance,
 healingEff:d.healingEff||1,hpRegen:d.hpRegen||0,
 dmgTakenReduction:d.dmgTakenReduction||0,lifesteal:d.lifesteal||0,
-nextAttackMult:1,drops:null,xp:0,rewardCredits:0
+dotPower:d.dotPower||1,gaugeGainMult:d.gaugeGainMult||1,
+gauge:Math.max(0,Math.min(100,state.gauge||0)),
+debuffs:[],dots:[],defendReduction:0,debuffResist:d.debuffResist||0,
+nextAttackMult:1,buffUntil:0,drops:null,xp:0,rewardCredits:0
 };
+}
+const DOT_LABELS={bleed:['Кровотечение','Bleed'],poison:['Яд','Poison'],burn:['Горение','Burn']};
+function getDotKindLabel(kind){const l=DOT_LABELS[kind];return l?L(l[0],l[1]):kind}
+function getEffectiveDefense(unit,school){
+const stat=school==='magic'?'mDef':'pDef';
+let def=unit[stat]||0;
+let pct=0;
+const now=(typeof combat!=='undefined'&&combat)?combat.currentTime:0;
+(unit.debuffs||[]).forEach(d=>{if(d.stat===stat&&d.expiresAt>now)pct+=d.pct});
+if(pct>0)def*=Math.max(0.1,1-pct);
+return def;
+}
+function addPlayerGauge(amount){
+const cls=CLASSES[state.classId];
+if(!cls||!cls.gauge)return 0;
+const max=cls.gauge.max||100;
+const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
+const mult=(player&&player.gaugeGainMult)||1;
+const cur=player?player.gauge:(state.gauge||0);
+const next=Math.max(0,Math.min(max,cur+(amount||0)*mult));
+if(player)player.gauge=next;
+state.gauge=next;
+if(typeof updateCombatActions==='function')updateCombatActions();
+return next;
+}
+function setPlayerGauge(v){
+const cls=CLASSES[state.classId];
+const max=(cls&&cls.gauge&&cls.gauge.max)||100;
+const next=Math.max(0,Math.min(max,v||0));
+const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
+if(player)player.gauge=next;
+state.gauge=next;
+if(typeof updateCombatActions==='function')updateCombatActions();
+return next;
+}
+function applyDot(attacker,target,sk,lv,school){
+if(!sk||!sk.dot||!target||target.hp<=0||typeof combat==='undefined'||!combat)return 0;
+const dot=sk.dot;
+const atk=school==='magic'?(attacker.mAtk||0):(attacker.pAtk||0);
+const raw=atk*((dot.basePct||0)+(lv-1)*(dot.perLvl||0))*(attacker.dotPower||1);
+const dmg=Math.max(1,Math.round(raw));
+if(dmg<=0)return 0;
+const interval=dot.intervalMs||1000;
+const dur=dot.durationMs||6000;
+const now=combat.currentTime;
+if(!Array.isArray(target.dots))target.dots=[];
+const ex=target.dots.find(d=>d.kind===dot.kind&&d.sourceId===attacker.id);
+if(ex){
+ ex.dmg=Math.max(ex.dmg,dmg);
+ ex.expiresAt=now+dur;
+ ex.nextTickAt=Math.min(ex.nextTickAt,now+interval);
+ ex.school=school;
+}else{
+ target.dots.push({kind:dot.kind,dmg,intervalMs:interval,nextTickAt:now+interval,expiresAt:now+dur,school,sourceId:attacker.id,sourceName:attacker.name});
+}
+return dmg;
+}
+function applyDebuff(attacker,target,sk,lv){
+if(!sk||!sk.debuff||!target||target.hp<=0||typeof combat==='undefined'||!combat)return 0;
+const db=sk.debuff;
+const basePct=(db.basePct||0)+(lv-1)*(db.perLvl||0);
+const resist=Math.max(0,Math.min(0.8,target.debuffResist||0));
+const pct=basePct*(1-resist);
+if(pct<=0)return 0;
+const dur=db.durationMs||6000;
+const now=combat.currentTime;
+if(!Array.isArray(target.debuffs))target.debuffs=[];
+const ex=target.debuffs.find(d=>d.stat===db.stat&&d.sourceId===attacker.id);
+if(ex){
+ ex.pct=Math.max(ex.pct,pct);
+ ex.expiresAt=Math.max(ex.expiresAt,now+dur);
+}else{
+ target.debuffs.push({stat:db.stat,pct,expiresAt:now+dur,sourceId:attacker.id});
+}
+return pct;
+}
+function applySkillOnHit(attacker,target,sk,lv,school){
+if(!target||target.hp<=0)return '';
+let extra='';
+if(sk.dot){
+ const dotDmg=applyDot(attacker,target,sk,lv,school);
+ if(dotDmg>0)extra+=' <span class="log-dot">'+getDotKindLabel(sk.dot.kind)+' −'+dotDmg+L('/с','/s')+'</span>';
+}
+if(sk.debuff){
+ const eff=applyDebuff(attacker,target,sk,lv);
+ if(eff>0)extra+=' <span class="log-dot">'+L(sk.debuff.stat==='mDef'?'М. защита':'Ф. защита',sk.debuff.stat==='mDef'?'M. Defense':'P. Defense')+' −'+Math.round(eff*100)+'%</span>';
+}
+return extra;
+}
+function tickCombatEffects(){
+if(!combat)return;
+const now=combat.currentTime;
+const allies=combat.allies,enemies=combat.enemies;
+let any=false;
+for(let i=0;i<allies.length;i++){const u=allies[i];if((u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
+if(!any)for(let i=0;i<enemies.length;i++){const u=enemies[i];if((u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
+if(!any)return;
+for(let i=0;i<allies.length;i++)tickUnitEffects(allies[i],now);
+for(let i=0;i<enemies.length;i++)tickUnitEffects(enemies[i],now);
+}
+function tickUnitEffects(unit,now){
+ if(unit.hp<=0){unit.dots=[];unit.debuffs=[];return}
+ if(Array.isArray(unit.debuffs)&&unit.debuffs.length){
+  unit.debuffs=unit.debuffs.filter(d=>d.expiresAt>now);
+ }
+ if(Array.isArray(unit.dots)&&unit.dots.length){
+  const active=[];
+  for(let j=0;j<unit.dots.length;j++){
+   const d=unit.dots[j];
+   if(d.expiresAt<=now)continue;
+   while(d.nextTickAt<=now&&unit.hp>0){
+    const dmg=Math.max(1,Math.round(d.dmg||1));
+    unit.hp=Math.max(0,unit.hp-dmg);
+    addCombatLog('<span class="log-dot">'+getDotKindLabel(d.kind)+': '+tr(unit.name)+' -'+dmg+' HP</span>');
+    if(typeof spawnDamageNumber==='function')spawnDamageNumber(unit.id,dmg,false,false,false);
+    d.nextTickAt+=d.intervalMs||1000;
+    if(unit.hp<=0&&typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(unit);
+   }
+   if(unit.hp>0&&d.nextTickAt<=d.expiresAt)active.push(d);
+  }
+  unit.dots=unit.hp>0?active:[];
+ }
+}
+function tryAutoPotion(player){
+if(!player||player.hp<=0||!state.autoPotion||!state.autoPotion.enabled)return false;
+if(player.hp>=player.maxHp)return false;
+const th=Math.max(5,Math.min(95,state.autoPotion.threshold||35));
+if((player.hp/player.maxHp)*100>th)return false;
+if(!Array.isArray(state.inventory))return false;
+if(!combat||(combat.autoPotionUsed||0)>=AUTO_POTION_FIGHT_LIMIT)return false;
+const idx=state.inventory.findIndex(it=>it&&it.slot==='consumable'&&(it.heal||0)>0);
+if(idx<0)return false;
+const item=state.inventory[idx];
+const heal=Math.max(1,Math.round((item.heal||20)*(player.healingEff||1)));
+player.hp=Math.min(player.maxHp,player.hp+heal);
+state.inventory.splice(idx,1);
+combat.autoPotionUsed=(combat.autoPotionUsed||0)+1;
+addCombatLog('<span class="log-heal">🧪 '+L('Автозелье: ','Auto-potion: ')+tr(item.name)+' +'+heal+' HP</span>');
+if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
+saveState();
+if(typeof renderCharacter==='function'&&currentScreen==='character')renderCharacter();
+return true;
+}
+function useUltimate(){
+if(!combat||combat.finished)return;
+const cls=CLASSES[state.classId];
+if(!cls||!cls.ult)return;
+const player=combat.allies.find(a=>a.isPlayer);
+if(!player||player.hp<=0)return;
+const max=(cls.gauge&&cls.gauge.max)||100;
+if((player.gauge||0)<max){showToast(L('Шкала ульты ещё не заполнена','Ultimate gauge is not full yet'));return}
+const target=pickLivingEnemy();
+if(!target)return;
+const ult=cls.ult;
+const lv=Math.min(10,Math.max(1,state.level));
+const school=ult.school||'phys';
+const power=school==='magic'?player.magSkillPower:player.physSkillPower;
+let mult=(ult.baseMult||2.5)+((lv-1)*(ult.perLvl||0));
+if(ult.executeUnderPct&&target.maxHp>0&&(target.hp/target.maxHp)<=ult.executeUnderPct)mult*=(ult.executeMult||1.5);
+setPlayerGauge(0);
+playSound(school==='magic'?'spell_cast':getWeaponSound(state.equipped.weapon1));
+const res=resolveStrike(player,target,false,{mult,school,power});
+let msg='<span class="log-crit">'+ult.icon+' '+tr(ult.name)+'!</span> '+res.msg;
+if(res.dmg>0){
+ animateHit(target.id,res.isCrit,res.hpPct);
+ spawnDamageNumber(target.id,res.dmg,true,false,false);
+ if(res.isCrit)playSound('crit_accent');
+ msg+=applySkillOnHit(player,target,ult,lv,school);
+}else{
+ spawnDamageNumber(target.id,0,false,true,false);
+}
+addCombatLog(msg);
+saveState();
+updateCombatBars();
+updateCombatActions();
+if(!combat.enemies.some(e=>e.hp>0))endCombatVictory();
+}
+function useDefense(){
+if(!combat||combat.finished)return;
+const cls=CLASSES[state.classId];
+if(!cls||!cls.defense)return;
+const player=combat.allies.find(a=>a.isPlayer);
+if(!player||player.hp<=0)return;
+const def=cls.defense;
+if(combat.currentTime<(combat.defenseReadyAt||0)){
+ showToast(L('Защита ещё перезаряжается','Defense is still on cooldown'));
+ return;
+}
+combat.playerDefendUntil=combat.currentTime+(def.durationMs||4000);
+combat.playerDefendReduction=def.reduction||0.5;
+combat.defenseReadyAt=combat.currentTime+(def.cdMs||12000);
+let msg='<span class="log-block">'+def.icon+' '+tr(def.name)+': '+L('урон снижен на ','damage reduced by ')+Math.round((def.reduction||0.5)*100)+'% '+L('на ','for ')+Math.round((def.durationMs||4000)/1000)+L('с','s');
+if(def.healPct){
+ const heal=Math.max(1,Math.round(player.maxHp*def.healPct*(player.healingEff||1)));
+ player.hp=Math.min(player.maxHp,player.hp+heal);
+ msg+=', +'+heal+' HP';
+ if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
+}
+msg+='.</span>';
+addCombatLog(msg);
+playSound('spell_cast');
+saveState();
+updateCombatBars();
+updateCombatActions();
+}
+function updateCombatActions(){
+const cls=CLASSES[state.classId];
+if(!cls)return;
+const ult=cls.ult,def=cls.defense;
+const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
+const gauge=player?player.gauge:(state.gauge||0);
+const max=(cls.gauge&&cls.gauge.max)||100;
+const pct=Math.max(0,Math.min(100,(gauge/max)*100));
+const active=!!combat&&!combat.finished;
+const alive=!!player&&player.hp>0;
+if(ult){
+ const icon=document.getElementById('ult-icon');if(icon)icon.textContent=ult.icon;
+ const name=document.getElementById('ult-name');if(name)name.textContent=tr(ult.name);
+ const fill=document.getElementById('ult-fill');if(fill)fill.style.width=pct.toFixed(1)+'%';
+ const sub=document.getElementById('ult-sub');if(sub)sub.textContent=pct>=100?L('Готово','Ready'):Math.floor(pct)+'%';
+ const btn=document.getElementById('btn-ult');
+ if(btn){
+  btn.disabled=!(active&&alive&&pct>=100);
+  btn.classList.toggle('ready',active&&alive&&pct>=100);
+  btn.title=tr(ult.name)+' — '+tr(ult.desc);
+ }
+}
+if(def){
+ const icon=document.getElementById('def-icon');if(icon)icon.textContent=def.icon;
+ const name=document.getElementById('def-name');if(name)name.textContent=tr(def.name);
+ const left=combat?Math.max(0,(combat.defenseReadyAt||0)-combat.currentTime):0;
+ const defActive=!!combat&&combat.currentTime<(combat.playerDefendUntil||0);
+ const sub=document.getElementById('def-sub');
+ if(sub)sub.textContent=left>0?Math.ceil(left/1000)+L('с','s'):(defActive?L('Активно','Active'):L('Готово','Ready'));
+ const btn=document.getElementById('btn-defense');
+ if(btn){
+  btn.disabled=!(active&&alive)||left>0;
+  btn.classList.toggle('active',defActive);
+  btn.title=tr(def.name)+' — '+tr(def.desc);
+ }
+}
 }
 function getSkillSchool(sk){return (sk&&sk.school==='magic')?'magic':'phys';}
 function clearRespawnTimer(){
@@ -142,7 +388,11 @@ playerNextActionAt:0,
 playerPending:null,
 regenAcc:0,
 playerBlocking:false,
-blockReduction:0
+blockReduction:0,
+defenseReadyAt:0,
+playerDefendUntil:0,
+playerDefendReduction:0,
+autoPotionUsed:0
 };
 /* Первый удар — после времени применения первого умения из очереди (или базовой атаки);
    у мобов и союзников — после их интервала атаки, рассчитанного из скорости атаки.
@@ -205,6 +455,8 @@ const heal=Math.floor(combat.regenAcc);combat.regenAcc-=heal;
 player.hp=Math.min(player.maxHp,player.hp+heal);
 }
 }
+tickCombatEffects();
+if(player&&player.hp>0&&state.autoPotion&&state.autoPotion.enabled)tryAutoPotion(player);
 if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt){
 markCombatCastCompleted();
 executePlayerAutoAction();
@@ -232,6 +484,7 @@ if(!playerAlive){endCombatDefeat();return}
 updateCombatBars();
 updateCombatCast();
 updateCombatSkillbar();
+updateCombatActions();
 }
 function renderCombatSkillbar(){
 const el=document.getElementById('combat-skillbar');
@@ -375,6 +628,8 @@ if(!player||!act)return;
 const chosen=act.sk;
 const lv=act.lv;
 executeSkillAction(player,chosen,lv);
+const gcls=CLASSES[state.classId];
+if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainBasic:gcls.gauge.gainSkill);
 if(chosen.cd&&chosen.cd>0){
 const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
 if(!state.skillCooldowns)state.skillCooldowns={};
@@ -437,6 +692,7 @@ const tgt=h===0?target:pickLivingEnemy();
 if(!tgt)break;
 const res=resolveStrike(player,tgt,false,{mult:multTotal,critBonus:playerCritBonus,blockReduction:0.5,school,power});
 pMsg+=res.msg;
+pMsg+=applySkillOnHit(player,tgt,sk,lv,school);
 playerDealtDmg+=res.dmg;
 if(res.dmg>0){
 animateHit(tgt.id,res.isCrit,res.hpPct);
@@ -489,7 +745,11 @@ addCombatLog(res.msg);
 if(res.dmg>0){
 animateHit(target.id,res.isCrit,res.hpPct);
 spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
-if(target.isPlayer)playSound('hit_player');
+if(target.isPlayer){
+ playSound('hit_player');
+ const gcls=CLASSES[state.classId];
+ if(gcls&&gcls.gauge&&target.hp>0)addPlayerGauge(gcls.gauge.gainHit);
+}
 }else{
 spawnDamageNumber(target.id,0,false,true,false);
 }
@@ -506,7 +766,7 @@ const blockReduction=opts.blockReduction!=null?opts.blockReduction:0.5;
 const school=opts.school||'phys';
 const power=opts.power||1;
 const atk=school==='magic'?(attacker.mAtk||0):(attacker.pAtk||0);
-const def=school==='magic'?(defender.mDef||0):(defender.pDef||0);
+const def=getEffectiveDefense(defender,school);
 const pen=school==='magic'?(attacker.mPen||0):(attacker.pPen||0);
 /* Упрощённый бой: промахов нет, все удары попадают в цель */
 let raw=atk*mult*power;
@@ -519,6 +779,9 @@ const resistPct=def/(def+500)*100-pen;
 raw*=(1-resistPct/100);
 const defReduction=defender.dmgTakenReduction||0;
 if(defReduction>0)raw*=(1-Math.min(0.8,defReduction));
+if(defender.isPlayer&&typeof combat!=='undefined'&&combat&&combat.currentTime<(combat.playerDefendUntil||0)){
+ raw*=(1-Math.max(0,Math.min(0.9,combat.playerDefendReduction||0)));
+}
 const finalDmg=Math.max(1,Math.round(raw));
 defender.hp=Math.max(0,defender.hp-finalDmg);
 if(defender.hp<=0)cancelUnitAttackAnimation(defender);
@@ -718,6 +981,7 @@ if(!combat)return;
 buildCombatSide('combat-allies',combat.allies);
 buildCombatSide('combat-enemies',combat.enemies);
 updateCombatBars();
+updateCombatActions();
 }
 function buildCombatSide(containerId,units){
 const c=document.getElementById(containerId);

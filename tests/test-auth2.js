@@ -30,7 +30,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(!w.document.body.classList.contains('in-auth'),'in-auth removed after login');
  // 3. saved game -> login goes straight to city
  ({w,errs}=boot(w=>{
-  const st={version:5,created:true,classId:'knight',level:3,xp:20,skillPoints:2,freePoints:1,credits:123,baseStats:{str:6,agi:3,end:3,int:3,wis:3,spr:3,luk:3},currentHp:10,inventory:[],equipped:{},skills:{},skillQueue:['k_basic',null,null,null],quests:{},wins:0,fights:0};
+  const st={version:5,created:true,classId:'warrior',level:3,xp:20,skillPoints:2,freePoints:1,credits:123,baseStats:{str:6,agi:3,end:3,int:3,wis:3,spr:3,luk:3},currentHp:10,inventory:[],equipped:{},skills:{},skillQueue:['w_slash',null,null,null],quests:{},wins:0,fights:0};
   w.localStorage.setItem('old_city_rpg_v5',JSON.stringify(st));
  }));
  assert(w.eval('state.created')===true && w.eval('state.level')===3,'save loaded');

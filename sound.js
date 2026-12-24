@@ -71,6 +71,10 @@ case 'sword_swish':
 playNoise(0.14,1400,500,0.18);
 playTone(220,0.06,'triangle',0.06);
 break;
+case 'spell_cast':
+playTone(660,0.1,'sine',0.1);
+playTone(990,0.12,'triangle',0.06);
+break;
 case 'dagger_swish':
 playNoise(0.09,2000,900,0.14);
 break;
@@ -126,6 +130,7 @@ const n=(item.id||'').toLowerCase();
 if(n.includes('dagger'))return 'dagger_swish';
 if(n.includes('axe')||n.includes('greataxe')||n.includes('секир'))return 'axe_thud';
 if(n.includes('bow'))return 'bow_twang';
+if(n.includes('staff')||n.includes('посох'))return 'spell_cast';
 if(n.includes('sword')||n.includes('blade')||n.includes('клинок')||n.includes('меч'))return 'sword_swish';
 if(n.includes('shield')||n.includes('щит'))return 'blunt_hit';
 return 'sword_swish';

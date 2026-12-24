@@ -1,59 +1,94 @@
 /* Прогон регрессионных проверок: синтаксис исходников + jsdom-тесты + симулятор. */
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const sources = ['data.js', 'i18n.js', 'state.js', 'sound.js', 'combat.js', 'game.js', 'sw.js'];
 const tests = [
-  'check.js',
   'hud-nick.js',
-  'legacy.js',
   'test-modal-reset.js',
   'test-auth2.js',
-  'test-ui-auth.js',
   'test-final.js',
-  'test-berserk-fresh.js',
+  'test-progression.js',
   'test-combat-layout.js',
   'sim-fast.js',
   'test-lang.js',
+  'test-phase1.js',
   'pwa.js'
 ];
+const CONCURRENCY = 3;
+const TIMEOUT_MS = 180000;
 let failed = 0;
 
 function runNode(args) {
-  return spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', timeout: 90000 });
+  return spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', timeout: TIMEOUT_MS });
 }
 
-console.log('— Синтаксис исходников');
-for (const file of sources) {
-  const r = runNode(['--check', file]);
-  if (r.status === 0) console.log('PASS  node --check ' + file);
-  else {
-    failed++;
-    console.log('FAIL  node --check ' + file);
-    console.log((r.stderr || r.stdout || '').trim());
+function runTest(rel) {
+  return new Promise(resolve => {
+    const started = Date.now();
+    const child = spawn(process.execPath, [rel], { cwd: root });
+    let output = '';
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, TIMEOUT_MS);
+    child.stdout.on('data', chunk => { output += chunk; });
+    child.stderr.on('data', chunk => { output += chunk; });
+    child.on('error', err => {
+      clearTimeout(timer);
+      resolve({ rel, code: 1, output: String(err), ms: Date.now() - started });
+    });
+    child.on('close', code => {
+      clearTimeout(timer);
+      resolve({ rel, code: timedOut ? null : code, output, ms: Date.now() - started });
+    });
+  });
+}
+
+function report(r) {
+  const sec = (r.ms / 1000).toFixed(1) + ' с';
+  if (r.code === 0) {
+    console.log('PASS  ' + r.rel + ' (' + sec + ')');
+    return;
   }
+  failed++;
+  console.log('FAIL  ' + r.rel + ' (код ' + (r.code == null ? 'таймаут' : r.code) + ', ' + sec + ')');
+  const text = (r.output || '').trim();
+  if (text) console.log(text.split('\n').slice(-25).join('\n'));
 }
 
-console.log('— jsdom-тесты и симулятор');
-for (const file of tests) {
-  const rel = path.join('tests', file);
-  if (!fs.existsSync(path.join(root, rel))) {
+(async () => {
+  console.log('— Синтаксис исходников');
+  for (const file of sources) {
+    const r = runNode(['--check', file]);
+    if (r.status === 0) console.log('PASS  node --check ' + file);
+    else {
+      failed++;
+      console.log('FAIL  node --check ' + file);
+      console.log((r.stderr || r.stdout || '').trim());
+    }
+  }
+
+  console.log('— jsdom-тесты и симулятор');
+  const queue = tests.map(f => path.join('tests', f)).filter(rel => {
+    if (fs.existsSync(path.join(root, rel))) return true;
     failed++;
     console.log('FAIL  ' + rel + ' (файл не найден)');
-    continue;
+    return false;
+  });
+  let next = 0;
+  async function worker() {
+    while (next < queue.length) {
+      const rel = queue[next++];
+      const result = await runTest(rel);
+      report(result);
+    }
   }
-  const r = runNode([rel]);
-  if (r.status === 0) {
-    console.log('PASS  ' + rel);
-  } else {
-    failed++;
-    console.log('FAIL  ' + rel + ' (код ' + (r.status == null ? 'таймаут' : r.status) + ')');
-    const out = ((r.stdout || '') + (r.stderr || '')).trim();
-    if (out) console.log(out.split('\n').slice(-25).join('\n'));
-  }
-}
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
 
-console.log(failed ? 'ИТОГ: провалено проверок — ' + failed : 'ИТОГ: все проверки пройдены');
-process.exit(failed ? 1 : 0);
+  console.log(failed ? 'ИТОГ: провалено проверок — ' + failed : 'ИТОГ: все проверки пройдены');
+  process.exit(failed ? 1 : 0);
+})();

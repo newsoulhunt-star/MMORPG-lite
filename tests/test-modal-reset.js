@@ -7,7 +7,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(
 for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 (async()=>{
- w.goToLogin();w.submitLogin({preventDefault(){}});w.selectCreationClass('berserker');w.confirmCreation();
+ w.goToLogin();w.submitLogin({preventDefault(){}});w.setCreationNick('Tester');w.selectCreationClass('warrior');w.confirmCreation();
  w.switchTab('forest');w.startCombat('rat','forest');
  w.switchTab('city'); // blocked in combat
  assert(w.eval('currentScreen')==='combat','combat screen active');

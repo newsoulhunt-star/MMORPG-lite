@@ -23,7 +23,10 @@ function getDefaultState(){
  version:SAVE_VERSION,created:false,lang:(typeof uiLang!=='undefined'?uiLang:'ru'),
  credits:50,wins:0,fights:0,
  nick:'Странник',
- classId:'knight',level:1,xp:0,skillPoints:2,
+ race:'human',gender:'male',
+ classId:'warrior',level:1,xp:0,skillPoints:2,
+ gauge:0,passiveSlots:new Array(PASSIVE_SLOT_COUNT).fill(null),
+ autoPotion:{enabled:false,threshold:35},
  baseStats:getDefaultBaseStats(),freePoints:10,currentHp:18,
 equipped:getDefaultEquipped(),
 braceletSockets:[],
@@ -87,10 +90,29 @@ if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
 if(!state.blacksmithSkill)state.blacksmithSkill={level:1,xp:0};
+if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
+if(!GENDERS[state.gender])state.gender='male';
+if(!CLASSES[state.classId])state.classId='warrior';
+const activeIds=CLASSES[state.classId].active.map(x=>x.id);
 if(!Array.isArray(state.skillQueue))state.skillQueue=[null,null,null,null];
-state.skillQueue=state.skillQueue.map(id=>typeof id==='string'?id:null);
+state.skillQueue=state.skillQueue.map(id=>typeof id==='string'&&activeIds.indexOf(id)>=0?id:null);
 while(state.skillQueue.length<4)state.skillQueue.push(null);
 state.skillQueue=state.skillQueue.slice(0,4);
+const passiveIds=CLASSES[state.classId].passive.map(x=>x.id);
+if(!Array.isArray(state.passiveSlots))state.passiveSlots=[];
+state.passiveSlots=state.passiveSlots.map(id=>(typeof id==='string'&&passiveIds.indexOf(id)>=0&&(state.skills[id]||0)>0)?id:null);
+while(state.passiveSlots.length<PASSIVE_SLOT_COUNT)state.passiveSlots.push(null);
+state.passiveSlots=state.passiveSlots.slice(0,PASSIVE_SLOT_COUNT);
+for(let i=0;i<state.passiveSlots.length;i++){
+ const id=state.passiveSlots[i];
+ if(id&&state.passiveSlots.indexOf(id)!==i)state.passiveSlots[i]=null;
+}
+if(typeof state.gauge!=='number'||!isFinite(state.gauge))state.gauge=0;
+state.gauge=Math.max(0,Math.min(100,state.gauge));
+if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};
+if(typeof state.autoPotion.enabled!=='boolean')state.autoPotion.enabled=false;
+if(typeof state.autoPotion.threshold!=='number'||!isFinite(state.autoPotion.threshold))state.autoPotion.threshold=35;
+state.autoPotion.threshold=Math.max(5,Math.min(95,Math.round(state.autoPotion.threshold/5)*5));
 if(!state.bossCooldown)state.bossCooldown={};
 if(!state.skillCooldowns||typeof state.skillCooldowns!=='object')state.skillCooldowns={};
 Object.keys(state.skillCooldowns).forEach(id=>{
@@ -109,7 +131,6 @@ if(typeof state.fights!=='number')state.fights=0;
 if(typeof state.created!=='boolean')state.created=false;
 if(typeof state.nick!=='string'||!state.nick)state.nick='Странник';
 state.lang=(typeof uiLang!=='undefined')?uiLang:(state.lang==='en'?'en':'ru');
-if(!CLASSES[state.classId])state.classId='knight';
 state.version=SAVE_VERSION;
 }
 let state=loadState();
@@ -129,6 +150,9 @@ let invSelected=null;
 let miningCooldownUntil=0;
 let forestTimer=null;
 let creationClass=null;
+let creationRace='human';
+let creationGender='male';
+let creationNick='';
 let creationTempStats=getDefaultBaseStats();
 let creationTempFree=10;
 const TICK_MS=200;
@@ -140,14 +164,15 @@ function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return level*100}
 function miningXpNeeded(level){return level*20}
 function blacksmithXpNeeded(level){return level*40}
 function calcDerivedStats(statsObj,equippedObj,classId,skills){
-classId=classId||state.classId||'knight';
+classId=classId||state.classId||'warrior';
 skills=skills||state.skills||getDefaultSkills();
 const st={};
 STAT_KEYS.forEach(k=>{st[k]=(statsObj&&typeof statsObj[k]==='number')?statsObj[k]:3});
 /* Плоские бонусы складываются, процентные — перемножаются (каждый источник даёт свой множитель) */
 const b={hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
  dmgTakenReduction:0,lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
- physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1};
+ physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
+ doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1};
 function applyItem(it){
  if(!it)return;
  b.hp+=it.hp||0;
@@ -163,7 +188,7 @@ function applyItem(it){
  b.critResist+=(it.acrit||0)+(it.critResist||0);
  b.critPower+=it.critPower||0;
  b.pPen+=it.pPen||0;b.mPen+=it.mPen||0;
- /* Снижение урона от разных источников перемножается: 1 - Π(1 - с_i) */
+ /* Снижение урона от разных источников перемножается: 1 - Π(1 - c_i) */
  b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,it.dmgTakenReduction||0)));
  b.lifesteal+=it.lifesteal||0;
  b.physSkillPower*=1+(it.physSkillPower||0);b.magSkillPower*=1+(it.magSkillPower||0);
@@ -191,25 +216,40 @@ Object.entries(equippedObj).forEach(([slot,item])=>{
 });
 }
 const cls=CLASSES[classId];
-if(cls&&skills){
-cls.passive.forEach(sk=>{
- const lv=skills[sk.id]||0;
- if(lv<=0)return;
- switch(sk.id){
-  case 'kp_armor':b.pDefFlat+=lv*0.5*4;break;
-  case 'kp_vit':b.hp+=lv*4;break;
-  case 'kp_wall':b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-lv*0.02);break;
-  case 'kp_ret':b.critRating+=lv*10;b.critResist+=lv*1;break;
-  case 'ap_precision':b.critRating+=lv*20;break;
-  case 'ap_evasion':break; /* уворот убран из игры */
-  case 'ap_hawk':break; /* антиуворот убран из игры */
-  case 'ap_nimble':b.atkFlat+=(lv*0.5+lv*0.8)/2;break;
-  case 'bp_might':b.atkFlat+=lv*1.5;break;
-  case 'bp_frenzy':b.critRating+=lv*50;b.critResist+=lv*2;break;
-  case 'bp_skin':b.hp+=lv*3;b.pDefFlat+=lv*1.5;break;
-  case 'bp_blood':b.lifesteal+=lv*0.03;break;
- }
-});
+const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
+if(cls&&skills&&slots.length){
+ cls.passive.forEach(sk=>{
+  if(slots.indexOf(sk.id)<0)return;
+  const lv=skills[sk.id]||0;
+  if(lv<=0)return;
+  const p=sk;
+  if(p.pAtkFlatPerLvl)b.atkFlat+=p.pAtkFlatPerLvl*lv;
+  if(p.mAtkFlatPerLvl)b.mAtkFlat+=p.mAtkFlatPerLvl*lv;
+  if(p.pDefFlatPerLvl)b.pDefFlat+=p.pDefFlatPerLvl*lv;
+  if(p.mDefFlatPerLvl)b.mDefFlat+=p.mDefFlatPerLvl*lv;
+  if(p.hpPerLvl)b.hp+=p.hpPerLvl*lv;
+  if(p.critRatingPerLvl)b.critRating+=p.critRatingPerLvl*lv;
+  if(p.critResistPerLvl)b.critResist+=p.critResistPerLvl*lv;
+  if(p.dmgTakenReductionPerLvl)b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.min(0.9,p.dmgTakenReductionPerLvl*lv));
+  if(p.lifestealPerLvl)b.lifesteal+=p.lifestealPerLvl*lv;
+  if(p.pPenPerLvl)b.pPen+=p.pPenPerLvl*lv;
+  if(p.mPenPerLvl)b.mPen+=p.mPenPerLvl*lv;
+  if(p.physSkillPowerPerLvl)b.physSkillPower*=1+p.physSkillPowerPerLvl*lv;
+  if(p.magSkillPowerPerLvl)b.magSkillPower*=1+p.magSkillPowerPerLvl*lv;
+  if(p.physCdRedPerLvl)b.physCdMult*=1-Math.min(0.9,p.physCdRedPerLvl*lv);
+  if(p.magCdRedPerLvl)b.magCdMult*=1-Math.min(0.9,p.magCdRedPerLvl*lv);
+  if(p.healingEffPerLvl)b.healingEff*=1+p.healingEffPerLvl*lv;
+  if(p.buffDurationPerLvl)b.buffDuration*=1+p.buffDurationPerLvl*lv;
+  if(p.buffDurationFlatPerLvl)b.buffDurationFlat+=p.buffDurationFlatPerLvl*lv;
+  if(p.buffEffectPerLvl)b.buffEffect*=1+p.buffEffectPerLvl*lv;
+  if(p.debuffResistPerLvl)b.debuffResist=Math.min(0.8,b.debuffResist+p.debuffResistPerLvl*lv);
+  if(p.dropChancePerLvl)b.dropChanceMult*=1+p.dropChancePerLvl*lv;
+  if(p.enchantChancePerLvl)b.enchantChanceMult*=1+p.enchantChancePerLvl*lv;
+  if(p.doubleAttackPerLvl)b.doubleAttackChance+=p.doubleAttackPerLvl*lv;
+  if(p.doubleCastPerLvl)b.doubleCastChance+=p.doubleCastPerLvl*lv;
+  if(p.dotPowerPerLvl)b.dotPower*=1+p.dotPowerPerLvl*lv;
+  if(p.gaugeGainPerLvl)b.gaugeGainMult*=1+p.gaugeGainPerLvl*lv;
+ });
 }
 const str=st.str,agi=st.agi,end=st.end,int_=st.int,wis=st.wis,spr=st.spr,luk=st.luk;
 /* Формула: Итог = (База + плоские бонусы вещей/пассивок + Стат × плоская прибавка) × (1 + Стат/100) × (1 + бонус порога). Каждый процентный бонус — отдельный множитель */
@@ -218,8 +258,9 @@ const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>
 const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1);
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
-const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*getWeaponSpeedMult(equippedObj)*(1+agi/100)*(agi>=30?1.10:1);
-const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*(1+wis/100)*(wis>=30?1.10:1);
+const weaponSpeed=getWeaponSpeedMult(equippedObj);
+const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1);
+const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1);
 const critRate=BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating;
 const critChance=critRate/10;
 const critPower=BASE_PARAMS.critPower+b.critPower;
@@ -229,20 +270,20 @@ const physSkillPower=(str>=40?1.10:1)*b.physSkillPower;
 const magSkillPower=(int_>=40?1.10:1)*b.magSkillPower;
 const physCdRed=Math.max(0,Math.min(0.9,1-(agi>=40?0.90:1)*b.physCdMult));
 const magCdRed=Math.max(0,Math.min(0.9,1-(wis>=40?0.90:1)*b.magCdMult));
-const doubleAttackChance=agi>=50?0.10:0;
-const doubleCastChance=wis>=50?0.10:0;
+const doubleAttackChance=Math.max(0,Math.min(0.5,(agi>=50?0.10:0)+b.doubleAttackChance));
+const doubleCastChance=Math.max(0,Math.min(0.5,(wis>=50?0.10:0)+b.doubleCastChance));
 const healingEff=(end>=40?1.10:1)*b.healingEff;
 const buffDuration=(1+spr/100)*b.buffDuration;
 const buffDurationFlat=spr*STAT_FLAT.buffDurationSec+b.buffDurationFlat;
 const buffEffect=(spr>=40?1.10:1)*b.buffEffect;
-const debuffResist=spr>=50?0.10:0;
+const debuffResist=Math.max(0,Math.min(0.8,(spr>=50?0.10:0)+b.debuffResist));
 const dropChanceMult=(1+luk/100)*(luk>=40?1.10:1)*b.dropChanceMult;
 const dropChanceBonus=(dropChanceMult-1)*100;
 const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
 const hpRegen=BASE_PARAMS.hpRegen*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
-return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal};
+return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult};
 }
 function getWeaponSpeedMult(equippedObj){
 const eq=equippedObj||state.equipped;

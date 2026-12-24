@@ -6,14 +6,14 @@ function boot(){
  const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
  for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
- w.eval('startCombatTick=function(){};stopCombatTick=function(){};showToast=function(){};showModal=function(){};playSound=function(){};saveState=function(){};renderAll=function(){};renderHeader=function(){};updateHud=function(){};renderCombatUI=function(){};renderFarmStrip=function(){};renderArenaLobby=function(){};renderForestLobby=function(){};showScreen=function(){};addCombatLog=function(){};animateAttack=function(){};animateHit=function(){};spawnDamageNumber=function(){};updateCombatBars=function(){};');
+ w.eval('startCombatTick=function(){};stopCombatTick=function(){};showToast=function(){};showModal=function(){};playSound=function(){};saveState=function(){};renderAll=function(){};renderHeader=function(){};updateHud=function(){};renderCombatUI=function(){};renderFarmStrip=function(){};renderArenaLobby=function(){};renderForestLobby=function(){};showScreen=function(){};addCombatLog=function(){};animateAttack=function(){};animateHit=function(){};spawnDamageNumber=function(){};updateCombatBars=function(){};updateCombatActions=function(){};');
  return {w,errs};
 }
 function makeBuild(w,cfg){
  w.localStorage.clear();
  w.eval('state=getDefaultState();validateState();combat=null;farmSession=null;if(clearRespawnTimer)clearRespawnTimer();');
- const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['b_cleave',null,null,null]}=cfg;
- w.eval(`state.created=true;state.classId='berserker';state.level=${level};state.xp=0;state.skillPoints=0;state.freePoints=0;`);
+ const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['w_slash',null,null,null]}=cfg;
+ w.eval(`state.created=true;state.classId='warrior';state.level=${level};state.xp=0;state.skillPoints=0;state.freePoints=0;`);
  for(const k of ['str','agi','end','int','wis','spr','luk']) w.eval(`state.baseStats.${k}=${stats[k]??3};`);
  w.eval('state.inventory=[];state.equipped=getDefaultEquipped();');
  if(weapon) w.eval(`state.equipped.weapon1=JSON.parse(JSON.stringify(NG_SWORDS.${weapon}));`);
@@ -31,7 +31,7 @@ function makeBuild(w,cfg){
  }
  const skillObj=w.eval('getDefaultSkills()');
  Object.keys(skillObj).forEach(k=>skillObj[k]=0);
- skillObj.b_cleave=1;
+ skillObj.w_slash=1;
  Object.assign(skillObj,skills);
  w.eval(`state.skills=${JSON.stringify(skillObj)};state.skillQueue=${JSON.stringify(queue)};`);
  w.eval('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
@@ -55,6 +55,7 @@ function evalEnemy(w,snap,enemy,source,n){
  })()`;
  return w.eval(code);
 }
+const SIM_RUNS=8;
 module.exports={boot,makeBuild,evalEnemy};
 if(require.main===module){
  const {w}=boot();
@@ -62,15 +63,15 @@ if(require.main===module){
  const enemies=[['rat','forest'],['boar','forest'],['wolf','forest'],['bear','forest'],['young_dragon','forest'],['scarecrow','arena'],['novice_guard','arena'],['shadow_cutthroat','arena']];
  const builds={
   'L1 low basic':{level:1,stats:defaultStats,weapon:'low',skills:{}},
-  'L1 low heavy+blood':{level:1,stats:defaultStats,weapon:'low',skills:{b_heavy:1,b_blood:1},queue:['b_blood','b_heavy','b_cleave',null]},
-  'L1 low rage+heavy':{level:1,stats:defaultStats,weapon:'low',skills:{b_rage:1,b_heavy:1},queue:['b_rage','b_heavy','b_cleave',null]},
-  'L1 low blood+skin':{level:1,stats:defaultStats,weapon:'low',skills:{b_blood:1,bp_skin:1},queue:['b_blood','b_cleave',null,null]},
-  'L1 low rage+heavy+blood':{level:1,stats:defaultStats,weapon:'low',skills:{b_rage:1,b_heavy:1,b_blood:1},queue:['b_rage','b_heavy','b_blood','b_cleave']},
+  'L1 low crush+blood':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,w_bloodstrike:1},queue:['w_bloodstrike','w_crush','w_slash',null]},
+  'L1 low warcry+crush':{level:1,stats:defaultStats,weapon:'low',skills:{w_warcry:1,w_crush:1},queue:['w_warcry','w_crush','w_slash',null]},
+  'L1 low blood+skin':{level:1,stats:defaultStats,weapon:'low',skills:{w_bloodstrike:1,wp_skin:1},queue:['w_bloodstrike','w_slash',null,null]},
+  'L1 low warcry+crush+blood':{level:1,stats:defaultStats,weapon:'low',skills:{w_warcry:1,w_crush:1,w_bloodstrike:1},queue:['w_warcry','w_crush','w_bloodstrike','w_slash']},
  };
  for(const [name,cfg] of Object.entries(builds)){
   const snap=makeBuild(w,cfg);
-  console.log('\n== '+name, w.eval('JSON.stringify((d=>({pAtk:+d.pAtk.toFixed(1),maxHp:d.maxHp,pDef:+d.pDef.toFixed(1),atkSpd:+d.atkSpd.toFixed(1),interval:getAttackIntervalMs(CLASSES.berserker.active[0],buildPlayerCombatant())}))(calcDerivedStats(state.baseStats,state.equipped)))'));
-  for(const [e,src] of enemies){const r=evalEnemy(w,snap,e,src,40);console.log(e.padEnd(16),'wr',r.wr.toFixed(2),'t',r.time.toFixed(1)+'s','hpLeft',r.hpp.toFixed(2),r.noCombat?'NOCOMBAT':'');}
+  console.log('\n== '+name, w.eval('JSON.stringify((d=>({pAtk:+d.pAtk.toFixed(1),maxHp:d.maxHp,pDef:+d.pDef.toFixed(1),atkSpd:+d.atkSpd.toFixed(1),interval:getAttackIntervalMs(CLASSES.warrior.active[0],buildPlayerCombatant())}))(calcDerivedStats(state.baseStats,state.equipped)))'));
+  for(const [e,src] of enemies){const r=evalEnemy(w,snap,e,src,SIM_RUNS);console.log(e.padEnd(16),'wr',r.wr.toFixed(2),'t',r.time.toFixed(1)+'s','hpLeft',r.hpp.toFixed(2),r.noCombat?'NOCOMBAT':'');}
  }
  process.exit(0);
 }

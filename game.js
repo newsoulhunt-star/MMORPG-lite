@@ -78,6 +78,42 @@ if(!el)return;
 el.style.display=(el.style.display==='none'||!el.style.display)?'block':'none';
 }
 /* ============ CREATION ============ */
+function renderCreationRaceSelector(){
+const el=document.getElementById('creation-race-selector');
+if(!el)return;
+el.innerHTML='';
+Object.keys(RACES).forEach(rid=>{
+const r=RACES[rid];
+const btn=document.createElement('button');
+btn.className='race-btn'+(r.playable?'':' locked')+(creationRace===rid?' active':'');
+btn.disabled=false;
+btn.title=r.playable?tr(r.desc):L('Раса откроется позже','Race coming soon');
+btn.onclick=function(){selectCreationRace(rid)};
+btn.innerHTML='<span class="rb-icon">'+r.icon+'</span><span class="rb-name">'+tr(r.name)+'</span>'+(r.playable?'':'<span class="rb-lock">🔒</span>');
+el.appendChild(btn);
+});
+}
+function selectCreationRace(rid){
+const r=RACES[rid];
+if(!r)return;
+if(!r.playable){showToast(L('Раса откроется позже','Race coming soon'));return}
+creationRace=rid;renderCreation();
+}
+function renderCreationGenderSelector(){
+const el=document.getElementById('creation-gender-selector');
+if(!el)return;
+el.innerHTML='';
+Object.keys(GENDERS).forEach(gid=>{
+const gd=GENDERS[gid];
+const btn=document.createElement('button');
+btn.className='gender-btn'+(creationGender===gid?' active':'');
+btn.onclick=function(){selectCreationGender(gid)};
+btn.innerHTML='<span class="gb-icon">'+gd.icon+'</span> <span class="gb-name">'+tr(gd.name)+'</span>';
+el.appendChild(btn);
+});
+}
+function selectCreationGender(gid){if(!GENDERS[gid])return;creationGender=gid;renderCreation()}
+function setCreationNick(val){creationNick=String(val==null?'':val).slice(0,24);const inp=document.getElementById('creation-nick');if(inp&&inp.value!==creationNick)inp.value=creationNick;const btn=document.getElementById('btn-create-confirm');if(btn)btn.disabled=!creationClass||!creationNick.trim()}
 function renderCreationClassSelector(){
 const el=document.getElementById('creation-class-selector');
 if(!el)return;
@@ -91,7 +127,7 @@ btn.innerHTML='<span class="cb-icon">'+c.icon+'</span><span><span class="cb-name
 el.appendChild(btn);
 });
 }
-function selectCreationClass(cid){creationClass=cid;renderCreation()}
+function selectCreationClass(cid){if(!CLASSES[cid])return;creationClass=cid;renderCreation()}
 function openStatDetail(key,useCreation){
 const def=STAT_DEFS[key];
 if(!def)return;
@@ -136,16 +172,28 @@ html+='<div class="stat-block">'+
 el.innerHTML=html;
 }
 function renderCreation(){
+renderCreationRaceSelector();
+renderCreationGenderSelector();
 renderCreationClassSelector();
 renderCreationStats();
+const nickEl=document.getElementById('creation-nick');
+if(nickEl&&nickEl.value!==creationNick)nickEl.value=creationNick;
 const fp=document.getElementById('c-free-points');
 if(fp)fp.textContent=creationTempFree;
 const confirmBtn=document.getElementById('btn-create-confirm');
-if(confirmBtn)confirmBtn.disabled=!creationClass;
+if(confirmBtn)confirmBtn.disabled=!creationClass||!String(creationNick||'').trim();
 if(typeof applyI18n==='function')applyI18n(document.getElementById('screen-creation'));
 }
 function confirmCreation(){
-if(!creationClass){showToast(L('Выберите класс','Choose a class'));return}
+const race=RACES[creationRace];
+if(!race||!race.playable){showToast(L('Выберите расу','Choose a race'));return}
+if(!GENDERS[creationGender]){showToast(L('Выберите пол','Choose gender'));return}
+if(!creationClass||!CLASSES[creationClass]){showToast(L('Выберите класс','Choose a class'));return}
+const nick=String(creationNick||'').trim().slice(0,24);
+if(!nick){showToast(L('Введите ник','Enter a nickname'));return}
+state.race=creationRace;
+state.gender=creationGender;
+state.nick=nick;
 state.classId=creationClass;
 state.baseStats={...creationTempStats};
 state.freePoints=creationTempFree;
@@ -153,12 +201,15 @@ state.skillPoints=2;
 state.created=true;
 state.level=1;
 state.xp=0;
+state.gauge=0;
 state.quests=getDefaultQuests();
+state.skills=getDefaultSkills();
+state.passiveSlots=new Array(PASSIVE_SLOT_COUNT).fill(null);
 state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
-/* Стартовый NG-меч и простая экипировка сразу надеваются, а не лежат в сумке */
+/* Стартовое NG-оружие класса и простая экипировка сразу надеваются, а не лежат в сумке */
 state.equipped=getDefaultEquipped();
 state.inventory=[];
-STARTER_ITEMS.forEach(it=>{
+getStarterItems(creationClass).forEach(it=>{
  const copy=JSON.parse(JSON.stringify(it));
  if(copy.slot&&ALL_SLOTS.includes(copy.slot))state.equipped[copy.slot]=copy;
  else state.inventory.push(copy);
@@ -186,6 +237,8 @@ const mult=(sk.baseMult||1)+b*(sk.perLvl||0.06);
 let s=L('Урон: ×','Damage: ×')+mult.toFixed(2);
 if(sk.critBonusPerLvl)s+=', '+L('Крит','Crit')+': +'+(b*sk.critBonusPerLvl).toFixed(1)+'%';
 if(sk.lifestealBase){const ls=(sk.lifestealBase+b*(sk.lifestealPerLvl||0))*100;s+=', '+L('Вампиризм','Lifesteal')+': '+Math.round(ls)+'%'}
+if(sk.dot){const dp=((sk.dot.basePct||0)+b*(sk.dot.perLvl||0))*100;s+=', '+L('DoT','DoT')+': '+Math.round(dp)+L('% атаки/с','% attack/s')}
+if(sk.debuff){const db=Math.round(((sk.debuff.basePct||0)+b*(sk.debuff.perLvl||0))*100);s+=', '+L(sk.debuff.stat==='mDef'?'М. защита':'Ф. защита',sk.debuff.stat==='mDef'?'M. Defense':'P. Defense')+' −'+db+'%'}
 return s;
 }
 case 'block':case 'evade':return L('Блок: ','Block: ')+Math.round(Math.min(0.9,(sk.blockBase||0.5)+b*(sk.blockPerLvl||0.02))*100)+L('% урона','% damage');
@@ -195,21 +248,37 @@ default:return tr(sk.desc);
 }
 }
 function getPassiveEffectText(sk,lv){
-switch(sk.id){
-case 'kp_armor':return L('Броня всех зон: +','All-area armor: +')+(lv*0.5).toFixed(1);
-case 'kp_vit':return L('Макс. HP: +','Max HP: +')+(lv*4);
-case 'kp_wall':return L('Сниж. урона: +','Damage reduction: +')+(lv*2)+'%';
-case 'kp_ret':return L('Крит и антикрит: +','Crit and crit resist: +')+(lv*1)+'%';
-case 'ap_precision':return L('Крит: +','Crit: +')+(lv*2)+'%';
-case 'ap_evasion':return L('Уворот: +','Evasion: +')+(lv*2)+'%';
-case 'ap_hawk':return L('Антиуворот: +','Accuracy: +')+(lv*1.5).toFixed(1)+'%';
-case 'ap_nimble':return L('Уворот: +','Evasion: +')+lv+L('%, Урон: +','%, Damage: +')+(lv*0.5).toFixed(1)+'..+'+(lv*0.8).toFixed(1);
-case 'bp_might':return L('Ф. атака: +','P. Attack: +')+(lv*1.5).toFixed(1);
-case 'bp_frenzy':return L('Крит: +','Crit: +')+(lv*5)+L('%, Антикрит: +','%, Crit resist: +')+(lv*2)+'%';
-case 'bp_skin':return 'HP: +'+(lv*3)+L(', Ф. защита: +',', P. Defense: +')+(lv*1.5).toFixed(1);
-case 'bp_blood':return L('Вампиризм: +','Lifesteal: +')+(lv*3)+'%';
-default:return tr(sk.desc);
-}
+const parts=[];
+const add=(v,txt)=>{if(v)parts.push((v>0?'+':'')+v+txt)};
+const num=v=>Number((Math.round(v*100)/100).toString());
+if(sk.pAtkFlatPerLvl)add(num(sk.pAtkFlatPerLvl*lv),' '+L('Ф. атака','P. Attack'));
+if(sk.mAtkFlatPerLvl)add(num(sk.mAtkFlatPerLvl*lv),' '+L('М. атака','M. Attack'));
+if(sk.pDefFlatPerLvl)add(num(sk.pDefFlatPerLvl*lv),' '+L('Ф. защита','P. Defense'));
+if(sk.mDefFlatPerLvl)add(num(sk.mDefFlatPerLvl*lv),' '+L('М. защита','M. Defense'));
+if(sk.hpPerLvl)add(num(sk.hpPerLvl*lv),' HP');
+if(sk.critRatingPerLvl)add(num(sk.critRatingPerLvl*lv/10),'% '+L('Крит','Crit'));
+if(sk.critResistPerLvl)add(num(sk.critResistPerLvl*lv),'% '+L('сопрот. криту','crit resist'));
+if(sk.dmgTakenReductionPerLvl)add(num(sk.dmgTakenReductionPerLvl*lv*100),'% '+L('снижение урона','damage reduction'));
+if(sk.lifestealPerLvl)add(num(sk.lifestealPerLvl*lv*100),'% '+L('Вампиризм','Lifesteal'));
+if(sk.pPenPerLvl)add(num(sk.pPenPerLvl*lv),' '+L('Ф. пробивание','P. Penetration'));
+if(sk.mPenPerLvl)add(num(sk.mPenPerLvl*lv),' '+L('М. пробивание','M. Penetration'));
+if(sk.physSkillPowerPerLvl)add(num(sk.physSkillPowerPerLvl*lv*100),'% '+L('мощность физ. умений','phys. skill power'));
+if(sk.magSkillPowerPerLvl)add(num(sk.magSkillPowerPerLvl*lv*100),'% '+L('мощность маг. умений','magic skill power'));
+if(sk.physCdRedPerLvl)add(num(sk.physCdRedPerLvl*lv*100),'% '+L('сниж. КД физ. умений','phys. skill CD'));
+if(sk.magCdRedPerLvl)add(num(sk.magCdRedPerLvl*lv*100),'% '+L('сниж. КД маг. умений','magic skill CD'));
+if(sk.healingEffPerLvl)add(num(sk.healingEffPerLvl*lv*100),'% '+L('эффект лечения','healing effect'));
+if(sk.buffDurationPerLvl)add(num(sk.buffDurationPerLvl*lv*100),'% '+L('длит. баффов','buff duration'));
+if(sk.buffDurationFlatPerLvl)add(num(sk.buffDurationFlatPerLvl*lv),L('с','s')+' '+L('длит. баффов','buff duration'));
+if(sk.buffEffectPerLvl)add(num(sk.buffEffectPerLvl*lv*100),'% '+L('эффект баффов','buff effect'));
+if(sk.debuffResistPerLvl)add(num(sk.debuffResistPerLvl*lv*100),'% '+L('сопрот. дебаффам','debuff resist'));
+if(sk.dropChancePerLvl)add(num(sk.dropChancePerLvl*lv*100),'% '+L('шанс дропа','drop chance'));
+if(sk.enchantChancePerLvl)add(num(sk.enchantChancePerLvl*lv*100),'% '+L('шанс заточки','enchant chance'));
+if(sk.doubleAttackPerLvl)add(num(sk.doubleAttackPerLvl*lv*100),'% '+L('дабл-атака','double attack'));
+if(sk.doubleCastPerLvl)add(num(sk.doubleCastPerLvl*lv*100),'% '+L('двойной каст','double cast'));
+if(sk.dotPowerPerLvl)add(num(sk.dotPowerPerLvl*lv*100),'% '+L('урон периодических эффектов','DoT damage'));
+if(sk.gaugeGainPerLvl)add(num(sk.gaugeGainPerLvl*lv*100),'% '+L('заряд шкалы','gauge charge'));
+if(parts.length)return parts.join(', ');
+return tr(sk.desc);
 }
 function openSkillDetail(skillId){
 const cls=CLASSES[state.classId];
@@ -801,7 +870,7 @@ if(xpWrap)xpWrap.title=L('Опыт: ','XP: ')+(state.level>=MAX_LEVEL?L('МАК�
 const classIconEl=document.getElementById('hud-class-icon');
 if(classIconEl&&cls)classIconEl.textContent=cls.icon;
 const hudAvatar=document.getElementById('hud-avatar');
-if(hudAvatar)hudAvatar.textContent='🧍';
+if(hudAvatar)hudAvatar.textContent=getGenderAvatar(state.gender);
 updateMuteIcon();
 }
 function renderCity(){
@@ -1064,9 +1133,13 @@ if(!infoEl||!activeEl||!passiveEl)return;
 const cls=CLASSES[state.classId];
 if(!cls)return;
 infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+cls.icon+' '+tr(cls.name)+'</strong> • '+L('Очки умений: ','Skill points: ')+'<strong>'+state.skillPoints+'</strong>';
+const titleEl=document.getElementById('passive-col-title');
+if(titleEl)titleEl.textContent=L('Пассивные (выберите ','Passive (choose ')+getPassiveSlotCount()+')';
 renderQueueSlots();
-renderSkillTiles(activeEl,cls.active);
-renderSkillTiles(passiveEl,cls.passive);
+renderAutoPotionBox();
+renderPassiveSlots();
+renderSkillTiles(activeEl,cls.active,false);
+renderSkillTiles(passiveEl,cls.passive,true);
 }
 function renderQueueSlots(){
 const el=document.getElementById('queue-slots');
@@ -1135,12 +1208,125 @@ renderSkillsTab();
 closeModal();
 showToast(L('Слот ','Slot ')+(slotIndex+1)+': '+tr(getActiveSkill(skillId).name));
 }
-function renderSkillTiles(container,list){
+function getPassiveSlotCount(){return typeof PASSIVE_SLOT_COUNT==='number'?PASSIVE_SLOT_COUNT:3}
+function renderPassiveSlots(){
+const el=document.getElementById('passive-slots');
+if(!el)return;
+const cls=CLASSES[state.classId];
+if(!cls)return;
+el.innerHTML='';
+for(let i=0;i<getPassiveSlotCount();i++){
+ const id=Array.isArray(state.passiveSlots)?state.passiveSlots[i]:null;
+ const sk=id?cls.passive.find(p=>p.id===id):null;
+ const lv=sk?(state.skills[sk.id]||0):0;
+ const slot=document.createElement('div');
+ slot.className='passive-slot'+(sk&&lv>0?' filled':'');
+ slot.id='passive-slot-'+i;
+ slot.title=L('Слот пассивки ','Passive slot ')+(i+1);
+ slot.onclick=function(){openPassivePicker(i)};
+ if(sk&&lv>0){
+  slot.innerHTML='<span class="ps-num">'+(i+1)+'</span><span class="ps-icon">'+sk.icon+'</span><span class="ps-name">'+tr(sk.name)+'</span>';
+ }else{
+  slot.innerHTML='<span class="ps-num">'+(i+1)+'</span><span class="ps-empty">+</span>';
+ }
+ el.appendChild(slot);
+}
+}
+function openPassivePicker(slotIndex){
+const cls=CLASSES[state.classId];
+if(!cls)return;
+const unlocked=cls.passive.filter(sk=>(state.skills[sk.id]||0)>0);
+let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">'+L('Выберите пассивное умение для слота ','Choose a passive skill for slot ')+(slotIndex+1)+'. '+L('Работают только выбранные пассивки (слотов: ','Only selected passives take effect (slots: ')+getPassiveSlotCount()+').</div>';
+if(unlocked.length===0){
+ html+='<div class="login-hint">'+L('Нет открытых пассивных умений','No unlocked passive skills')+'</div>';
+}else{
+ html+='<div class="queue-picker-list">';
+ unlocked.forEach(sk=>{
+  const lv=state.skills[sk.id]||0;
+  const cur=state.passiveSlots&&state.passiveSlots[slotIndex]===sk.id;
+  const inOther=state.passiveSlots&&state.passiveSlots.indexOf(sk.id)>=0&&!cur;
+  html+='<button class="queue-picker-item'+(inOther?' disabled':'')+'"'+(inOther?' disabled':'')+' onclick="setPassiveSlot('+slotIndex+',\''+sk.id+'\')">'+
+  '<span class="qp-icon">'+sk.icon+'</span>'+
+  '<div><div class="qp-name">'+tr(sk.name)+(cur?' ✓':'')+'</div>'+
+  '<div class="qp-desc">'+L('Ур. ','Lv. ')+lv+' • '+getPassiveEffectText(sk,lv)+(inOther?' • '+L('уже в другом слоте','already in another slot'):'')+'</div></div>'+
+  '</button>';
+ });
+ html+='</div>';
+}
+const actions=[];
+if(state.passiveSlots&&state.passiveSlots[slotIndex]){
+ actions.push({label:L('Очистить слот','Clear slot'),onClick:()=>{clearPassiveSlot(slotIndex)}});
+}
+actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
+showModal(L('Слот пассивки ','Passive slot ')+(slotIndex+1),html,actions);
+}
+function setPassiveSlot(slotIndex,skillId){
+const cls=CLASSES[state.classId];
+if(!cls||slotIndex<0||slotIndex>=getPassiveSlotCount())return;
+const sk=cls.passive.find(p=>p.id===skillId);
+if(!sk)return;
+if((state.skills[skillId]||0)<1){showToast(L('Сначала откройте умение','Unlock the skill first'),'error');return}
+if(!Array.isArray(state.passiveSlots))state.passiveSlots=[];
+while(state.passiveSlots.length<getPassiveSlotCount())state.passiveSlots.push(null);
+state.passiveSlots=state.passiveSlots.slice(0,getPassiveSlotCount());
+for(let i=0;i<state.passiveSlots.length;i++){
+ if(i!==slotIndex&&state.passiveSlots[i]===skillId)state.passiveSlots[i]=null;
+}
+state.passiveSlots[slotIndex]=skillId;
+saveState();
+closeModal();
+const p=calcDerivedStats(state.baseStats,state.equipped);
+if(state.currentHp>p.maxHp)state.currentHp=p.maxHp;
+saveState();
+renderAll();
+showToast(L('Пассивка: ','Passive: ')+tr(sk.name));
+}
+function clearPassiveSlot(slotIndex){
+if(!Array.isArray(state.passiveSlots))return;
+state.passiveSlots[slotIndex]=null;
+saveState();
+closeModal();
+renderAll();
+showToast(L('Слот пассивки очищен','Passive slot cleared'));
+}
+function getAutoPotionCount(){
+return (state.inventory||[]).filter(it=>it&&it.slot==='consumable'&&(it.heal||0)>0).length;
+}
+function renderAutoPotionBox(){
+const el=document.getElementById('auto-potion-box');
+if(!el)return;
+const ap=(state.autoPotion&&typeof state.autoPotion==='object')?state.autoPotion:{enabled:false,threshold:35};
+const th=Math.max(5,Math.min(95,Math.round((ap.threshold||35)/5)*5));
+el.innerHTML=
+'<label title="'+L('Использовать зелья автоматически при падении HP ниже порога','Automatically use potions when HP falls below the threshold')+'">'+
+'<input type="checkbox" id="auto-potion-enabled" '+(ap.enabled?'checked':'')+' onchange="setAutoPotionEnabled(this.checked)">'+
+'<span>'+L('Автозелья','Auto Potions')+'</span></label>'+
+'<button class="stat-btn ap-step" type="button" onclick="changeAutoPotionThreshold(-5)" '+(th<=5?'disabled':'')+'>−</button>'+
+'<span class="ap-val" id="auto-potion-threshold">'+th+'%</span>'+
+'<button class="stat-btn ap-step" type="button" onclick="changeAutoPotionThreshold(5)" '+(th>=95?'disabled':'')+'>+</button>'+
+'<span class="ap-status">'+(ap.enabled?L('ниже ','below ')+'<b>'+th+'%</b> HP':'<b>'+L('выкл.','off')+'</b>')+' • 🧪 <b>'+getAutoPotionCount()+'</b></span>';
+}
+function setAutoPotionEnabled(on){
+if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};
+state.autoPotion.enabled=!!on;
+saveState();
+renderAutoPotionBox();
+}
+function changeAutoPotionThreshold(delta){
+if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};
+let th=Math.round((state.autoPotion.threshold||35)/5)*5+(delta||0);
+th=Math.max(5,Math.min(95,th));
+state.autoPotion.threshold=th;
+saveState();
+renderAutoPotionBox();
+}
+function renderSkillTiles(container,list,isPassive){
 container.innerHTML='';
 list.forEach(sk=>{
 const lv=state.skills[sk.id]||0;
 const tile=document.createElement('div');
-tile.className='skill-tile'+(lv===0?' locked':'');
+const selected=isPassive&&Array.isArray(state.passiveSlots)&&state.passiveSlots.indexOf(sk.id)>=0;
+tile.className='skill-tile'+(lv===0?' locked':'')+(selected?' selected':'');
 tile.onclick=function(){openSkillDetail(sk.id)};
 const lvlText=lv===0?'🔒':(lv>=10?L('МАКС','MAX'):lv+'/10');
 const lvlClass=lv>=10?' max':'';
@@ -1217,6 +1403,13 @@ setTimeout(()=>{const inp=document.getElementById('login-user');if(inp&&currentS
 function enterGameAfterLogin(){
 if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
 if(!state.created){
+creationClass=null;
+creationRace='human';
+creationGender='male';
+creationNick=(loginUser&&loginUser!==L('Странник','Wanderer'))?loginUser:(state.nick||'');
+if(!creationNick||creationNick==='Странник')creationNick='';
+creationTempStats=getDefaultBaseStats();
+creationTempFree=10;
 showScreen('creation');
 renderCreation();
 }else{
@@ -1260,7 +1453,7 @@ tempStats={...state.baseStats};
 tempFree=state.freePoints;
 invSelected=null;shopSelectedOffer=null;recipeSelected=null;blacksmithSelected=null;invSubTab='gear';charTab='inventory';
 characterReturnScreen='city';miningCooldownUntil=0;
-creationClass=null;creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
+creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
 const hint=document.querySelector('.login-hint');
 if(hint)hint.textContent=L('Тестовый режим: подойдёт любой логин и пароль','Test mode: any login and password will work');
