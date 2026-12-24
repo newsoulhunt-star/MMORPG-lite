@@ -1,7 +1,11 @@
 /* ============ SOUND SYSTEM ============ */
 let audioCtx=null;
+const MUTE_KEY='old_city_muted';
 let soundMuted=false;
-try{soundMuted=localStorage.getItem('rpg_muted')==='1'}catch(e){}
+try{
+soundMuted=localStorage.getItem(MUTE_KEY)==='1';
+if(localStorage.getItem('rpg_muted')!==null)localStorage.removeItem('rpg_muted');
+}catch(e){}
 function initAudio(){
 if(audioCtx)return;
 try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){audioCtx=null}
@@ -13,7 +17,7 @@ document.addEventListener('pointerdown',()=>{initAudio();ensureAudioOnGesture();
 document.addEventListener('keydown',()=>{initAudio();ensureAudioOnGesture();if(!soundMuted&&isAuthMusicScreen())startMenuMusic()},{once:false});
 function toggleMute(){
 soundMuted=!soundMuted;
-try{localStorage.setItem('rpg_muted',soundMuted?'1':'0')}catch(e){}
+try{localStorage.setItem(MUTE_KEY,soundMuted?'1':'0')}catch(e){}
 updateMuteIcon();
 if(soundMuted)stopMenuMusic();
 else if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen())startMenuMusic();

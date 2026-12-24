@@ -21,6 +21,13 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  const bg=w.document.querySelector('#screen-login .login-bg');
  const card=w.document.querySelector('#screen-login .login-card');
  assert(bg&&card&&bg.querySelector('.lb-castle')&&bg.querySelector('.lb-embers'),'animated splash background is inside login');
+ assert(ev('soundMuted')===false && $('btn-mute-auth').textContent==='🔊','sound is on by default on first open');
+ {
+  const b=await boot(w=>w.localStorage.setItem('rpg_muted','1'));
+  assert(b.w.eval('soundMuted')===false && b.w.localStorage.getItem('rpg_muted')===null,'legacy mute key does not silence first open');
+  assert(b.w.localStorage.getItem('old_city_muted')===null,'default stays enabled until user toggles mute');
+  b.w.close();
+ }
  assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'menu music functions exist');
  assert(ev("typeof MENU_TRACKS==='undefined' && typeof setMenuTrack==='undefined' && typeof initMenuTrackPicker==='undefined' && typeof getMenuTrack==='undefined'"),'procedural menu tracks removed');
  assert(!$('music-track-select'),'track picker removed from login');
