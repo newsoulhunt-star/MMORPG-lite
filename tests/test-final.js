@@ -46,6 +46,11 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert($('hdr-reset').textContent.includes('♻'),'reset icon in HUD');
  assert(/^\d+$/.test($('hdr-char-lvl').textContent),'level in HUD is a plain number');
  assert($('hud-name')&&$('hud-name').textContent===ev('state.nick'),'HUD shows saved nickname');
+ assert($('hud-avatar').textContent==='🧍','full-body character model in HUD');
+ assert($('hdr-city').parentElement.classList.contains('hud-right')&&$('hdr-city').parentElement.firstElementChild===$('hdr-city'),'city button is first in HUD right group');
+ const settings=$('hud-settings');
+ assert(settings&&settings.classList.contains('hud-settings')&&settings.previousElementSibling===$('hdr-city'),'settings group sits right of city button');
+ assert(settings.children.length===4&&$('btn-lang').parentElement===settings&&$('hdr-reset').parentElement===settings&&$('btn-mute').parentElement===settings,'all 4 settings buttons grouped right of city');
  // tavern free heal
  w.closeCharacter();
  w.switchTab('tavern');
@@ -83,6 +88,8 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  // CSS sanity
  const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
  assert(css.includes('.hud-avatar{') && css.includes('font-size:1.6rem'),'avatar enlarged');
+ assert(css.includes('.hud-city{font-size:2.34rem;padding:6px 14px'),'city button is 3× larger (0.78rem → 2.34rem)');
+ assert(css.includes('.hud-settings{display:grid;grid-template-columns:repeat(2,24px)'),'settings buttons compact 2×2 group');
  assert(css.includes('.hud-xp-text{font-size:0.7rem'),'xp digits reduced');
  assert(css.includes('.hud-bar-text{') && css.includes('font-size:0.6rem'),'bar digits reduced');
  assert(css.includes('.stats-panel-left #stats-rows'),'left stats layout');

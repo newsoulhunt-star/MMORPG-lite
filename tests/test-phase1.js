@@ -53,7 +53,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  assert(w.eval('currentScreen')==='city' && w.eval('state.created')===true,'создание завершено');
  assert(w.eval('state.race')==='human' && w.eval('state.gender')==='female' && w.eval('state.nick')==='Листик' && w.eval('state.classId')==='warrior','раса, пол, ник и класс сохранены');
  assert(w.eval('state.equipped.weapon1.id')==='ng_sword_low' && w.eval('state.equipped.weapon1.twoHanded')===true,'Воин получает стартовый NG-меч');
- assert(w.document.getElementById('hud-avatar').textContent==='👩','аватар в HUD зависит от пола');
+ assert(w.document.getElementById('hud-avatar').textContent==='🧍','в HUD старая моделька персонажа во весь рост (как в инвентаре)');
  assert(errs.length===0,'нет ошибок в создании Воина');
  close();
 }
@@ -72,7 +72,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  assert(w.eval('state.inventory.length')===0,'стартовые вещи сразу надеты');
  assert(w.eval('state.skillQueue[0]')==='m_bolt','базовое умение Мистика в слоте 1');
  const p=w.eval('buildPlayerCombatant()');
- assert(p.avatar==='👨' && p.mAtk>p.pAtk && p.weaponIcon==='🪄','боевой профиль Мистика: посох и высокая М. атака');
+ assert(p.avatar==='🧍' && p.mAtk>p.pAtk && p.weaponIcon==='🪄','боевой профиль Мистика: моделька во весь рост, посох и высокая М. атака');
 
  /* Все 7 статов влияют на производные */
  const base=w.eval('calcDerivedStats({str:3,agi:3,end:3,int:3,wis:3,spr:3,luk:3},state.equipped)');

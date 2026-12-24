@@ -29,7 +29,7 @@ assert(Number($('combat-log-count').textContent)>=1,'счётчик записе
 const pUnit=w.document.querySelector('[data-combat-id="player"]');
 const eUnit=w.document.querySelector('[data-combat-id="rat_0"]');
 assert(pUnit.classList.contains('is-player'),'юнит игрока помечен is-player');
-assert(pUnit.querySelector('.cu-body').textContent==='👨','тело игрока на месте');
+assert(pUnit.querySelector('.cu-body').textContent==='🧍','тело игрока — старая моделька во весь рост');
 assert(pUnit.querySelector('.cu-weapon')&&pUnit.querySelector('.cu-weapon').textContent==='⚔','у воина большой меч');
 assert(!eUnit.querySelector('.cu-weapon'),'у крысы нет оружия');
 assert(css.includes('.cu-avatar{flex:1 1 auto')&&css.includes('font-size:min(34vh,17vw,13rem)'),'базовая иконка большая');

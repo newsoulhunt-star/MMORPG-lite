@@ -574,7 +574,7 @@ leftCol.forEach(s=>{html+=slotHtml(s)});
 html+='</div>';
 html+='<div class="doll-center">';
 html+=slotHtml('crown');
-html+='<div class="doll-emoji">🧍</div>';
+html+='<div class="doll-emoji">'+PLAYER_AVATAR+'</div>';
 html+='<div class="doll-hp-wrap"><div class="hud-bar hud-hp-bar"><span class="hud-hp-fill" style="width:'+hpPct+'%"></span><span class="hud-bar-text">'+curHp+'/'+d.maxHp+'</span></div></div>';
 html+='<div class="doll-bottom-row">';
 bottomRow.forEach(s=>{html+=slotHtml(s)});
@@ -905,7 +905,7 @@ if(xpWrap)xpWrap.title=L('Опыт: ','XP: ')+(state.level>=MAX_LEVEL?L('МАК�
 const classIconEl=document.getElementById('hud-class-icon');
 if(classIconEl&&cls)classIconEl.textContent=cls.titleIcon||cls.icon;
 const hudAvatar=document.getElementById('hud-avatar');
-if(hudAvatar)hudAvatar.textContent=getGenderAvatar(state.gender);
+if(hudAvatar)hudAvatar.textContent=PLAYER_AVATAR;
 updateMuteIcon();
 }
 function renderCity(){

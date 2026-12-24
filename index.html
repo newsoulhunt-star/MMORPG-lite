@@ -62,7 +62,7 @@
 </section>
 <header>
 <div class="hud-player" id="hud-player" role="button" tabindex="0" onclick="openCharacter()" onkeydown="hudPlayerKey(event)" title="Персонаж">
-<span class="hud-avatar" id="hud-avatar">👨</span>
+<span class="hud-avatar" id="hud-avatar">🧍</span>
 <span class="hud-main">
 <span class="hud-topline">
 <span class="hud-name" id="hud-name">Странник</span>
@@ -86,11 +86,13 @@
 </span>
 </div>
 <div class="hud-right">
+<button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
+<div class="hud-settings" id="hud-settings">
 <button class="hud-btn lang-btn" id="btn-lang" type="button" onclick="toggleLang()" title="Язык / Language">RU</button>
 <button class="hud-btn hud-reset" id="hdr-reset" onclick="confirmResetProgress()" title="Сбросить прогресс (тест)">♻</button>
-<button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
 <button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
 <button class="hud-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
+</div>
 <span class="hud-gold">💰 <span id="hdr-credits">4031</span></span>
 </div>
 </header>

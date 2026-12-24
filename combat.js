@@ -68,7 +68,7 @@ const weaponIcon=(state.equipped&&state.equipped.weapon1&&state.equipped.weapon1
 return {
 id:'player',isPlayer:true,name:state.nick||'Странник',
 classLabel:cls?cls.title:'Странник',
-level:getPlayerLevel(),avatar:getGenderAvatar(state.gender),weaponIcon,
+level:getPlayerLevel(),avatar:PLAYER_AVATAR,weaponIcon,
 hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
 critRate:d.critRate,critPower:d.critPower,critResist:d.critResist||0,
