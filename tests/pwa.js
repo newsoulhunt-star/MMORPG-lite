@@ -6,22 +6,26 @@ const exists=f=>fs.existsSync(path.join(dir,f));
 
 /* 1. index.html: манифест, иконки, meta для установки */
 const html=read('index.html');
-assert(/<link rel="manifest" href="manifest\.webmanifest">/.test(html),'index.html подключает manifest');
+assert(/<link rel="manifest" href="\.\/manifest\.json">/.test(html),'index.html подключает ./manifest.json');
 assert(/<meta name="theme-color" content="#161412">/.test(html),'theme-color задан');
 assert(/<meta name="apple-mobile-web-app-capable" content="yes">/.test(html),'apple-mobile-web-app-capable');
 assert(/<meta name="mobile-web-app-capable" content="yes">/.test(html),'mobile-web-app-capable');
-assert(/<link rel="apple-touch-icon" href="icons\/icon-180\.png">/.test(html),'apple-touch-icon подключён');
-assert(/<link rel="icon"[^>]*icons\/icon-32\.png/.test(html),'favicon подключён');
+assert(/<link rel="apple-touch-icon" href="\.\/icons\/icon-180\.png">/.test(html),'apple-touch-icon подключён');
+assert(/<link rel="icon"[^>]*\.\/icons\/icon-32\.png/.test(html),'favicon подключён');
+assert(/href="\.\/style\.css"/.test(html)&&/<script src="\.\/data\.js"><\/script>/.test(html)&&/<script src="\.\/game\.js"><\/script>/.test(html),'все локальные пути index.html начинаются с ./');
+assert(!/(?:href|src)="\/(?!\/)/.test(html)&&!/href="(?!\.\/|https?:|#)[^"]+"/.test(html.replace(/<!--[\s\S]*?-->/g,'')),'в index.html нет абсолютных путей от корня');
+assert(!html.includes('manifest.webmanifest'),'старый manifest.webmanifest не используется');
 const game=read('game.js');
-assert(game.includes("navigator.serviceWorker.register('sw.js')"),'game.js регистрирует service worker');
-assert(game.includes("/^https?:$/.test(location.protocol)"),'регистрация SW только по http(s)');
+assert(/<body[\s\S]*navigator\.serviceWorker\.register\('\.\/sw\.js'\)[\s\S]*<\/body>/.test(html),'в body есть регистрация ./sw.js');
+assert(/\/\^https\?:\$\/\.test\(location\.protocol\)/.test(html),'регистрация SW только по http(s)');
+assert(!game.includes("serviceWorker.register("),'регистрация SW только в index.html, без дубля в game.js');
 assert(html.includes('btn-install-login')&&!html.includes('screen-splash'),'кнопка установки на объединённом экране входа');
 assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
 assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
 
-/* 2. manifest.webmanifest */
-const manifest=JSON.parse(read('manifest.webmanifest'));
-assert(manifest.start_url==='./'&&manifest.scope==='./','start_url и scope относительные');
+/* 2. manifest.json */
+const manifest=JSON.parse(read('manifest.json'));
+assert(manifest.start_url==='./index.html'&&manifest.scope==='./','start_url=./index.html и scope=./');
 assert(manifest.display==='standalone','display standalone');
 assert(manifest.theme_color==='#161412'&&manifest.background_color==='#161412','цвета манифеста');
 assert(manifest.name&&manifest.short_name,'имя и короткое имя заданы');
@@ -29,7 +33,8 @@ assert(Array.isArray(manifest.icons)&&manifest.icons.length>=2,'иконки в 
 for(const size of [192,512]){
  const icon=manifest.icons.find(i=>i.sizes===size+'x'+size);
  assert(icon&&icon.type==='image/png','иконка '+size+'x'+size+' в манифесте');
- assert(exists(icon.src),'файл иконки существует: '+icon.src);
+ assert(icon&&icon.src==='./icon-'+size+'.png','иконка манифеста использует ./ путь: '+size);
+ assert(icon&&exists(icon.src),'файл иконки существует: '+icon.src);
 }
 function pngSize(file){
  const b=fs.readFileSync(path.join(dir,file));
@@ -37,10 +42,14 @@ function pngSize(file){
  if(!b.subarray(0,8).equals(sig))return null;
  return {w:b.readUInt32BE(16),h:b.readUInt32BE(20)};
 }
-for(const [file,size] of [['icons/icon-192.png',192],['icons/icon-512.png',512],['icons/icon-180.png',180],['icons/icon-32.png',32]]){
+for(const [file,size] of [['icon-192.png',192],['icon-512.png',512],['icons/icon-180.png',180],['icons/icon-32.png',32]]){
+ const full=path.join(dir,file),st=fs.statSync(full);
+ assert(st.size>0,'PNG файл не пустой: '+file);
  const d=pngSize(file);
  assert(d&&d.w===size&&d.h===size,'PNG '+file+' '+size+'x'+size);
 }
+assert(!fs.readFileSync(path.join(dir,'sw.js'),'utf8').split('const SW_SHELL=')[1].split('];')[0].match(/^\s*'[^.]/m),'все пути SW_SHELL начинаются с ./');
+assert(!/(["'(])\/(?!\/)/.test(read('sw.js').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'').replace(/\/\^https\?:\$\/|\\\//g,'')),'в sw.js нет путей от корня');
 
 /* 2b. Кнопка установки: beforeinstallprompt и запасная инструкция */
 {
@@ -66,8 +75,8 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v8','имя кэша оболочки');return {
-  async addAll(list){for(const u of list){assert(exists(u==='./'?'index.html':u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
+ async open(name){assert(name==='old-city-shell-v9','имя кэша оболочки');return {
+  async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}
  }},
@@ -77,7 +86,8 @@ const fakeCaches={
   const k=keyOf(req);
   if(store.has(k))return store.get(k);
   const short=k.replace('http://localhost/','');
-  if(short===''||short==='index.html')return store.get('./')||store.get('index.html');
+  if(short===''||short==='index.html'||short==='./')return store.get('./')||store.get('./index.html')||store.get('index.html');
+  if(store.has('./'+short))return store.get('./'+short);
   if(store.has(short))return store.get(short);
   return undefined;
  }
@@ -106,8 +116,8 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  let waitP;
  handlers.install({waitUntil:p=>{waitP=p}});
  await waitP;
- assert(store.has('./')&&store.has('index.html')&&store.has('game.js'),'install кладёт оболочку в кэш');
- assert(store.has('icons/icon-512.png'),'иконка 512 в кэше оболочки');
+ assert(store.has('./')&&store.has('./index.html')&&store.has('./game.js')&&store.has('./manifest.json'),'install кладёт оболочку в кэш');
+ assert(store.has('./icon-512.png')&&store.has('./icon-192.png'),'корневые иконки 192/512 в кэше оболочки');
  handlers.activate({waitUntil:p=>{waitP=p}});
  await waitP;
  // сеть доступна: ответ возвращается и обновляет кэш
@@ -121,10 +131,10 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  online=false;
  handlers.fetch({request:{method:'GET',url:'http://localhost/game.js',mode:'no-cors'},respondWith:p=>{resp=p}});
  const r2=await resp;
- assert(r2&&r2.body==='game.js','offline: файл отдаётся из кэша');
+ assert(r2&&r2.body==='./game.js','offline: файл отдаётся из кэша');
  handlers.fetch({request:{method:'GET',url:'http://localhost/unknown-route',mode:'navigate'},respondWith:p=>{resp=p}});
  const r3=await resp;
- assert(r3&&r3.body==='index.html','offline: навигация падает на index.html');
+ assert(r3&&r3.body==='./index.html','offline: навигация падает на ./index.html');
  // POST и чужие origin не перехватываются
  let called=false;
  handlers.fetch({request:{method:'POST',url:'http://localhost/x'},respondWith:()=>{called=true}});

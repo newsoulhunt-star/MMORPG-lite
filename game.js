@@ -1505,6 +1505,3 @@ if(typeof window!=='undefined'){
  try{if(typeof window.matchMedia==='function'){const mq=window.matchMedia('(display-mode: standalone)');if(mq&&typeof mq.addEventListener==='function')mq.addEventListener('change',updateInstallButtons)}}catch(e){}
 }
 updateInstallButtons();
-if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
-window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
-}

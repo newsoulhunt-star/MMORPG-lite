@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Старый Город">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
 <!--
   ИСПРАВЛЕННЫЕ БАГИ:
@@ -29,7 +29,7 @@
      уничтожаются перерисовкой каждый тик; починены отсутствовавшие стили
      материалов/деталей предметов; валидация сейва; стилизованные скроллбары.
 -->
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -348,11 +348,13 @@
 <div class="modal-actions" id="modal-actions"></div>
 </div>
 </div>
-<script src="data.js"></script>
-<script src="i18n.js"></script>
-<script src="state.js"></script>
-<script src="sound.js"></script>
-<script src="combat.js"></script>
-<script src="game.js"></script>
-
+<script src="./data.js"></script>
+<script src="./i18n.js"></script>
+<script src="./state.js"></script>
+<script src="./sound.js"></script>
+<script src="./combat.js"></script>
+<script src="./game.js"></script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
+</script>
 </body></html>

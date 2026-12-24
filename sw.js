@@ -1,21 +1,21 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v8';
+const SW_CACHE='old-city-shell-v9';
 const SW_SHELL=[
  './',
- 'index.html',
- 'style.css',
- 'data.js',
- 'i18n.js',
- 'state.js',
- 'loginmusic.ogg',
- 'sound.js',
- 'combat.js',
- 'game.js',
- 'manifest.webmanifest',
- 'icons/icon-180.png',
- 'icons/icon-192.png',
- 'icons/icon-512.png',
- 'icons/icon-32.png'
+ './index.html',
+ './style.css',
+ './data.js',
+ './i18n.js',
+ './state.js',
+ './loginmusic.ogg',
+ './sound.js',
+ './combat.js',
+ './game.js',
+ './manifest.json',
+ './icon-192.png',
+ './icon-512.png',
+ './icons/icon-180.png',
+ './icons/icon-32.png'
 ];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(SW_CACHE).then(c=>c.addAll(SW_SHELL)).then(()=>self.skipWaiting()));
@@ -35,6 +35,6 @@ self.addEventListener('fetch',e=>{
     caches.open(SW_CACHE).then(c=>c.put(req,copy)).catch(()=>{});
    }
    return res;
-  }).catch(()=>caches.match(req).then(r=>r||(req.mode==='navigate'?caches.match('index.html'):undefined)))
+  }).catch(()=>caches.match(req).then(r=>r||(req.mode==='navigate'?caches.match('./index.html'):undefined)))
  );
 });
