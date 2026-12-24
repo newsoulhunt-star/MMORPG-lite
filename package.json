@@ -1,0 +1,13 @@
+{
+  "name": "old-city-rpg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Старый Город — браузерная RPG/MMORPG-lite",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "check": "node --check data.js && node --check state.js && node --check sound.js && node --check combat.js && node --check game.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

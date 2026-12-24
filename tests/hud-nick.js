@@ -1,0 +1,40 @@
+const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path');
+const dir=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
+for(const f of ['data.js','state.js','sound.js','combat.js','game.js']){
+ const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);
+}
+const $=id=>w.document.getElementById(id),ev=c=>w.eval(c);
+const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
+w.goToLogin();
+$('login-user').value='Арагорн';
+w.submitLogin({preventDefault(){}});
+w.selectCreationClass('berserker');
+w.confirmCreation();
+assert($('hud-name').textContent==='Арагорн','ник берётся из логина');
+assert(ev('state.nick')==='Арагорн','ник сохранён в state');
+assert(/^\d+$/.test($('hdr-char-lvl').textContent),'уровень — просто число: '+$('hdr-char-lvl').textContent);
+const main=$('hud-name').closest('.hud-main');
+assert(!!main,'ник в колонке .hud-main');
+assert(main.firstElementChild.classList.contains('hud-topline'),'ник в верхней строке');
+assert(!!main.querySelector('.hud-bars'),'полоски под ником');
+assert(main.children[0].classList.contains('hud-topline')&&main.children[1].classList.contains('hud-bars'),'сверху ник, снизу полоски');
+assert($('hud-name').parentElement.nextElementSibling.classList.contains('hud-bars'),'hdn: после строки ника идут полоски');
+const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
+assert(css.includes('flex:0 1 330px;min-width:150px;max-width:330px'),'блок персонажа ограничен по ширине (330px)');
+assert(/\.hud-bar\{[^}]*height:14px/.test(css),'высота полоски оптимизирована (14px)');
+assert(css.includes('.hud-bars{display:flex;flex-direction:column;gap:3px;width:100%}'),'полоски на всю ширину колонки');
+w.addXp(100);
+w.renderAll();
+assert(/^\d+$/.test($('hdr-char-lvl').textContent) && $('hdr-char-lvl').textContent==='2','после уровня: '+$('hdr-char-lvl').textContent);
+assert($('hud-name').textContent==='Арагорн','ник остаётся после уровня');
+/* сохранение ника между входами */
+ev('state.nick=state.nick;saveState();');
+w.localStorage.setItem('old_city_rpg_v5',w.localStorage.getItem('old_city_rpg_v5'));
+assert(JSON.parse(w.localStorage.getItem('old_city_rpg_v5')).nick==='Арагорн','ник записан в сейв');
+assert(errs.length===0,'нет ошибок: '+errs.join(' | '));
+console.log($('hud-name').closest('.hud-player').outerHTML.replace(/\s+/g,' ').slice(0,400));
+process.exit(process.exitCode||0);

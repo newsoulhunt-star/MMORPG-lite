@@ -1,0 +1,23 @@
+const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path');
+const dir=path.resolve(__dirname,'..');
+let html=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
+const w=dom.window;
+for(const f of ['data.js','state.js','sound.js','combat.js','game.js']){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
+w.selectCreationClass('berserker');
+for(let i=0;i<10;i++)w.changeCreationStat('str',1);
+w.confirmCreation();
+console.log('base no gear',JSON.stringify(w.eval('calcDerivedStats(state.baseStats,state.equipped)')));
+w.eval('state.inventory.forEach(it=>{ if(it.slot&&it.slot!=="consumable") { const idx=state.inventory.findIndex(x=>x.id===it.id); if(idx>=0){ equipFromInventory(it.id);} } })');
+console.log('equipped',w.eval('Object.keys(state.equipped).filter(k=>state.equipped[k])'));
+const d=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+console.log('derived',JSON.stringify({pAtk:d.pAtk,pDef:d.pDef,maxHp:d.maxHp,atkSpd:d.atkSpd,critChance:d.critChance}));
+const b=w.eval('buildCombatantFromTemplate(FOREST_ENEMIES[0],0)');
+console.log('boar',JSON.stringify({hp:b.hp,pAtk:b.pAtk,pDef:b.pDef}));
+w.startCombat('boar','forest');
+const p=w.eval('combat.allies[0]');
+console.log('player in combat',JSON.stringify({pAtk:p.pAtk,pDef:p.pDef,maxHp:p.maxHp,critRate:p.critRate,atkSpd:p.atkSpd}));
+const r=w.eval('resolveStrike(combat.allies[0],combat.enemies[0],false,{});');
+console.log('strike',r.dmg, r.isCrit);
+process.exit(0);
