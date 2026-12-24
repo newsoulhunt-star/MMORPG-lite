@@ -153,6 +153,14 @@ state.level=1;
 state.xp=0;
 state.quests=getDefaultQuests();
 state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
+/* Стартовый NG-меч и простая экипировка сразу надеваются, а не лежат в сумке */
+state.equipped=getDefaultEquipped();
+state.inventory=[];
+STARTER_ITEMS.forEach(it=>{
+ const copy=JSON.parse(JSON.stringify(it));
+ if(copy.slot&&ALL_SLOTS.includes(copy.slot))state.equipped[copy.slot]=copy;
+ else state.inventory.push(copy);
+});
 const p=calcDerivedStats(state.baseStats,state.equipped);
 state.currentHp=p.maxHp;
 tempStats={...state.baseStats};
@@ -194,9 +202,9 @@ case 'ap_precision':return 'Крит: +'+(lv*2)+'%';
 case 'ap_evasion':return 'Уворот: +'+(lv*2)+'%';
 case 'ap_hawk':return 'Антиуворот: +'+(lv*1.5).toFixed(1)+'%';
 case 'ap_nimble':return 'Уворот: +'+lv+'%, Урон: +'+(lv*0.5).toFixed(1)+'..+'+(lv*0.8).toFixed(1);
-case 'bp_might':return 'Урон: +'+lv+'..+'+(lv*2);
-case 'bp_frenzy':return 'Крит: +'+(lv*1.5).toFixed(1)+'%, Антикрит: +'+lv+'%';
-case 'bp_skin':return 'HP: +'+(lv*3)+', Броня: +'+(lv*0.33).toFixed(2);
+case 'bp_might':return 'Ф. атака: +'+(lv*1.5).toFixed(1);
+case 'bp_frenzy':return 'Крит: +'+(lv*5)+'%, Антикрит: +'+(lv*2)+'%';
+case 'bp_skin':return 'HP: +'+(lv*3)+', Ф. защита: +'+(lv*1.5).toFixed(1);
 case 'bp_blood':return 'Вампиризм: +'+(lv*3)+'%';
 default:return sk.desc;
 }
@@ -334,6 +342,8 @@ renderAll();
 }
 function getItemSellPrice(item){
 let sum=0;
+if(item.pAtk)sum+=item.pAtk*2;
+if(item.mAtk)sum+=item.mAtk*2;
 if(item.dmgMin)sum+=(item.dmgMin+(item.dmgMax||0))*2;
 if(item.crit)sum+=item.crit*2;
 if(item.armHead)sum+=item.armHead*3;
@@ -1020,7 +1030,7 @@ html+=group('Защита и здоровье',[
  ['Сопрот. криту',n1(d.critResist||0)+'%'],
  ['Вампиризм',pc(d.lifesteal||0)],
  ['Эффект лечения',pc(d.healingEff)],
- ['Длит. баффов',pc(d.buffDuration)],
+ ['Длит. баффов',pc(d.buffDuration)+(d.buffDurationFlat?' <span class="dr-sub">(+'+n1(d.buffDurationFlat)+' с)</span>':'')],
  ['Эффект баффов',pc(d.buffEffect)],
  ['Сопрот. дебаффам',pc(d.debuffResist)]
 ]);

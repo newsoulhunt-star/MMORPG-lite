@@ -2,13 +2,20 @@
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function pickRandomZone(){const keys=Object.keys(ZONES);return keys[Math.floor(Math.random()*keys.length)]}
 function buildCombatantFromTemplate(template,index,overrides){
-const stats=template.stats;
-const bonus=template.bonus;
-const maxHp=stats.end*6+bonus.hp;
-/* Старые шаблоны врагов пересчитываются в параметры новой системы */
-const dmgMin=stats.str+bonus.dmgMin;
-const dmgMax=Math.floor(stats.str*1.8)+bonus.dmgMax;
+/* Боевой профиль моба задаётся явно (hp/pAtk/pDef/critChance/critResist). Старый расчёт оставлен запасным для совместимости. */
+const stats=template.stats||{};
+const bonus=template.bonus||{};
+const maxHp=template.hp!=null?template.hp:((stats.end||3)*6+(bonus.hp||0));
+let pAtk=template.pAtk;
+if(pAtk==null){
+ const dmgMin=(stats.str||0)+(bonus.dmgMin||0);
+ const dmgMax=Math.floor((stats.str||0)*1.8)+(bonus.dmgMax||0);
+ pAtk=(dmgMin+dmgMax)/2;
+}
 const armorSum=bonus.armor?((bonus.armor.head||0)+(bonus.armor.chest||0)+(bonus.armor.belly||0)+(bonus.armor.legs||0)):0;
+const pDef=template.pDef!=null?template.pDef:BASE_PARAMS.pDef+armorSum;
+const critChance=template.critChance!=null?template.critChance:((stats.int||0)*5+(bonus.crit||0));
+const critResist=template.critResist!=null?template.critResist:(bonus.acrit||0);
 const attackIntervalMs=template.attackIntervalMs||2000;
 return {
 id:(template.id||'unit')+'_'+(index||0),
@@ -18,9 +25,9 @@ classLabel:template.classLabel||'Противник',
 level:template.level||1,
 avatar:template.avatar||'🤖',
 hp:maxHp,maxHp,
-pAtk:(dmgMin+dmgMax)/2,mAtk:BASE_PARAMS.mAtk,
-pDef:BASE_PARAMS.pDef+armorSum,mDef:BASE_PARAMS.mDef,
-critRate:(stats.int*5+bonus.crit)*10,critPower:BASE_PARAMS.critPower,critResist:bonus.acrit||0,
+pAtk:pAtk,mAtk:template.mAtk!=null?template.mAtk:BASE_PARAMS.mAtk,
+pDef:pDef,mDef:template.mDef!=null?template.mDef:BASE_PARAMS.mDef,
+critRate:critChance*10,critPower:BASE_PARAMS.critPower,critResist:critResist,
 pPen:0,mPen:0,physSkillPower:1,magSkillPower:1,
 atkSpd:60000/attackIntervalMs,castSpd:BASE_PARAMS.castSpd,
 physCdRed:0,magCdRed:0,doubleAttackChance:0,doubleCastChance:0,
@@ -127,8 +134,13 @@ regenAcc:0,
 playerBlocking:false,
 blockReduction:0
 };
-combat.enemies.forEach(e=>{e.nextActionAt=combat.tickMs});
-combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=combat.tickMs});
+/* Первый удар — после времени применения первого умения из очереди (или базовой атаки);
+   у мобов и союзников — после их интервала атаки, рассчитанного из скорости атаки. */
+const firstAct=getPlayerAutoAction();
+const playerUnit=combat.allies.find(a=>a.isPlayer);
+combat.playerNextActionAt=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,playerUnit):0;
+combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
+combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
 document.getElementById('btn-surrender').style.display='';
 showScreen('combat');
 renderCombatUI();
@@ -168,13 +180,13 @@ executePlayerAutoAction();
 combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
 if(combat.currentTime>=ally.nextActionAt){
 executeUnitBasicAttack(ally);
-ally.nextActionAt=combat.currentTime+(ally.attackIntervalMs||2000);
+ally.nextActionAt=combat.currentTime+getAttackIntervalMs(null,ally);
 }
 });
 combat.enemies.filter(e=>e.hp>0).forEach(enemy=>{
 if(combat.currentTime>=enemy.nextActionAt){
 executeUnitBasicAttack(enemy);
-enemy.nextActionAt=combat.currentTime+(enemy.attackIntervalMs||2000);
+enemy.nextActionAt=combat.currentTime+getAttackIntervalMs(null,enemy);
 }
 });
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
@@ -183,13 +195,11 @@ if(!livingEnemies){endCombatVictory();return}
 if(!playerAlive){endCombatDefeat();return}
 updateCombatBars();
 }
-function executePlayerAutoAction(){
-const player=combat.allies.find(a=>a.isPlayer);
+function getPlayerAutoAction(){
 const cls=CLASSES[state.classId];
-if(!cls)return;
+if(!cls)return null;
 /* Приоритет: готовые НЕбазовые умения в порядке очереди; базовая атака — запасной вариант.
    (Раньше базовая атака в слоте 1 навсегда блокировала остальные умения.) */
-let chosen=null;
 for(let i=0;i<combat.playerQueue.length;i++){
 const id=combat.playerQueue[i];
 if(!id)continue;
@@ -199,14 +209,18 @@ const lv=state.skills[sk.id]||0;
 if(lv<1)continue;
 const cd=combat.playerCooldowns[sk.id]||0;
 if(cd>combat.currentTime)continue;
-chosen=sk;
-break;
+return {sk,lv};
 }
-if(!chosen){
-chosen=cls.active.find(s=>s.id===cls.basicAttackId);
-if(!chosen)return;
+const basic=cls.active.find(s=>s.id===cls.basicAttackId);
+if(!basic)return null;
+return {sk:basic,lv:state.skills[basic.id]||1};
 }
-const lv=state.skills[chosen.id]||1;
+function executePlayerAutoAction(){
+const player=combat.allies.find(a=>a.isPlayer);
+const act=getPlayerAutoAction();
+if(!player||!act)return;
+const chosen=act.sk;
+const lv=act.lv;
 executeSkillAction(player,chosen,lv);
 if(chosen.cd&&chosen.cd>0){
 const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
