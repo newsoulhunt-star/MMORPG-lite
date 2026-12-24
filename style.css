@@ -356,28 +356,39 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .recipe-cost-item.have-enough{border-color:#2f5e3a;color:#8fce9a}
 .recipe-cost-item.not-enough{border-color:#6b2f2f;color:#e08a8a}
 /* ============ COMBAT ============ */
-#screen-combat{padding:3px}
-#screen-combat .card{padding:5px}
-.combat-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
-.combat-top{flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+#screen-combat{padding:0}
+#screen-combat .card{padding:3px;height:100%}
+.combat-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.combat-top{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}
 .farm-strip{flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel-dark);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:5px;padding:4px 8px;font-size:0.66rem;color:var(--muted)}
 .farm-strip strong{color:var(--accent)}
 .farm-strip .fs-name{color:var(--accent);font-weight:bold}
 .farm-strip .fs-hint{margin-left:auto;font-size:0.6rem;color:var(--muted)}
-.combat-groups-wrap{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.combat-group{background:var(--panel-light);border:1px solid var(--border);border-radius:5px;padding:3px}
-.combat-group-label{font-size:0.58rem;color:var(--muted);margin-bottom:2px;text-align:center;font-weight:bold;letter-spacing:0.5px}
-.combat-unit{display:flex;align-items:center;gap:3px;padding:2px 3px;min-width:0;border-radius:4px;position:relative;transition:transform 0.15s}
+.combat-groups-wrap{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.combat-group{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel-light);border:1px solid var(--border);border-radius:6px;padding:3px}
+.combat-group>div[id]{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}
+.combat-group-label{flex-shrink:0;font-size:0.58rem;color:var(--muted);margin-bottom:2px;text-align:center;font-weight:bold;letter-spacing:1px}
+.combat-unit{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:5px;position:relative;transition:transform 0.15s}
 .combat-unit.dead{opacity:.3;filter:grayscale(1)}
-.cu-avatar{width:30px;height:30px;flex-shrink:0;background:#1a1815;border:1px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;overflow:hidden}
-.cu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.cu-name-row{display:flex;align-items:baseline;gap:3px}
-.cu-name{font-weight:bold;color:var(--accent);font-size:0.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cu-lvl{font-size:0.58rem;color:var(--muted);white-space:nowrap}
-.cu-hp{position:relative;height:10px;background:var(--hp-bg);border:1px solid #692424;border-radius:2px;overflow:hidden}
-.cu-hp-fill{height:100%;background:var(--hp);transition:width 0.15s}
-.cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000}
-.combat-log-box{flex:1;min-height:0;background:#12100e;border:1px solid var(--border);border-radius:5px;padding:5px;overflow-y:auto;font-size:0.66rem;line-height:1.4}
+.cu-avatar{flex:1 1 auto;min-height:0;width:100%;background:radial-gradient(circle at 50% 45%,#2b2419 0%,#1a1815 62%,#0d0b09 100%);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:min(34vh,17vw,13rem);line-height:1;overflow:hidden;text-shadow:0 4px 14px rgba(0,0,0,.6)}
+.combat-group>div[id].duo .cu-avatar{font-size:min(19vh,13vw,7rem)}
+.cu-info{flex:0 0 auto;width:100%;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cu-name-row{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
+.cu-name{font-weight:bold;color:var(--accent);font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cu-lvl{font-size:0.6rem;color:var(--muted);white-space:nowrap}
+.cu-hp{position:relative;height:16px;background:var(--hp-bg);border:1px solid #692424;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.cu-hp-fill{height:100%;background:linear-gradient(180deg,#c94a4a,#8f2626);transition:width 0.15s}
+.cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.62rem;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000}
+/* Лог боя: свёрнут в нижнюю панель, разворачивается поверх поля боя */
+.combat-log-panel{flex-shrink:0;position:relative;z-index:30}
+.combat-log-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:6px 10px;color:var(--accent);font-weight:bold;font-size:0.7rem;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.combat-log-toggle:hover,.combat-log-toggle:focus-visible{border-color:var(--accent);outline:none}
+.combat-log-toggle::after{content:'▴';font-size:0.66rem;line-height:1}
+.combat-log-panel.open .combat-log-toggle{border-color:var(--accent);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.combat-log-panel.open .combat-log-toggle::after{content:'▾'}
+.combat-log-count{min-width:20px;padding:0 5px;border-radius:9px;background:#12100e;border:1px solid var(--border);color:var(--text);font-size:0.62rem;line-height:1.35}
+.combat-log-box{display:none}
+.combat-log-panel.open .combat-log-box{display:block;position:absolute;left:0;right:0;bottom:100%;max-height:46vh;background:#12100e;border:1px solid var(--accent);border-bottom:none;border-radius:5px 5px 0 0;padding:6px 8px;overflow-y:auto;font-size:0.68rem;line-height:1.4;box-shadow:0 -8px 22px rgba(0,0,0,.65)}
 .log-entry{padding:2px 0;border-bottom:1px solid #221f1c}
 .log-entry:last-child{border-bottom:none}
 .log-crit{color:#ff6b6b;font-weight:bold}

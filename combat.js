@@ -147,6 +147,9 @@ renderCombatUI();
 renderFarmStrip();
 const logBox=document.getElementById('combat-log');
 if(logBox)logBox.innerHTML='';
+const logCount=document.getElementById('combat-log-count');
+if(logCount)logCount.textContent='0';
+toggleCombatLog(false);
 if(cfg.isRespawn&&farmSession){
 playSound('respawn');
 addCombatLog('<span class="log-sys">🌲 Новый противник: '+combat.enemies[0].name+'. Серия охоты: '+farmSession.kills+'</span>');
@@ -516,6 +519,15 @@ showScreen(source);
 renderAll();
 showToast('Вы покинули бой');
 }
+function toggleCombatLog(force){
+const panel=document.getElementById('combat-log-panel');
+if(!panel)return;
+const open=typeof force==='boolean'?force:!panel.classList.contains('open');
+panel.classList.toggle('open',open);
+const btn=document.getElementById('combat-log-toggle');
+if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
+if(open){const box=document.getElementById('combat-log');if(box)box.scrollTop=box.scrollHeight}
+}
 function addCombatLog(html){
 if(!combat)return;
 combat.logs.push(html);
@@ -525,6 +537,8 @@ if(logBox){
 logBox.innerHTML=combat.logs.map(line=>'<div class="log-entry">'+line+'</div>').join('');
 logBox.scrollTop=logBox.scrollHeight;
 }
+const logCount=document.getElementById('combat-log-count');
+if(logCount)logCount.textContent=String(combat.logs.length);
 }
 /* Структура юнитов строится один раз за бой; каждый тик обновляются только
    полоски/текст. Раньше полная перерисовка каждые 200 мс убивала анимации
@@ -539,6 +553,7 @@ function buildCombatSide(containerId,units){
 const c=document.getElementById(containerId);
 if(!c)return;
 c.innerHTML='';
+c.classList.toggle('duo',units.length>1);
 units.forEach(unit=>{
 const unitEl=document.createElement('div');
 unitEl.className='combat-unit';
