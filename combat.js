@@ -38,6 +38,7 @@ xp:template.xp||0,
 rewardCredits:template.rewardCredits||0,
 attackIntervalMs:attackIntervalMs,
 weaponSound:template.weaponSound||'blunt_hit',
+weaponIcon:template.weaponIcon||(template.id==='ally_merc'?'⚔':''),
 nextActionAt:0,
 isBoss:!!template.isBoss
 };
@@ -45,10 +46,11 @@ isBoss:!!template.isBoss
 function buildPlayerCombatant(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const cls=CLASSES[state.classId];
+const weaponIcon=cls&&cls.id==='berserker'?'🪓':((state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔');
 return {
 id:'player',isPlayer:true,name:'Странник',
 classLabel:cls?cls.name:'Странник',
-level:getPlayerLevel(),avatar:'🧍',
+level:getPlayerLevel(),avatar:'🧍',weaponIcon,
 hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
 critRate:d.critRate,critPower:d.critPower,critResist:d.critResist||0,
@@ -130,21 +132,28 @@ isBoss:!!cfg.isBoss,
 playerQueue:[...state.skillQueue],
 playerCooldowns:{},
 playerNextActionAt:0,
+playerPending:null,
 regenAcc:0,
 playerBlocking:false,
 blockReduction:0
 };
 /* Первый удар — после времени применения первого умения из очереди (или базовой атаки);
-   у мобов и союзников — после их интервала атаки, рассчитанного из скорости атаки. */
+   у мобов и союзников — после их интервала атаки, рассчитанного из скорости атаки.
+   Анимация замаха тянется ровно до момента удара (выровнено по тикам боя). */
 const firstAct=getPlayerAutoAction();
 const playerUnit=combat.allies.find(a=>a.isPlayer);
-combat.playerNextActionAt=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,playerUnit):0;
+const firstInterval=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,playerUnit):0;
+combat.playerNextActionAt=playerUnit?firstInterval:0;
+combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv}:null;
 combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
 document.getElementById('btn-surrender').style.display='';
 showScreen('combat');
 renderCombatUI();
 renderFarmStrip();
+if(playerUnit&&firstAct)scheduleAttackWindup(playerUnit,true,Math.ceil(firstInterval/TICK_MS)*TICK_MS,0);
+combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackWindup(e,false,Math.ceil(iv/TICK_MS)*TICK_MS,0)});
+combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackWindup(a,true,Math.ceil(iv/TICK_MS)*TICK_MS,0)});
 const logBox=document.getElementById('combat-log');
 if(logBox)logBox.innerHTML='';
 const logCount=document.getElementById('combat-log-count');
@@ -183,13 +192,17 @@ executePlayerAutoAction();
 combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
 if(combat.currentTime>=ally.nextActionAt){
 executeUnitBasicAttack(ally);
-ally.nextActionAt=combat.currentTime+getAttackIntervalMs(null,ally);
+const iv=getAttackIntervalMs(null,ally);
+ally.nextActionAt=combat.currentTime+iv;
+scheduleAttackWindup(ally,true,Math.ceil(iv/TICK_MS)*TICK_MS,ATTACK_STRIKE_MS);
 }
 });
 combat.enemies.filter(e=>e.hp>0).forEach(enemy=>{
 if(combat.currentTime>=enemy.nextActionAt){
 executeUnitBasicAttack(enemy);
-enemy.nextActionAt=combat.currentTime+getAttackIntervalMs(null,enemy);
+const iv=getAttackIntervalMs(null,enemy);
+enemy.nextActionAt=combat.currentTime+iv;
+scheduleAttackWindup(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS,ATTACK_STRIKE_MS);
 }
 });
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
@@ -220,7 +233,8 @@ return {sk:basic,lv:state.skills[basic.id]||1};
 }
 function executePlayerAutoAction(){
 const player=combat.allies.find(a=>a.isPlayer);
-const act=getPlayerAutoAction();
+const act=combat.playerPending||getPlayerAutoAction();
+combat.playerPending=null;
 if(!player||!act)return;
 const chosen=act.sk;
 const lv=act.lv;
@@ -229,7 +243,11 @@ if(chosen.cd&&chosen.cd>0){
 const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
 combat.playerCooldowns[chosen.id]=combat.currentTime+chosen.cd*1000*(1-red);
 }
-combat.playerNextActionAt=combat.currentTime+getAttackIntervalMs(chosen,player);
+const nextInterval=getAttackIntervalMs(chosen,player);
+combat.playerNextActionAt=combat.currentTime+nextInterval;
+const nextAct=getPlayerAutoAction();
+combat.playerPending=nextAct?{sk:nextAct.sk,lv:nextAct.lv}:null;
+if(nextAct)scheduleAttackWindup(player,true,Math.ceil(nextInterval/TICK_MS)*TICK_MS,ATTACK_STRIKE_MS);
 }
 function executeSkillAction(player,sk,lv){
 const bonusLv=lv-1;
@@ -258,6 +276,7 @@ spawnDamageNumber('player',heal,false,false,true);
 }
 if(isBuff){
 pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
+animateAttack('player',true);
 }else if(playerBlocking){
 pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
 combat.playerBlocking=true;
@@ -281,7 +300,7 @@ const res=resolveStrike(player,tgt,false,{mult:multTotal,critBonus:playerCritBon
 pMsg+=res.msg;
 playerDealtDmg+=res.dmg;
 if(res.dmg>0){
-animateHit(tgt.id);
+animateHit(tgt.id,res.isCrit);
 spawnDamageNumber(tgt.id,res.dmg,res.isCrit,false,false);
 if(res.isCrit)playSound('crit_accent');
 }else{
@@ -321,7 +340,7 @@ animateAttack(unit.id,isAllySide);
 const res=resolveStrike(unit,target,targetBlocking,{mult:1,blockReduction:blockRed});
 addCombatLog(res.msg);
 if(res.dmg>0){
-animateHit(target.id);
+animateHit(target.id,res.isCrit);
 spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
 if(target.isPlayer)playSound('hit_player');
 }else{
@@ -556,10 +575,10 @@ c.innerHTML='';
 c.classList.toggle('duo',units.length>1);
 units.forEach(unit=>{
 const unitEl=document.createElement('div');
-unitEl.className='combat-unit';
+unitEl.className='combat-unit'+(unit.isPlayer?' is-player':'');
 unitEl.setAttribute('data-combat-id',unit.id);
 unitEl.innerHTML=
-'<div class="cu-avatar">'+unit.avatar+'</div>'+
+'<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span>'+(unit.weaponIcon?'<span class="cu-weapon">'+unit.weaponIcon+'</span>':'')+'</div>'+
 '<div class="cu-info">'+
 '<div class="cu-name-row"><span class="cu-name">'+unit.name+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+

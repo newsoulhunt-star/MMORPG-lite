@@ -371,7 +371,14 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-unit{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:5px;position:relative;transition:transform 0.15s}
 .combat-unit.dead{opacity:.3;filter:grayscale(1)}
 .cu-avatar{flex:1 1 auto;min-height:0;width:100%;background:radial-gradient(circle at 50% 45%,#2b2419 0%,#1a1815 62%,#0d0b09 100%);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:min(34vh,17vw,13rem);line-height:1;overflow:hidden;text-shadow:0 4px 14px rgba(0,0,0,.6)}
+.combat-unit.is-player .cu-avatar{font-size:min(100vh,50vw,38rem)}
 .combat-group>div[id].duo .cu-avatar{font-size:min(19vh,13vw,7rem)}
+.combat-group>div[id].duo .combat-unit.is-player .cu-avatar{font-size:min(56vh,34vw,21rem)}
+.cu-body{display:inline-block;line-height:1;will-change:transform}
+.cu-weapon{position:absolute;right:6%;top:36%;line-height:1;font-size:min(16vh,8vw,6rem);pointer-events:none;transform-origin:65% 75%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
+.combat-unit.is-player .cu-weapon{font-size:min(24vh,12vw,9rem);right:5%;top:34%}
+.combat-group>div[id].duo .cu-weapon{font-size:min(11vh,6.5vw,4.2rem)}
+.combat-group>div[id].duo .combat-unit.is-player .cu-weapon{font-size:min(15vh,8.5vw,5.5rem)}
 .cu-info{flex:0 0 auto;width:100%;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cu-name-row{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
 .cu-name{font-weight:bold;color:var(--accent);font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -388,7 +395,10 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-log-panel.open .combat-log-toggle::after{content:'▾'}
 .combat-log-count{min-width:20px;padding:0 5px;border-radius:9px;background:#12100e;border:1px solid var(--border);color:var(--text);font-size:0.62rem;line-height:1.35}
 .combat-log-box{display:none}
-.combat-log-panel.open .combat-log-box{display:block;position:absolute;left:0;right:0;bottom:100%;max-height:46vh;background:#12100e;border:1px solid var(--accent);border-bottom:none;border-radius:5px 5px 0 0;padding:6px 8px;overflow-y:auto;font-size:0.68rem;line-height:1.4;box-shadow:0 -8px 22px rgba(0,0,0,.65)}
+/* Развёрнутый лог — на весь экран, пока игрок сам не свернёт его кнопкой */
+.combat-log-panel.open{position:fixed;inset:0;z-index:260;display:flex;flex-direction:column;background:#0e0c0a;padding:6px}
+.combat-log-panel.open .combat-log-toggle{flex-shrink:0;padding:9px 12px;font-size:0.8rem;border-radius:5px 5px 0 0;border-bottom:none}
+.combat-log-panel.open .combat-log-box{display:block;flex:1 1 auto;min-height:0;position:static;max-height:none;background:#12100e;border:1px solid var(--accent);border-top:none;border-radius:0 0 5px 5px;padding:8px 10px;overflow-y:auto;font-size:0.78rem;line-height:1.5}
 .log-entry{padding:2px 0;border-bottom:1px solid #221f1c}
 .log-entry:last-child{border-bottom:none}
 .log-crit{color:#ff6b6b;font-weight:bold}
@@ -422,26 +432,77 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 30%{background-color:rgba(255,80,80,0.35)}
 100%{background-color:transparent}
 }
-.combat-unit.attacking-right{animation:attackLungeRight 0.22s ease-out}
-.combat-unit.attacking-left{animation:attackLungeLeft 0.22s ease-out}
+.combat-unit.attacking-right{animation:attackLungeRight 0.24s ease-out}
+.combat-unit.attacking-left{animation:attackLungeLeft 0.24s ease-out}
+.combat-unit.windup-right .cu-body{animation:bodyWindupRight var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
+.combat-unit.windup-left .cu-body{animation:bodyWindupLeft var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
+.combat-unit.windup-right .cu-weapon{animation:weaponWindupRight var(--atk-dur,1s) cubic-bezier(.25,.1,.25,1) forwards}
+.combat-unit.attacking-right .cu-weapon{animation:weaponSlashRight 0.24s cubic-bezier(.2,.7,.3,1)}
+@keyframes bodyWindupRight{
+0%{transform:translateX(0) rotate(0deg) scale(1)}
+65%{transform:translateX(-3%) rotate(-3deg) scale(.99)}
+100%{transform:translateX(-6%) rotate(-6deg) scale(.97)}
+}
+@keyframes bodyWindupLeft{
+0%{transform:translateX(0) rotate(0deg) scale(1)}
+65%{transform:translateX(3%) rotate(3deg) scale(.99)}
+100%{transform:translateX(6%) rotate(5deg) scale(.95)}
+}
+@keyframes weaponWindupRight{
+0%{transform:rotate(-8deg) translate(0,0) scale(1)}
+60%{transform:rotate(-42deg) translate(-4%,-5%) scale(1.04)}
+100%{transform:rotate(-78deg) translate(-7%,-9%) scale(1.09)}
+}
+@keyframes weaponSlashRight{
+0%{transform:rotate(-78deg) translate(-7%,-9%) scale(1.09)}
+40%{transform:rotate(34deg) translate(11%,13%) scale(1.17)}
+60%{transform:rotate(26deg) translate(8%,9%) scale(1.1)}
+100%{transform:rotate(-8deg) translate(0,0) scale(1)}
+}
+/* Импакт в точке контакта */
+.cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}
+.cu-impact.cu-impact-core{background:radial-gradient(circle,#fff 0%,#ffd98a 38%,rgba(255,140,70,0) 72%);box-shadow:0 0 12px rgba(255,200,120,.85);animation:impactCore .34s ease-out forwards}
+.cu-impact.cu-impact-ring{border:2px solid rgba(255,224,160,.9);box-shadow:0 0 8px rgba(255,200,120,.55);animation:impactRing .42s ease-out forwards}
+.cu-impact.crit.cu-impact-core{background:radial-gradient(circle,#fff 0%,#ffe066 35%,rgba(255,120,40,0) 72%);box-shadow:0 0 18px rgba(255,210,90,.95);animation:impactCore .4s ease-out forwards}
+.cu-impact.crit.cu-impact-ring{border-color:rgba(255,230,120,.95);width:18px;height:18px;margin:-9px 0 0 -9px;animation:impactRing .48s ease-out forwards}
+@keyframes impactCore{
+0%{opacity:1;transform:scale(.25)}
+35%{opacity:1;transform:scale(1.35)}
+100%{opacity:0;transform:scale(2.1)}
+}
+@keyframes impactRing{
+0%{opacity:.95;transform:scale(.3)}
+100%{opacity:0;transform:scale(3.4)}
+}
+@keyframes hitShake{
+0%,100%{transform:translateX(0)}
+20%{transform:translateX(-4px)}
+40%{transform:translateX(4px)}
+60%{transform:translateX(-3px)}
+80%{transform:translateX(3px)}
+}
 .combat-unit.hit-shake{animation:hitShake 0.22s ease}
 .combat-unit.hit-flash{animation:hitFlash 0.3s ease}
-/* Damage numbers */
+/* Damage numbers: летят вверх со случайным отклонением, покачиваются */
 .dmg-float{
-position:absolute;top:0;left:50%;transform:translateX(-50%);
-font-size:0.92rem;font-weight:bold;color:#f2e3c8;
+position:absolute;top:42%;left:50%;
+font-size:0.95rem;font-weight:bold;color:#f2e3c8;
 text-shadow:1px 1px 2px #000,0 0 4px rgba(0,0,0,0.8);
-pointer-events:none;z-index:10;
-animation:dmgFloatUp 0.85s ease-out forwards;
+pointer-events:none;z-index:12;
+animation:dmgFloatUp 1s ease-out forwards;
 white-space:nowrap;
+will-change:transform,opacity;
 }
-.dmg-float.crit{color:#ffd700;font-size:1.28rem;text-shadow:1px 1px 3px #000,0 0 8px #ff9900}
-.dmg-float.miss{color:#8a8080;font-size:0.78rem;font-style:italic}
+.dmg-float.crit{color:#ffd700;font-size:1.32rem;text-shadow:1px 1px 3px #000,0 0 8px #ff9900}
+.dmg-float.miss{color:#8a8080;font-size:0.8rem;font-style:italic}
 .dmg-float.heal{color:#68d391}
 @keyframes dmgFloatUp{
-0%{opacity:0;transform:translateX(-50%) translateY(6px) scale(0.7)}
-15%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.05)}
-100%{opacity:0;transform:translateX(-50%) translateY(-36px) scale(1)}
+0%{opacity:0;transform:translate(-50%,-50%) translate(0,8px) scale(.65) rotate(0deg)}
+12%{opacity:1;transform:translate(-50%,-50%) translate(calc(var(--dx,30px) * .16),-5px) scale(1.1) rotate(var(--rot,0deg))}
+32%{transform:translate(-50%,-50%) translate(calc(var(--dx,30px) * .34 - 5px),-24px) scale(1.06) rotate(calc(var(--rot,0deg) * -.7))}
+52%{transform:translate(-50%,-50%) translate(calc(var(--dx,30px) * .56 + 5px),-45px) scale(1.03) rotate(calc(var(--rot,0deg) * .8))}
+74%{transform:translate(-50%,-50%) translate(calc(var(--dx,30px) * .8 - 3px),-69px) scale(1.01) rotate(calc(var(--rot,0deg) * -.5))}
+100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx,30px),-92px) scale(.98) rotate(0deg)}
 }
 /* ============ MODALS / TOASTS ============ */
 #toast-container{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:90vw}

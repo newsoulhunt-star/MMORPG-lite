@@ -131,35 +131,87 @@ if(n.includes('shield')||n.includes('щит'))return 'blunt_hit';
 return 'sword_swish';
 }
 /* ============ ANIMATION HELPERS ============ */
+const ATTACK_STRIKE_MS=240;
+function scheduleAttackWindup(unit,isPlayerSide,durationMs,delayMs){
+if(!unit||!unit.id)return;
+const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
+if(!el)return;
+if(unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
+const delay=Math.max(0,delayMs||0);
+const start=()=>{
+unit._animTimer=null;
+if(!combat||!el.isConnected)return;
+el.classList.remove('windup-left','windup-right');
+const dur=Math.max(80,durationMs-delay);
+el.style.setProperty('--atk-dur',dur+'ms');
+void el.offsetWidth;
+el.classList.add(isPlayerSide?'windup-right':'windup-left');
+};
+if(delay>0)unit._animTimer=setTimeout(start,delay);
+else start();
+}
 function animateAttack(unitId,isPlayerSide){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
-el.classList.remove('attacking-left','attacking-right');
+el.classList.remove('windup-left','windup-right','attacking-left','attacking-right');
 void el.offsetWidth;
 el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
-setTimeout(()=>el.classList.remove('attacking-left','attacking-right'),250);
+setTimeout(()=>el.classList.remove('attacking-left','attacking-right'),ATTACK_STRIKE_MS+40);
 }
-function animateHit(unitId){
+function unitContactPoint(el){
+const av=el.querySelector('.cu-avatar')||el;
+const ur=el.getBoundingClientRect();
+const ar=av.getBoundingClientRect();
+const haveLayout=ur.width>0&&ar.width>0;
+const w=haveLayout?ar.width:120,h=haveLayout?ar.height:120;
+const ox=haveLayout?(ar.left-ur.left):0,oy=haveLayout?(ar.top-ur.top):0;
+return {x:ox+w*(0.28+Math.random()*0.44),y:oy+h*(0.3+Math.random()*0.38),w,h};
+}
+function spawnImpact(unitId,isCrit){
+const el=document.querySelector('[data-combat-id="'+unitId+'"]');
+if(!el)return;
+const p=unitContactPoint(el);
+['cu-impact-ring','cu-impact-core'].forEach(cls=>{
+const fx=document.createElement('span');
+fx.className='cu-impact '+cls+(isCrit?' crit':'');
+fx.style.left=p.x+'px';
+fx.style.top=p.y+'px';
+el.appendChild(fx);
+setTimeout(()=>fx.remove(),480);
+});
+}
+function animateHit(unitId,isCrit){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
 el.classList.remove('hit-shake','hit-flash');
 void el.offsetWidth;
 el.classList.add('hit-shake','hit-flash');
 setTimeout(()=>el.classList.remove('hit-shake','hit-flash'),330);
+spawnImpact(unitId,isCrit);
 }
 function spawnDamageNumber(unitId,amount,isCrit,isMiss,isHeal){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
+const p=unitContactPoint(el);
 const num=document.createElement('div');
 num.className='dmg-float';
 if(isCrit)num.classList.add('crit');
 if(isMiss)num.classList.add('miss');
 if(isHeal)num.classList.add('heal');
 num.textContent=isMiss?'мимо':((isHeal?'+':'')+amount);
-const jitter=(Math.random()-0.5)*24;
-num.style.left='calc(50% + '+jitter+'px)';
+/* Случайное отклонение в сторону + покачивание, чтобы цифры не слипались */
+const dir=Math.random()<0.5?-1:1;
+const dx=dir*(24+Math.random()*66);
+const rot=(Math.random()*10-5);
+const dur=isCrit?1150:(940+Math.round(Math.random()*160));
+num.style.setProperty('--dx',dx.toFixed(1)+'px');
+num.style.setProperty('--rot',rot.toFixed(1)+'deg');
+num.style.left=(p.x+(Math.random()*12-6)).toFixed(1)+'px';
+num.style.top=(p.y+(Math.random()*14-7)).toFixed(1)+'px';
+num.style.animationDuration=dur+'ms';
+num.style.animationDelay=(Math.random()*40).toFixed(0)+'ms';
 el.appendChild(num);
-setTimeout(()=>num.remove(),900);
+setTimeout(()=>num.remove(),dur+160);
 }
 /* ============ NOTIFICATIONS ============ */
 function showToast(message,duration){
