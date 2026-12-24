@@ -1289,3 +1289,7 @@ if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_M
 refreshLangUI();
 startAuthFlow();
 initLang();
+/* PWA: регистрация service worker (оболочка кэшируется для установки и офлайн-тестов) */
+if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
+window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}

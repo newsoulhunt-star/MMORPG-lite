@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Старый Город — Браузерная РПГ",
+  "short_name": "Старый Город",
+  "description": "Браузерная RPG в ретро-стиле: лес, боссы, крафт и профессии.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#161412",
+  "theme_color": "#161412",
+  "categories": ["games", "role-playing"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

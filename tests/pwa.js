@@ -1,0 +1,113 @@
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const dir=path.resolve(__dirname,'..');
+const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
+const read=f=>fs.readFileSync(path.join(dir,f),'utf8');
+const exists=f=>fs.existsSync(path.join(dir,f));
+
+/* 1. index.html: манифест, иконки, meta для установки */
+const html=read('index.html');
+assert(/<link rel="manifest" href="manifest\.webmanifest">/.test(html),'index.html подключает manifest');
+assert(/<meta name="theme-color" content="#161412">/.test(html),'theme-color задан');
+assert(/<meta name="apple-mobile-web-app-capable" content="yes">/.test(html),'apple-mobile-web-app-capable');
+assert(/<meta name="mobile-web-app-capable" content="yes">/.test(html),'mobile-web-app-capable');
+assert(/<link rel="apple-touch-icon" href="icons\/icon-180\.png">/.test(html),'apple-touch-icon подключён');
+assert(/<link rel="icon"[^>]*icons\/icon-32\.png/.test(html),'favicon подключён');
+const game=read('game.js');
+assert(game.includes("navigator.serviceWorker.register('sw.js')"),'game.js регистрирует service worker');
+assert(game.includes("/^https?:$/.test(location.protocol)"),'регистрация SW только по http(s)');
+
+/* 2. manifest.webmanifest */
+const manifest=JSON.parse(read('manifest.webmanifest'));
+assert(manifest.start_url==='./'&&manifest.scope==='./','start_url и scope относительные');
+assert(manifest.display==='standalone','display standalone');
+assert(manifest.theme_color==='#161412'&&manifest.background_color==='#161412','цвета манифеста');
+assert(manifest.name&&manifest.short_name,'имя и короткое имя заданы');
+assert(Array.isArray(manifest.icons)&&manifest.icons.length>=2,'иконки в манифесте');
+for(const size of [192,512]){
+ const icon=manifest.icons.find(i=>i.sizes===size+'x'+size);
+ assert(icon&&icon.type==='image/png','иконка '+size+'x'+size+' в манифесте');
+ assert(exists(icon.src),'файл иконки существует: '+icon.src);
+}
+function pngSize(file){
+ const b=fs.readFileSync(path.join(dir,file));
+ const sig=Buffer.from([137,80,78,71,13,10,26,10]);
+ if(!b.subarray(0,8).equals(sig))return null;
+ return {w:b.readUInt32BE(16),h:b.readUInt32BE(20)};
+}
+for(const [file,size] of [['icons/icon-192.png',192],['icons/icon-512.png',512],['icons/icon-180.png',180],['icons/icon-32.png',32]]){
+ const d=pngSize(file);
+ assert(d&&d.w===size&&d.h===size,'PNG '+file+' '+size+'x'+size);
+}
+
+/* 3. sw.js: офлайн-оболочка в изолированном vm */
+const swCode=read('sw.js');
+const handlers={};
+const store=new Map();
+function keyOf(req){return typeof req==='string'?req:req.url}
+const fakeCaches={
+ async open(name){assert(name==='old-city-shell-v1','имя кэша оболочки');return {
+  async addAll(list){for(const u of list){assert(exists(u==='./'?'index.html':u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
+  async put(req,res){store.set(keyOf(req),res)},
+  async match(req){return store.get(keyOf(req))}
+ }},
+ async keys(){return ['old-city-shell-v1']},
+ async delete(){return true},
+ async match(req){
+  const k=keyOf(req);
+  if(store.has(k))return store.get(k);
+  const short=k.replace('http://localhost/','');
+  if(short===''||short==='index.html')return store.get('./')||store.get('index.html');
+  if(store.has(short))return store.get(short);
+  return undefined;
+ }
+};
+let online=true;
+const fakeFetch=async req=>{
+ if(!online){const err=new Error('offline');throw err}
+ const u=keyOf(req);
+ if(u==='http://localhost/index.html')return {ok:true,url:u,body:'index',clone(){return {...this}}};
+ if(u==='http://localhost/offline.html')return {ok:true,url:u,body:'new',clone(){return {...this}}};
+ const e=new Error('404');throw e;
+};
+const sw={
+ self:{
+  location:{origin:'http://localhost'},
+  addEventListener:(t,fn)=>{handlers[t]=fn},
+  skipWaiting:async()=>{},
+  clients:{claim:async()=>{}}
+ },
+ caches:fakeCaches,fetch:fakeFetch,URL,Promise,console
+};
+vm.createContext(sw);
+vm.runInContext(swCode,sw);
+assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегистрировал обработчики install/activate/fetch');
+(async()=>{
+ let waitP;
+ handlers.install({waitUntil:p=>{waitP=p}});
+ await waitP;
+ assert(store.has('./')&&store.has('index.html')&&store.has('game.js'),'install кладёт оболочку в кэш');
+ assert(store.has('icons/icon-512.png'),'иконка 512 в кэше оболочки');
+ handlers.activate({waitUntil:p=>{waitP=p}});
+ await waitP;
+ // сеть доступна: ответ возвращается и обновляет кэш
+ let resp;
+ online=true;
+ handlers.fetch({request:{method:'GET',url:'http://localhost/offline.html',mode:'navigate'},respondWith:p=>{resp=p}});
+ const r1=await resp;
+ assert(r1.body==='new','online: fetch возвращает сетевой ответ');
+ assert(store.get('http://localhost/offline.html').body==='new','online: ответ обновляет кэш');
+ // сеть недоступна: отдаётся кэш, для навигации — fallback на index.html
+ online=false;
+ handlers.fetch({request:{method:'GET',url:'http://localhost/game.js',mode:'no-cors'},respondWith:p=>{resp=p}});
+ const r2=await resp;
+ assert(r2&&r2.body==='game.js','offline: файл отдаётся из кэша');
+ handlers.fetch({request:{method:'GET',url:'http://localhost/unknown-route',mode:'navigate'},respondWith:p=>{resp=p}});
+ const r3=await resp;
+ assert(r3&&r3.body==='index.html','offline: навигация падает на index.html');
+ // POST и чужие origin не перехватываются
+ let called=false;
+ handlers.fetch({request:{method:'POST',url:'http://localhost/x'},respondWith:()=>{called=true}});
+ handlers.fetch({request:{method:'GET',url:'https://other.example/x'},respondWith:()=>{called=true}});
+ assert(!called,'POST и чужие origin не перехватываются SW');
+ process.exit(process.exitCode||0);
+})().catch(e=>{console.error('TEST ERROR',e);process.exit(1)});

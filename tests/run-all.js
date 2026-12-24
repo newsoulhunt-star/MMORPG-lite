@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const sources = ['data.js', 'i18n.js', 'state.js', 'sound.js', 'combat.js', 'game.js'];
+const sources = ['data.js', 'i18n.js', 'state.js', 'sound.js', 'combat.js', 'game.js', 'sw.js'];
 const tests = [
   'check.js',
   'hud-nick.js',
@@ -16,7 +16,8 @@ const tests = [
   'test-berserk-fresh.js',
   'test-combat-layout.js',
   'sim-fast.js',
-  'test-lang.js'
+  'test-lang.js',
+  'pwa.js'
 ];
 let failed = 0;
 
