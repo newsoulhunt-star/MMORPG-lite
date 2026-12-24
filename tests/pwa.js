@@ -15,6 +15,9 @@ assert(/<link rel="icon"[^>]*icons\/icon-32\.png/.test(html),'favicon подкл
 const game=read('game.js');
 assert(game.includes("navigator.serviceWorker.register('sw.js')"),'game.js регистрирует service worker');
 assert(game.includes("/^https?:$/.test(location.protocol)"),'регистрация SW только по http(s)');
+assert(html.includes('btn-install-login')&&html.includes('btn-install-splash'),'кнопки установки на splash и экране входа');
+assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
+assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
 
 /* 2. manifest.webmanifest */
 const manifest=JSON.parse(read('manifest.webmanifest'));
@@ -39,13 +42,32 @@ for(const [file,size] of [['icons/icon-192.png',192],['icons/icon-512.png',512],
  assert(d&&d.w===size&&d.h===size,'PNG '+file+' '+size+'x'+size);
 }
 
+/* 2b. Кнопка установки: beforeinstallprompt и запасная инструкция */
+{
+ const {JSDOM}=require('jsdom');
+ const dom=new JSDOM(html.replace(/<script src="[^"]+"><\/script>/g,''),{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
+ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
+ for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){
+  const s=w.document.createElement('script');s.textContent=read(f);w.document.body.appendChild(s);
+ }
+ w.eval('if(splashTimer){clearTimeout(splashTimer);splashTimer=null}');
+ assert(w.eval('isPwaStandalone()')===false,'в браузере режим standalone не активен');
+ assert(w.document.getElementById('btn-install-login').style.display!=='none'&&w.document.getElementById('btn-install-splash').style.display!=='none','кнопки установки видны в браузере');
+ w.eval("deferredInstallPrompt={prompt(){window.__installPrompted=true},userChoice:Promise.resolve({outcome:'accepted'})};installPwa();");
+ assert(w.__installPrompted===true,'installPwa вызывает системный prompt при beforeinstallprompt');
+ w.eval('deferredInstallPrompt=null;installPwa();');
+ assert(w.document.getElementById('modal-backdrop').style.display==='flex'&&/Chrome|Safari/.test(w.document.getElementById('modal-body').textContent),'без системного prompt показывается инструкция по установке');
+ w.close();
+ assert(errs.length===0,'нет ошибок в сценарии установки: '+errs.join(' | '));
+}
+
 /* 3. sw.js: офлайн-оболочка в изолированном vm */
 const swCode=read('sw.js');
 const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v2','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v3','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(exists(u==='./'?'index.html':u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

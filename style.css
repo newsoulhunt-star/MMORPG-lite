@@ -124,6 +124,9 @@ body.in-auth .container{max-width:none}
 .login-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,157,84,.15)}
 .login-btn{width:100%;margin-top:12px;padding:9px 12px;font-size:.82rem;letter-spacing:.5px}
 .login-hint{font-size:.62rem;color:var(--muted);text-align:center;line-height:1.4;margin-top:10px}
+.btn-install{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;letter-spacing:.3px}
+.splash-install-btn{margin-top:12px;padding:8px 12px;font-size:.72rem;background:rgba(20,17,14,.72);border-color:var(--accent);color:var(--accent);position:relative;z-index:2}
+.login-install-btn{width:100%;margin-top:10px;padding:8px 10px;font-size:.74rem;border-color:var(--accent);color:var(--accent)}
 /* ============ SCREENS ============ */
 .screen{display:none}
 .screen.active{display:flex;flex-direction:column;flex:1;min-height:0}
