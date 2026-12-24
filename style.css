@@ -670,3 +670,41 @@ will-change:transform,opacity;
 .combat-action.combat-def.active{border-color:#68d391;box-shadow:0 0 0 1px #68d391}
 .log-dot{color:#b794f4}
 .log-heal{color:#68d391}
+/* ============ ФАЗА 2: ЛЕС, ЭЛИТКИ, ПРОФЕССИИ, БОСС-КРУГИ ============ */
+.forest-note{font-size:0.6rem;color:var(--muted);margin-bottom:4px;line-height:1.3}
+.compact-card-note{font-size:0.56rem;color:#e0b468;line-height:1.25}
+.quest-card.locked{opacity:.62}
+.profession-box{margin:4px 0;font-size:0.64rem}
+.profession-locked{color:var(--muted);padding:3px 4px;border:1px dashed var(--border);border-radius:4px;font-size:0.62rem;text-align:center}
+.profession-prompt{color:var(--accent);font-size:0.62rem;margin-bottom:3px}
+.profession-choices{display:flex;flex-direction:column;gap:3px}
+.profession-choice{display:grid;grid-template-columns:auto 1fr;gap:1px 5px;text-align:left;background:var(--panel-light);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:3px 5px;cursor:pointer;font-size:0.58rem;-webkit-tap-highlight-color:transparent}
+.profession-choice:active{border-color:var(--accent)}
+.prof-choice-icon{grid-row:span 4;font-size:1.05rem;align-self:center}
+.prof-choice-name{font-weight:bold;color:var(--accent);font-size:0.66rem;line-height:1.1}
+.prof-choice-role{color:var(--muted);font-size:0.54rem;line-height:1.1}
+.prof-choice-desc,.prof-choice-bonus{font-size:0.54rem;line-height:1.2}
+.prof-choice-bonus{color:#68d391}
+.profession-chosen{display:flex;gap:5px;align-items:flex-start;border:1px solid var(--border);border-radius:4px;padding:4px 5px;background:var(--panel-light)}
+.prof-role-icon{font-size:1.15rem;line-height:1}
+.prof-chosen-title{font-weight:bold;color:var(--accent);font-size:0.68rem;line-height:1.15}
+.prof-role{color:var(--muted);font-weight:normal;font-size:0.56rem}
+.prof-desc,.prof-bonus,.prof-unlocks{font-size:0.56rem;line-height:1.25}
+.prof-bonus{color:#68d391}
+.prof-unlocks{color:var(--muted)}
+/* элитный противник */
+.combat-unit.elite .cu-avatar{box-shadow:0 0 0 2px #e0b468,0 0 18px rgba(224,180,104,.65);border-color:#e0b468}
+.combat-unit.elite .cu-name{color:#ffd479}
+.cu-elite-star{font-size:0.7rem}
+.fs-penalty{color:#ff8b8b;font-weight:bold}
+/* босс-механика: круги с таймером */
+.boss-mechanic{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(26,20,16,.92);border:1px solid var(--boss);border-radius:8px;padding:4px 8px;box-shadow:0 4px 18px rgba(0,0,0,.65);max-width:96%}
+.bm-title{font-size:0.62rem;font-weight:bold;color:#ff9b9b;white-space:nowrap}
+.bm-circles{display:flex;gap:6px;justify-content:center}
+.boss-circle{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid #e0b468;background:radial-gradient(circle,#4a1a1a 0%,#241010 70%);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;overflow:hidden;-webkit-tap-highlight-color:transparent;animation:bossPulse .8s ease-in-out infinite alternate}
+.boss-circle .bc-ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,215,120,.75);transform-origin:center;pointer-events:none}
+.boss-circle .bc-icon{position:relative;z-index:1;font-size:1.2rem;line-height:1}
+.boss-circle .bc-time{position:absolute;bottom:2px;left:0;right:0;font-size:0.48rem;color:#ffe6a8;z-index:2;text-align:center;pointer-events:none}
+.boss-circle.hit{border-color:#68d391;background:#1c3a28;animation:none}
+.boss-circle.miss{border-color:#ff6b6b;background:#3a1414;animation:none;opacity:.8}
+@keyframes bossPulse{from{box-shadow:0 0 4px rgba(255,120,120,.4)}to{box-shadow:0 0 16px rgba(255,120,120,.9)}}

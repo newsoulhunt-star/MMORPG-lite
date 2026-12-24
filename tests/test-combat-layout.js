@@ -108,9 +108,9 @@ assert(slots[0].classList.contains('filled')&&slots[0].querySelector('.css-icon'
 assert(slots[1].classList.contains('empty'),'пустой слот показывает +');
 slots[1].click();
 assert($('modal-backdrop').style.display==='flex'&&$('modal-body').innerHTML.includes('Выберите умение для слота 2'),'клик по слоту открывает настройку в бою');
-ev('state.skills.w_bleed=1;');
-w.setQueueSlot(1,'w_bleed');
-assert(ev('state.skillQueue[1]')==='w_bleed' && ev('combat.playerQueue[1]')==='w_bleed','настройка слота сразу применяется к бою');
+ev('state.skills.w_crush=1;');
+w.setQueueSlot(1,'w_crush');
+assert(ev('state.skillQueue[1]')==='w_crush' && ev('combat.playerQueue[1]')==='w_crush','настройка слота сразу применяется к бою');
 assert(w.document.querySelector('[data-combat-slot="1"]').classList.contains('filled'),'слот перерисован после настройки');
 /* Лог не сворачивается сам при респавне на охоте */
 w.toggleCombatLog(true);
@@ -120,18 +120,18 @@ w.startCombat('rat','forest',true);w.stopCombatTick();
 assert($('combat-log-panel').classList.contains('open'),'после победы и нового моба лог остаётся развёрнутым');
 assert(ev('combat.logs.length')>logsBefore&&ev('combat.logs[0]').includes('Крыса'),'история лога сохранена при респавне');
 /* КД умений привязаны к персонажу и не сбрасываются при обновлении противника */
-ev('state.skillCooldowns.w_warcry=5000;');
+ev('state.skillCooldowns.w_crush=5000;');
 w.startCombat('rat','forest',true);w.stopCombatTick();
-assert(ev('state.skillCooldowns.w_warcry')===5000,'КД умения сохранился при смене противника ('+ev('state.skillCooldowns.w_warcry')+')');
+assert(ev('state.skillCooldowns.w_crush')===5000,'КД умения сохранился при смене противника ('+ev('state.skillCooldowns.w_crush')+')');
 ev('combatTick()');
-assert(ev('state.skillCooldowns.w_warcry')===4800,'КД тикает в бою и привязан к персонажу');
+assert(ev('state.skillCooldowns.w_crush')===4800,'КД тикает в бою и привязан к персонажу');
 /* Вне боя и в паузе между мобами КД не замораживается (и обновляет слоты) */
 const queue0Before=ev('state.skillQueue[0]');
-ev('state.skills.w_warcry=1;state.skillQueue[0]="w_warcry";renderCombatSkillbar();');
+ev('state.skills.w_crush=1;state.skillQueue[0]="w_crush";renderCombatSkillbar();');
 ev('combat.finished=true;tickCooldownsOutsideCombat();');
-assert(ev('state.skillCooldowns.w_warcry')===4600,'КД тикает и вне боя');
+assert(ev('state.skillCooldowns.w_crush')===4600,'КД тикает и вне боя');
 assert(w.document.querySelector('[data-combat-slot="0"] .css-cd').textContent==='4.6'&&w.document.querySelector('[data-combat-slot="0"]').classList.contains('cooling'),'слот показывает идущий КД в паузе после победы: '+w.document.querySelector('[data-combat-slot="0"] .css-cd').textContent);
-ev('state.skillCooldowns.w_warcry=0;delete state.skillCooldowns.w_warcry;combat.finished=false;state.skillQueue[0]='+JSON.stringify(queue0Before)+';renderCombatSkillbar();');
+ev('state.skillCooldowns.w_crush=0;delete state.skillCooldowns.w_crush;combat.finished=false;state.skillQueue[0]='+JSON.stringify(queue0Before)+';renderCombatSkillbar();');
 /* Мёртвый враг не атакует и его анимация отменяется */
 const pUnit2=w.document.querySelector('[data-combat-id="player"]');
 const eUnit2=w.document.querySelector('[data-combat-id="rat_0"]');

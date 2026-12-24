@@ -105,72 +105,80 @@ function getGenderAvatar(gender){const g=GENDERS[gender];return g?g.avatar:'👨
 /* D3-стиль: большой пул пассивок, но в бою работают только выбранные слоты */
 const PASSIVE_SLOT_COUNT=3;
 const AUTO_POTION_FIGHT_LIMIT=5;
+/* Базовые классы до 1-й профессии: только базовая атака, один атакующий скилл и 2 пассивки (оружие/броня).
+   Остальные умения открываются ветками профессий на 10 уровне. */
 const CLASSES={
  warrior:{
  id:'warrior',name:'Воин',icon:'⚔',
- desc:'Мастер оружия: кровотечения, сокрушение брони и мощные удары.',
+ desc:'Мастер оружия: сокрушение брони и мощные удары.',
  basicAttackId:'w_slash',
  gauge:{id:'rage',name:'Ярость',icon:'🔥',max:100,gainBasic:12,gainSkill:8,gainHit:4},
  ult:{id:'w_execute',name:'Казнь',icon:'💥',desc:'Мощный удар; по цели ниже 30% HP наносит +50% урона.',school:'phys',baseMult:2.8,perLvl:0.05,executeUnderPct:0.3,executeMult:1.5},
  defense:{id:'w_wall',name:'Щитовая стена',icon:'🛡',desc:'Снижает получаемый урон на 70% на 4 с.',cdMs:12000,durationMs:4000,reduction:0.7},
  active:[
  {id:'w_slash',name:'Разрубающий удар',icon:'⚔',type:'attack',baseMult:1.0,perLvl:0.06,cd:0,timeMult:1.0,isBasic:true,desc:'Базовая физическая атака.'},
- {id:'w_bleed',name:'Кровопускание',icon:'🩸',type:'attack',baseMult:1.05,perLvl:0.07,cd:5,timeMult:1.1,dot:{kind:'bleed',basePct:0.18,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Атака, вызывающая кровотечение на 6 с.'},
- {id:'w_crush',name:'Сокрушение',icon:'💥',type:'heavy',baseMult:1.65,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.9,desc:'Тяжёлый удар с повышенным шансом крита.'},
- {id:'w_warcry',name:'Боевой клич',icon:'🔥',type:'buff',buffBase:1.6,buffPerLvl:0.06,buffDurationMs:10000,cd:8,timeMult:0.6,desc:'Усиливает следующую атаку.'},
- {id:'w_bloodstrike',name:'Кровавый удар',icon:'🗡',type:'lifesteal_attack',baseMult:1.25,perLvl:0.08,lifestealBase:0.2,lifestealPerLvl:0.02,cd:4,timeMult:1.2,desc:'Атака с вампиризмом.'},
- {id:'w_whirlwind',name:'Вихрь',icon:'🌀',type:'heavy',baseMult:1.3,perLvl:0.08,cd:6,timeMult:1.5,hitsAll:true,desc:'Атакует всех врагов.'},
- {id:'w_guard',name:'Стойка защиты',icon:'🛡',type:'guard',blockBase:0.35,blockPerLvl:0.02,healBase:0.06,healPerLvl:0.015,cd:10,timeMult:1.0,desc:'Блокирует часть урона и лечит.'},
- {id:'w_sunder',name:'Раскол брони',icon:'🔨',type:'attack',baseMult:1.15,perLvl:0.07,cd:8,timeMult:1.3,debuff:{stat:'pDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Снижает физическую защиту цели на 6 с.'}
+ {id:'w_crush',name:'Сокрушение',icon:'💥',type:'heavy',baseMult:1.65,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.9,desc:'Тяжёлый удар с повышенным шансом крита.'}
  ],
  passive:[
- {id:'wp_might',name:'Мощь',icon:'💪',desc:'Ф. атака растёт с уровнем.',pAtkFlatPerLvl:1.5},
- {id:'wp_frenzy',name:'Бешенство',icon:'🔥',desc:'Крит и сопротивление криту растут с уровнем.',critRatingPerLvl:50,critResistPerLvl:2},
- {id:'wp_skin',name:'Толстая кожа',icon:'🛡',desc:'HP и Ф. защита растут с уровнем.',hpPerLvl:3,pDefFlatPerLvl:1.5},
- {id:'wp_blood',name:'Чутьё на кровь',icon:'🩸',desc:'Вампиризм растёт с уровнем.',lifestealPerLvl:0.03},
- {id:'wp_brutal',name:'Жестокость',icon:'🗡',desc:'Мощность физ. умений растёт с уровнем.',physSkillPowerPerLvl:0.03},
- {id:'wp_heavy',name:'Тяжёлая броня',icon:'🪖',desc:'Ф. и М. защита растут с уровнем.',pDefFlatPerLvl:2,mDefFlatPerLvl:1},
- {id:'wp_wall',name:'Стена щитов',icon:'🧱',desc:'Снижение получаемого урона растёт с уровнем.',dmgTakenReductionPerLvl:0.02},
- {id:'wp_pierce',name:'Пробой',icon:'🎯',desc:'Ф. пробивание и крит растут с уровнем.',pPenPerLvl:1.5,critRatingPerLvl:20},
- {id:'wp_endure',name:'Стойкость',icon:'❤️',desc:'Эффект лечения и HP растут с уровнем.',healingEffPerLvl:0.05,hpPerLvl:1},
- {id:'wp_warcry',name:'Голос войны',icon:'📣',desc:'Эффект и длительность баффов растут с уровнем.',buffEffectPerLvl:0.05,buffDurationFlatPerLvl:0.5},
- {id:'wp_fury',name:'Неукротимость',icon:'⚡',desc:'Классовая шкала заряжается быстрее.',gaugeGainPerLvl:0.06},
- {id:'wp_luck',name:'Удачливый',icon:'🍀',desc:'Шанс дропа и заточки растут с уровнем.',dropChancePerLvl:0.05,enchantChancePerLvl:0.03}
+ {id:'wp_weapon',name:'Базовое владение оружием',icon:'🗡',desc:'Ф. атака и мощность физ. умений растут с уровнем.',pAtkFlatPerLvl:2,physSkillPowerPerLvl:0.02},
+ {id:'wp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'Ф. защита и HP растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2}
  ]
  },
  mystic:{
  id:'mystic',name:'Мистик',icon:'🔮',
- desc:'Повелитель тайных сил: яд, ослабления и магические удары.',
+ desc:'Повелитель тайных сил: магические удары и сила потока.',
  basicAttackId:'m_bolt',
  gauge:{id:'focus',name:'Поток',icon:'🔮',max:100,gainBasic:12,gainSkill:8,gainHit:4},
  ult:{id:'m_collapse',name:'Коллапс',icon:'🌌',desc:'Мощный магический удар, отравляющий цель на 6 с.',school:'magic',baseMult:2.6,perLvl:0.06,dot:{kind:'poison',basePct:0.22,perLvl:0,intervalMs:1000,durationMs:6000}},
  defense:{id:'m_barrier',name:'Барьер духа',icon:'🔮',desc:'Снижает получаемый урон на 50% на 5 с и лечит 12% HP.',cdMs:12000,durationMs:5000,reduction:0.5,healPct:0.12},
  active:[
  {id:'m_bolt',name:'Магический снаряд',icon:'✨',type:'attack',school:'magic',baseMult:1.0,perLvl:0.06,cd:0,timeMult:1.0,isBasic:true,desc:'Базовая магическая атака.'},
- {id:'m_rift',name:'Разлом',icon:'💫',type:'heavy',school:'magic',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:6,timeMult:1.7,desc:'Мощный магический удар.'},
- {id:'m_toxin',name:'Токсин',icon:'☠️',type:'attack',school:'magic',baseMult:1.0,perLvl:0.06,cd:5,timeMult:1.1,dot:{kind:'poison',basePct:0.2,perLvl:0.025,intervalMs:1000,durationMs:6000},desc:'Атака, отравляющая цель на 6 с.'},
- {id:'m_weaken',name:'Проклятие слабости',icon:'🕸',type:'attack',school:'magic',baseMult:0.9,perLvl:0.05,cd:7,timeMult:1.2,debuff:{stat:'mDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Снижает магическую защиту цели на 6 с.'},
- {id:'m_drain',name:'Похищение жизни',icon:'🧿',type:'lifesteal_attack',school:'magic',baseMult:1.15,perLvl:0.07,lifestealBase:0.25,lifestealPerLvl:0.025,cd:5,timeMult:1.3,desc:'Магическая атака с вампиризмом.'},
- {id:'m_ward',name:'Щит духа',icon:'🛡',type:'guard',school:'magic',blockBase:0.35,blockPerLvl:0.02,healBase:0.08,healPerLvl:0.015,cd:10,timeMult:1.0,desc:'Блокирует часть урона и лечит.'},
- {id:'m_surge',name:'Всплеск силы',icon:'⚡',type:'buff',school:'magic',buffBase:1.7,buffPerLvl:0.06,buffDurationMs:10000,cd:8,timeMult:0.6,desc:'Усиливает следующую атаку.'},
- {id:'m_chain',name:'Цепная вспышка',icon:'🌟',type:'attack',school:'magic',baseMult:1.25,perLvl:0.08,cd:6,timeMult:1.4,hitsAll:true,desc:'Магическая атака по всем врагам.'}
+ {id:'m_rift',name:'Разлом',icon:'💫',type:'heavy',school:'magic',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:6,timeMult:1.7,desc:'Мощный магический удар.'}
  ],
  passive:[
- {id:'mp_arcana',name:'Тайные знания',icon:'🔮',desc:'М. атака растёт с уровнем.',mAtkFlatPerLvl:1.5},
- {id:'mp_focus',name:'Сосредоточение',icon:'🎯',desc:'Мощность маг. умений растёт с уровнем.',magSkillPowerPerLvl:0.03},
- {id:'mp_flow',name:'Поток силы',icon:'🌀',desc:'Снижение КД маг. умений растёт с уровнем.',magCdRedPerLvl:0.03},
- {id:'mp_venom',name:'Токсичность',icon:'☠️',desc:'Урон периодических эффектов растёт с уровнем.',dotPowerPerLvl:0.06},
- {id:'mp_ward',name:'Щит духа',icon:'🛡',desc:'М. и Ф. защита растут с уровнем.',mDefFlatPerLvl:2,pDefFlatPerLvl:1},
- {id:'mp_vital',name:'Жизненная сила',icon:'❤️',desc:'HP и эффект лечения растут с уровнем.',hpPerLvl:3,healingEffPerLvl:0.03},
- {id:'mp_pen',name:'Пронзание магии',icon:'✨',desc:'М. пробивание растёт с уровнем.',mPenPerLvl:1.5},
- {id:'mp_insight',name:'Озарение',icon:'🌟',desc:'Крит растёт с уровнем.',critRatingPerLvl:50},
- {id:'mp_siphon',name:'Сифон',icon:'🧿',desc:'Вампиризм растёт с уровнем.',lifestealPerLvl:0.025},
- {id:'mp_aegis',name:'Эгида',icon:'🧱',desc:'Снижение получаемого урона растёт с уровнем.',dmgTakenReductionPerLvl:0.02},
- {id:'mp_attune',name:'Настройка',icon:'🔔',desc:'Эффект и длительность баффов растут с уровнем.',buffEffectPerLvl:0.05,buffDurationFlatPerLvl:0.5},
- {id:'mp_fortune',name:'Предвидение',icon:'🍀',desc:'Шанс дропа и заточки растут с уровнем.',dropChancePerLvl:0.05,enchantChancePerLvl:0.03}
+ {id:'mp_weapon',name:'Базовое владение оружием',icon:'🪄',desc:'М. атака и мощность маг. умений растут с уровнем.',mAtkFlatPerLvl:2,magSkillPowerPerLvl:0.02},
+ {id:'mp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'М. и Ф. защита и HP растут с уровнем.',mDefFlatPerLvl:2,pDefFlatPerLvl:1,hpPerLvl:2}
  ]
  }
 };
+/* Ветки 1-й профессии на 10 ур. (как в L2): 3 ветки на базовый класс, дают роль, бонусы, умение и пассивку */
+const PROFESSIONS={
+ knight:{id:'knight',baseClass:'warrior',name:'Рыцарь',icon:'🛡',role:'Защитник',desc:'Тяжёлая броня и щит: снижает урон и ослабляет врагов.',bonuses:{pDefFlat:4,hp:8,pAtkFlat:2},
+  active:[{id:'pr_shieldbash',name:'Щитовой удар',icon:'🛡',type:'attack',baseMult:1.35,perLvl:0.07,cd:6,timeMult:1.2,debuff:{stat:'pDef',basePct:0.18,perLvl:0.015,durationMs:6000},desc:'Удар щитом, снижающий Ф. защиту цели на 6 с.'}],
+  passive:[{id:'prp_fortress',name:'Твердыня',icon:'🏰',desc:'Ф. защита, HP и снижение урона растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2,dmgTakenReductionPerLvl:0.01}]},
+ rogue:{id:'rogue',baseClass:'warrior',name:'Разбойник',icon:'🗡',role:'Убийца',desc:'Быстрые удары, кровотечения и высокий шанс крита.',bonuses:{pAtkFlat:2,critRating:20,hp:2},
+  active:[{id:'pr_rupture',name:'Кровавый порез',icon:'🩸',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,dot:{kind:'bleed',basePct:0.2,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Порез, вызывающий кровотечение на 6 с.'}],
+  passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Крит, вампиризм и шанс дропа растут с уровнем.',critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02}]},
+ brawler:{id:'brawler',baseClass:'warrior',name:'Браулер',icon:'👊',role:'Боец',desc:'Свирепые тяжёлые удары и огромный запас сил.',bonuses:{pAtkFlat:4,hp:4},
+  active:[{id:'pr_uppercut',name:'Сокрушающий апперкот',icon:'👊',type:'heavy',baseMult:1.6,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.6,desc:'Тяжёлый удар с повышенным шансом крита.'}],
+  passive:[{id:'prp_rage',name:'Боевая ярость',icon:'🔥',desc:'Ф. атака и HP растут с уровнем.',pAtkFlatPerLvl:2,hpPerLvl:2}]},
+ cleric:{id:'cleric',baseClass:'mystic',name:'Клирик',icon:'✨',role:'Поддержка',desc:'Светлая магия: лечит раны и укрепляет дух.',bonuses:{mAtkFlat:2,mDefFlat:4,hp:6},
+  active:[{id:'pr_smite',name:'Кара света',icon:'🌟',type:'attack',school:'magic',baseMult:1.3,perLvl:0.07,cd:5,timeMult:1.1,debuff:{stat:'mDef',basePct:0.15,perLvl:0.015,durationMs:6000},desc:'Светлый удар, снижающий М. защиту цели на 6 с.'}],
+  passive:[{id:'prp_grace',name:'Благодать',icon:'🕊',desc:'Эффект лечения, М. атака и HP растут с уровнем.',healingEffPerLvl:0.04,mAtkFlatPerLvl:1.5,hpPerLvl:2}]},
+ mage:{id:'mage',baseClass:'mystic',name:'Маг',icon:'🔥',role:'Магический урон',desc:'Разрушительная стихийная магия и пробивание защиты.',bonuses:{mAtkFlat:4,mDefFlat:2},
+  active:[{id:'pr_fireball',name:'Огненный шар',icon:'🔥',type:'heavy',school:'magic',baseMult:1.6,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.7,desc:'Мощный огненный удар.'}],
+  passive:[{id:'prp_elemental',name:'Стихийное могущество',icon:'☄️',desc:'Мощность маг. умений и М. пробивание растут с уровнем.',magSkillPowerPerLvl:0.03,mPenPerLvl:1.5}]},
+ warlock:{id:'warlock',baseClass:'mystic',name:'Колдун',icon:'☠️',role:'Проклятия и яд',desc:'Тёмные проклятия, яд и похищение жизни.',bonuses:{mAtkFlat:3,hp:4},
+  active:[{id:'pr_curse',name:'Проклятие немощи',icon:'🕸',type:'attack',school:'magic',baseMult:1.05,perLvl:0.06,cd:6,timeMult:1.1,dot:{kind:'poison',basePct:0.16,perLvl:0.02,intervalMs:1000,durationMs:6000},debuff:{stat:'mDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Проклятие, отравляющее цель и снижающее её М. защиту на 6 с.'}],
+  passive:[{id:'prp_venom',name:'Тёмная токсичность',icon:'☠️',desc:'Урон периодических эффектов, М. атака и вампиризм растут с уровнем.',dotPowerPerLvl:0.06,mAtkFlatPerLvl:1.5,lifestealPerLvl:0.01}]}
+};
+/* Архетипы сложности мобов (раздел GDD 7.2) */
+const ARCHETYPES={
+ normal:{hpMult:1,atkMult:1,xpMult:1,intervalMult:1},
+ tank:{hpMult:1.7,atkMult:0.85,xpMult:1.45,intervalMult:1},
+ glass:{hpMult:0.9,atkMult:1.5,xpMult:1.3,intervalMult:1},
+ caster:{hpMult:0.85,atkMult:0.9,xpMult:1.25,intervalMult:1},
+ fast:{hpMult:0.9,atkMult:0.9,xpMult:1.15,intervalMult:0.75},
+ elite:{hpMult:2.0,atkMult:1.3,xpMult:2.5,intervalMult:1},
+ boss:{hpMult:1,atkMult:1,xpMult:15,intervalMult:1}
+};
+function baseXp(level){return Math.round(25*Math.pow(2,((level||1)-1)/5))}
+const ELITE_CHANCE=0.03;
+const ELITE_STAT_MULT=1.5;
+const ELITE_XP_MULT=1.5;
+const ELITE_CREDIT_MULT=2;
+const FARM_PENALTY_MIN_DIFF=3;
+const FARM_ZERO_DIFF=6;
 /* NG-оружие: только голая Ф. атака, без дополнительных статов. Двуручные мечи: скорость атаки ×0.8 */
 const NG_SWORDS={
  low:{id:'ng_sword_low',name:'Двуручный меч новичка',slot:'weapon1',icon:'⚔',pAtk:12,twoHanded:true,speedMult:0.8,grade:'NG',tier:'low',desc:'No-Grade (Low). Ф. атака: +12. Двуручное: скорость атаки ×0.8.'},
@@ -204,32 +212,40 @@ rewardCredits:25,xp:50},
 {id:'shadow_cutthroat',name:'Ловкий Головорез',classLabel:'Головорез',level:2,avatar:'🥷',attackIntervalMs:1500,weaponSound:'dagger_swish',hp:120,pAtk:9,pDef:18,critChance:10,critResist:0,
 rewardCredits:45,xp:100}
 ];
+/* Тёмный лес 1–10: hp/pAtk — базовые до множителей архетипа (ARCHETYPES), XP = round(baseXp(ур.) × archetype.xpMult) */
 const FOREST_ENEMIES=[
-{id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:1,avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
+{id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:1,archetype:'normal',trophy:'rat_alpha_fang',avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
 drops:[{matId:'leather',chance:0.3,min:1,max:1}],
 xp:25,rewardCredits:2},
-{id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:1,avatar:'🐗',attackIntervalMs:2000,weaponSound:'beast_bite',hp:90,pAtk:7,pDef:16,critChance:5,critResist:0,
+{id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:2,archetype:'tank',trophy:'boar_trophy_tusk',avatar:'🐗',attackIntervalMs:2200,weaponSound:'beast_bite',hp:76,pAtk:8,pDef:16,critChance:5,critResist:0,
 drops:[{matId:'boar_tusk',chance:0.75,min:1,max:2},{matId:'leather',chance:0.6,min:1,max:2}],
-xp:80,rewardCredits:5},
-{id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:2,avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:95,pAtk:8,pDef:15,critChance:8,critResist:0,
+xp:42,rewardCredits:5},
+{id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:4,archetype:'fast',trophy:'silver_wolf_pelt',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:100,pAtk:9,pDef:14,critChance:8,critResist:0,
 drops:[{matId:'wolf_pelt',chance:0.7,min:1,max:2},{matId:'leather',chance:0.5,min:1,max:2}],
-xp:150,rewardCredits:10},
-{id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:3,avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:220,pAtk:17,pDef:22,critChance:8,critResist:0,
+xp:44,rewardCredits:10},
+{id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:6,archetype:'tank',trophy:'bear_trophy_claw',avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:129,pAtk:18,pDef:20,critChance:8,critResist:0,
 drops:[{matId:'bear_claw',chance:0.7,min:1,max:2},{matId:'leather',chance:0.6,min:2,max:3}],
-xp:300,rewardCredits:20},
-{id:'young_dragon',name:'Молодой Дракон',classLabel:'Дракон',level:5,avatar:'🐉',attackIntervalMs:2500,isBoss:true,weaponSound:'beast_growl',hp:320,pAtk:16,pDef:24,critChance:12,critResist:0,
+xp:73,rewardCredits:20},
+{id:'alpha_wolf',name:'Альфа-волк',classLabel:'Вожак стаи',level:10,archetype:'boss',avatar:'🐺',attackIntervalMs:2500,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:560,pAtk:22,pDef:26,critChance:12,critResist:0,
 drops:[
-{matId:'dragon_scale',chance:0.8,min:2,max:4},
+{matId:'alpha_pelt',chance:0.8,min:2,max:4},
 {item:NG_SWORDS.top,chance:0.15}
 ],
-xp:800,rewardCredits:200}
+xp:1305,rewardCredits:250,
+mechanic:{id:'alpha_howl',name:'Яростный вой',icon:'🐺',firstDelayMs:3500,intervalMs:9000,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.4,bonusPct:0.10}}
 ];
+/* Коллекционные трофеи редких элитных мобов леса (приоритет — ещё не собранные) */
+const ELITE_TROPHIES=['rat_alpha_fang','boar_trophy_tusk','silver_wolf_pelt','bear_trophy_claw'];
 const MATERIALS={
 boar_tusk:{name:'Кабаний клык',icon:'🦷',desc:'Острый клык.',sellPrice:25},
 wolf_pelt:{name:'Волчья шкура',icon:'🐺',desc:'Прочная шкура.',sellPrice:35},
 bear_claw:{name:'Медвежий коготь',icon:'🐾',desc:'Крепкий коготь.',sellPrice:55},
 leather:{name:'Кожа',icon:'🟫',desc:'Выделанная кожа.',sellPrice:15},
-dragon_scale:{name:'Драконья чешуя',icon:'🐲',desc:'Чешуя дракона.',sellPrice:100},
+alpha_pelt:{name:'Шкура альфа-волка',icon:'🐺',desc:'Шкура вожака стаи.',sellPrice:120},
+rat_alpha_fang:{name:'Крысиный альфа-клык',icon:'🦷',desc:'Коллекционный трофей элитной крысы.',sellPrice:40},
+boar_trophy_tusk:{name:'Трофейный кабаний клык',icon:'🐗',desc:'Коллекционный трофей элитного кабана.',sellPrice:60},
+silver_wolf_pelt:{name:'Серебряная шкура волка',icon:'🌕',desc:'Коллекционный трофей элитного волка.',sellPrice:80},
+bear_trophy_claw:{name:'Медвежий коготь-трофей',icon:'🐻',desc:'Коллекционный трофей элитного медведя.',sellPrice:120},
 copper_ore:{name:'Медная руда',icon:'🟤',desc:'Простая руда.',sellPrice:10},
 iron_ore:{name:'Железная руда',icon:'⚙️',desc:'Прочная руда.',sellPrice:25},
 mithril_ore:{name:'Мифриловая руда',icon:'💎',desc:'Редкая руда.',sellPrice:60}
@@ -288,7 +304,11 @@ id:'ally_merc',name:'Наёмник',classLabel:'Наёмник',level:1,avatar:
 hp:65,pAtk:14,pDef:18,critChance:5,critResist:0
 };
 const QUESTS={
+story1:{id:'story1',name:'🏹 Первая охота',desc:'Победи любого зверя в Тёмном лесу.',goal:{type:'kill_any',zone:'forest'},reward:{credits:40,skillPoints:1}},
+story2:{id:'story2',name:'🐾 Следы в лесу',desc:'Победи Серого Волка в Тёмном лесу.',after:'story1',goal:{type:'kill',enemyId:'wolf'},reward:{credits:60,statPoints:1}},
+story3:{id:'story3',name:'🐻 Медвежья тропа',desc:'Победи Бурого Медведя в Тёмном лесу.',after:'story2',goal:{type:'kill',enemyId:'bear'},reward:{credits:90,skillPoints:1}},
+story4:{id:'story4',name:'🐺 Покоритель Альфа-волка',desc:'Победи Альфа-волка в Тёмном лесу.',after:'story3',goal:{type:'kill',enemyId:'alpha_wolf'},reward:{credits:300,statPoints:5}},
+story5:{id:'story5',name:'✉️ Письмо мастера',desc:'Достигните 10 уровня и прочтите письмо мастера.',after:'story4',goal:{type:'level',level:10},reward:{credits:100,skillPoints:2}},
 scroll:{id:'scroll',name:'📜 Поиски Древнего свитка',desc:'Победи любого противника.',reward:{credits:100,statPoints:3}},
-materials:{id:'materials',name:'🦷 Поставка материалов',desc:'Принеси 5 клыков и 3 шкуры.',reward:{credits:150,skillPoints:2},cost:{boar_tusk:5,wolf_pelt:3}},
-dragon:{id:'dragon',name:'🐉 Покоритель дракона',desc:'Победи Молодого Дракона.',reward:{credits:300,statPoints:5}}
+materials:{id:'materials',name:'🦷 Поставка материалов',desc:'Принеси 5 клыков и 3 шкуры.',reward:{credits:150,skillPoints:2},cost:{boar_tusk:5,wolf_pelt:3}}
 };

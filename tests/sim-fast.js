@@ -12,7 +12,7 @@ function boot(){
 function makeBuild(w,cfg){
  w.localStorage.clear();
  w.eval('state=getDefaultState();validateState();combat=null;farmSession=null;if(clearRespawnTimer)clearRespawnTimer();');
- const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['w_slash',null,null,null]}=cfg;
+ const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['w_slash',null,null,null],passiveSlots=[null,null,null]}=cfg;
  w.eval(`state.created=true;state.classId='warrior';state.level=${level};state.xp=0;state.skillPoints=0;state.freePoints=0;`);
  for(const k of ['str','agi','end','int','wis','spr','luk']) w.eval(`state.baseStats.${k}=${stats[k]??3};`);
  w.eval('state.inventory=[];state.equipped=getDefaultEquipped();');
@@ -33,7 +33,7 @@ function makeBuild(w,cfg){
  Object.keys(skillObj).forEach(k=>skillObj[k]=0);
  skillObj.w_slash=1;
  Object.assign(skillObj,skills);
- w.eval(`state.skills=${JSON.stringify(skillObj)};state.skillQueue=${JSON.stringify(queue)};`);
+ w.eval(`state.skills=${JSON.stringify(skillObj)};state.skillQueue=${JSON.stringify(queue)};state.passiveSlots=${JSON.stringify(passiveSlots)};`);
  w.eval('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
  return w.eval('JSON.stringify(state)');
 }
@@ -60,13 +60,14 @@ module.exports={boot,makeBuild,evalEnemy};
 if(require.main===module){
  const {w}=boot();
  const defaultStats={str:7,agi:5,end:6,int:3,wis:3,spr:3,luk:4};
- const enemies=[['rat','forest'],['boar','forest'],['wolf','forest'],['bear','forest'],['young_dragon','forest'],['scarecrow','arena'],['novice_guard','arena'],['shadow_cutthroat','arena']];
+ const enemies=[['rat','forest'],['boar','forest'],['wolf','forest'],['bear','forest'],['alpha_wolf','forest'],['scarecrow','arena'],['novice_guard','arena'],['shadow_cutthroat','arena']];
  const builds={
   'L1 low basic':{level:1,stats:defaultStats,weapon:'low',skills:{}},
-  'L1 low crush+blood':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,w_bloodstrike:1},queue:['w_bloodstrike','w_crush','w_slash',null]},
-  'L1 low warcry+crush':{level:1,stats:defaultStats,weapon:'low',skills:{w_warcry:1,w_crush:1},queue:['w_warcry','w_crush','w_slash',null]},
-  'L1 low blood+skin':{level:1,stats:defaultStats,weapon:'low',skills:{w_bloodstrike:1,wp_skin:1},queue:['w_bloodstrike','w_slash',null,null]},
-  'L1 low warcry+crush+blood':{level:1,stats:defaultStats,weapon:'low',skills:{w_warcry:1,w_crush:1,w_bloodstrike:1},queue:['w_warcry','w_crush','w_bloodstrike','w_slash']},
+  'L1 low crush':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1},queue:['w_crush','w_slash',null,null]},
+  'L1 low weapon passive':{level:1,stats:defaultStats,weapon:'low',skills:{wp_weapon:1},passiveSlots:['wp_weapon',null,null]},
+  'L1 low crush+weapon':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_weapon',null,null]},
+  'L1 low crush+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_armor:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_armor',null,null]},
+  'L1 low crush+weapon+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1,wp_armor:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_weapon','wp_armor',null]},
  };
  for(const [name,cfg] of Object.entries(builds)){
   const snap=makeBuild(w,cfg);

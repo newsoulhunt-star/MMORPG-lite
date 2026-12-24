@@ -47,12 +47,10 @@ w.closeCharacter();
 /* 3. Тайминг первого удара: Воин не бьёт мгновенно */
 const rate={
  slash:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_slash"),buildPlayerCombatant())'),
- warcry:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_warcry"),buildPlayerCombatant())'),
- crush:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_crush"),buildPlayerCombatant())'),
- bloodstrike:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_bloodstrike"),buildPlayerCombatant())')
+ crush:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_crush"),buildPlayerCombatant())')
 };
 assert(rate.slash===2207,'базовая атака: 2207 мс (сейчас '+rate.slash+')');
-assert(rate.warcry===1324 && rate.crush===4192 && rate.bloodstrike===2648,'timeMult умений: 0.6/1.9/1.2 → 1324/4192/2648 мс');
+assert(rate.crush===4192,'timeMult Сокрушения 1.9 → 4192 мс (сейчас '+rate.crush+')');
 
 /* 4. Бой с крысой с нуля: 2–3 удара, враг не бьёт в начале боя */
 function cleanupFight(){
@@ -110,23 +108,28 @@ assert(ev('state.skillPoints')===4,'на 2 уровне 4 очка умений 
 assert(ev('state.freePoints')===1 && ev('state.baseStats.str')===13,'за уровень дано +1 очко характеристик (свободное очко)');
 
 /* 6. Прокачка умений и время первого умения в очереди */
-w.unlockOrUpgradeSkill('w_warcry');
+assert(ev('state.skills.w_crush')===0 && ev('state.skills.wp_weapon')===0,'Сокрушение и пассивки стартуют закрытыми');
 w.unlockOrUpgradeSkill('w_crush');
-w.unlockOrUpgradeSkill('w_bloodstrike');
-w.setQueueSlot(0,'w_warcry');w.setQueueSlot(1,'w_crush');w.setQueueSlot(2,'w_bloodstrike');
-assert(ev('JSON.stringify(state.skillQueue)')==='["w_warcry","w_crush","w_bloodstrike",null]','очередь умений настроена');
-assert(ev('state.skillPoints')===1,'списано 3 очка умений');
+assert(ev('state.skills.w_crush')===1 && ev('state.skillPoints')===3,'открытие Сокрушения за 1 очко');
+w.unlockOrUpgradeSkill('w_crush');
+assert(ev('state.skills.w_crush')===2 && ev('state.skillPoints')===2,'улучшение Сокрушения до 2 уровня');
+w.unlockOrUpgradeSkill('wp_weapon');
+assert(ev('state.skills.wp_weapon')===1 && ev('state.skillPoints')===1,'открытие пассивки за 1 очко');
+w.setQueueSlot(0,'w_crush');
+assert(ev('JSON.stringify(state.skillQueue)')==='["w_crush",null,null,null]','очередь умений настроена');
+assert(ev('state.skillPoints')===1,'осталось 1 очко умений');
 ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
-assert(ev('combat.playerNextActionAt')===rate.warcry,'первый удар по Боевому кличу — через 1324 мс (timeMult 0.6)');
-let tRage=0;
-for(let i=0;i<8;i++){ev('combatTick()');if(ev('combat.allies[0].nextAttackMult')>1.5){tRage=ev('combat.currentTime');break;}}
-assert(tRage===1400,'Боевой клич применён на тике 1400 мс, а не мгновенно');
-const nextAt=ev('combat.playerNextActionAt');
-assert(nextAt===tRage+rate.warcry,'после Боевого клича следующий удар через 1324 мс (сейчас '+(nextAt-tRage)+' мс)');
-const evs2=runFight(20);
-assert(evs2.enemyLosses.length===1,'усиленное Сокрушение убивает крысу одним ударом');
-assert(ev('combat.finished')&&ev('combat.currentTime')===2800,'крыса погибает раньше своего первого укуса (2800 мс)');
+assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Сокрушению — через 4192 мс (timeMult 1.9)');
+assert(ev('combat.playerPending.sk.id')==='w_crush','в начале боя выбран слот очереди с Сокрушением');
+ev('combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=10;');
+let firstHitT=0;
+for(let i=0;i<30&&!ev('combat.finished');i++){
+ ev('combatTick()');
+ if(!firstHitT&&ev('combat.enemies[0].hp')<10)firstHitT=ev('combat.currentTime');
+}
+assert(firstHitT===4200,'Сокрушение применяется на тике 4200 мс, а не мгновенно');
+assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Сокрушение добивает крысу');
 cleanupFight();
 
 /* 7. Ошибки JS */

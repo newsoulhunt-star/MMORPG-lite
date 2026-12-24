@@ -88,23 +88,25 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  /* UI умений: 3 слота пассивок, автозелья; выбор пассивки усиливает Мистика */
  {
   const before=w.eval('calcDerivedStats(state.baseStats,state.equipped).mAtk');
-  w.eval("state.skills.mp_arcana=1;state.passiveSlots=[null,null,null];saveState();renderAll();");
+  w.eval("state.skills.mp_weapon=1;state.passiveSlots=[null,null,null];saveState();renderAll();");
   w.openCharacter();w.switchCharTab('skills');
   assert(w.document.querySelectorAll('#passive-slots .passive-slot').length===3,'в интерфейсе 3 слота пассивок');
   assert(!!w.document.getElementById('auto-potion-box'),'блок автозелий в умениях');
-  w.setPassiveSlot(0,'mp_arcana');
+  w.setPassiveSlot(0,'mp_weapon');
   const after=w.eval('calcDerivedStats(state.baseStats,state.equipped).mAtk');
-  assert(after>before,'выбранная пассивка «Тайные знания» усиливает М. атаку ('+before.toFixed(1)+' → '+after.toFixed(1)+')');
-  assert(w.eval('state.passiveSlots[0]')==='mp_arcana','пассивка записана в слот 0');
+  assert(after>before,'выбранная пассивка «Базовое владение оружием» усиливает М. атаку ('+before.toFixed(1)+' → '+after.toFixed(1)+')');
+  assert(w.eval('state.passiveSlots[0]')==='mp_weapon','пассивка записана в слот 0');
   /* Незалоченную пассивку выбрать нельзя, невыбранная не работает */
-  w.eval("state.skills.mp_venom=1;state.passiveSlots[1]=null;saveState();renderAll();");
-  assert(near(w.eval('calcDerivedStats(state.baseStats,state.equipped).dotPower'),1),'невыбранная пассивка не даёт бонусов');
-  w.setPassiveSlot(1,'mp_venom');
-  assert(w.eval('calcDerivedStats(state.baseStats,state.equipped).dotPower')>1,'выбранная «Токсичность» усиливает DoT');
-  w.setPassiveSlot(2,'mp_arcana');
-  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_venom","mp_arcana"]','одна пассивка не занимает два слота');
+  const baseDef=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+  w.eval("state.skills.mp_armor=1;state.passiveSlots[1]=null;saveState();renderAll();");
+  const noArmor=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+  assert(near(noArmor.maxHp,baseDef.maxHp,0.001) && near(noArmor.pDef,baseDef.pDef,0.001),'невыбранная пассивка не даёт бонусов');
+  w.setPassiveSlot(1,'mp_armor');
+  assert(w.eval('calcDerivedStats(state.baseStats,state.equipped).maxHp')>baseDef.maxHp,'выбранная «Базовое владение бронёй» повышает HP и защиту');
+  w.setPassiveSlot(2,'mp_weapon');
+  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_armor","mp_weapon"]','одна пассивка не занимает два слота');
   w.clearPassiveSlot(2);
-  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_venom",null]','слот пассивки очищается');
+  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_armor",null]','слот пассивки очищается');
   w.eval("state.passiveSlots=[null,null,null];saveState();calcDerivedStats(state.baseStats,state.equipped);");
   w.closeCharacter();
  }
@@ -122,19 +124,20 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  assert(w.eval('state.autoPotion.enabled')===false,'автозелья выключаются');
  w.closeCharacter();
 
- /* Бой Мистика: яд, дебафф защиты, тик DoT, истечение эффектов */
+ /* Бой Мистика: профессия Колдун на 10 ур., яд, дебафф защиты, тик DoT, истечение эффектов */
+ w.eval('state.level=10;');
+ assert(w.chooseProfession('warlock')===true && w.eval('state.profession')==='warlock','на 10 ур. выбрана профессия Колдун');
  w.startCombat('rat','forest');w.stopCombatTick();
  w.eval('combat.playerNextActionAt=1e9;combat.enemies[0].nextActionAt=1e9;combat.allies[0].hp=combat.allies[0].maxHp;combat.currentTime=0;');
- w.eval('state.skills.m_toxin=1;state.skills.m_weaken=1;');
+ w.eval('state.skills.pr_curse=1;');
  w.Math.random=()=>0.9;
  const hpBefore=w.eval('combat.enemies[0].hp');
- w.eval("executeSkillAction(combat.allies[0],getActiveSkill('m_toxin'),1);");
+ w.eval("executeSkillAction(combat.allies[0],getActiveSkill('pr_curse'),1);");
  const dot=w.eval('combat.enemies[0].dots[0]');
- assert(dot && dot.kind==='poison' && dot.dmg>0,'Токсин накладывает яд');
- assert(w.eval('combat.enemies[0].hp')<hpBefore,'Токсин наносит прямой урон');
- w.eval("executeSkillAction(combat.allies[0],getActiveSkill('m_weaken'),1);");
+ assert(dot && dot.kind==='poison' && dot.dmg>0,'Проклятие немощи накладывает яд');
+ assert(w.eval('combat.enemies[0].hp')<hpBefore,'Проклятие немощи наносит прямой урон');
  const e=w.eval('combat.enemies[0]');
- assert(e.debuffs && e.debuffs.some(d=>d.stat==='mDef'),'Проклятие слабости вешает дебафф М. защиты');
+ assert(e.debuffs && e.debuffs.some(d=>d.stat==='mDef'),'Проклятие немощи вешает дебафф М. защиты');
  assert(w.eval("getEffectiveDefense(combat.enemies[0],'magic')")<e.mDef,'дебафф реально снижает М. защиту цели');
  const hpAfterSkills=w.eval('combat.enemies[0].hp');
  for(let i=0;i<5;i++)w.eval('combatTick()');

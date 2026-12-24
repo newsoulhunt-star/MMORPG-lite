@@ -1,9 +1,36 @@
 /* ============ STATE ============ */
+function getClassDef(classId,profession){
+classId=classId||(typeof state!=='undefined'&&state&&state.classId)||'warrior';
+const base=CLASSES[classId];
+if(!base)return null;
+const profId=profession!==undefined?profession:(typeof state!=='undefined'&&state?state.profession:null);
+const prof=profId&&PROFESSIONS[profId]&&PROFESSIONS[profId].baseClass===classId?PROFESSIONS[profId]:null;
+if(!prof)return Object.assign({},base,{profession:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,bonuses:{},active:base.active,passive:base.passive});
+return Object.assign({},base,{profession:prof.id,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,bonuses:prof.bonuses||{},active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
+}
+/* Выбор 1-й профессии на 10 уровне: открывает активное умение и пассивку ветки на 1 ур. */
+function applyProfession(profId){
+const prof=PROFESSIONS[profId];
+if(!prof||prof.baseClass!==state.classId||state.level<10)return false;
+state.profession=profId;
+if(!state.skills)state.skills=getDefaultSkills();
+const defs=getDefaultSkills();
+Object.keys(defs).forEach(id=>{if(typeof state.skills[id]!=='number')state.skills[id]=defs[id]});
+(prof.active||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+(prof.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+validateState();
+return true;
+}
 function getDefaultSkills(){
 const o={};
 Object.keys(CLASSES).forEach(cid=>{
 CLASSES[cid].active.forEach(s=>{o[s.id]=s.isBasic?1:0});
 CLASSES[cid].passive.forEach(s=>{o[s.id]=0});
+});
+Object.keys(PROFESSIONS).forEach(pid=>{
+const p=PROFESSIONS[pid];
+(p.active||[]).forEach(s=>{o[s.id]=0});
+(p.passive||[]).forEach(s=>{o[s.id]=0});
 });
 return o;
 }
@@ -12,7 +39,11 @@ const o={};
 ALL_SLOTS.forEach(s=>{o[s]=null});
 return o;
 }
-function getDefaultQuests(){return {scroll:{status:'none'},materials:{status:'none'},dragon:{status:'none'}}}
+function getDefaultQuests(){
+const o={};
+Object.keys(QUESTS).forEach(qid=>{o[qid]={status:'none'}});
+return o;
+}
 function getDefaultBaseStats(){
  const o={};
  STAT_KEYS.forEach(k=>{o[k]=3});
@@ -24,14 +55,14 @@ function getDefaultState(){
  credits:50,wins:0,fights:0,
  nick:'Странник',
  race:'human',gender:'male',
- classId:'warrior',level:1,xp:0,skillPoints:2,
+ classId:'warrior',profession:null,level:1,xp:0,skillPoints:2,
  gauge:0,passiveSlots:new Array(PASSIVE_SLOT_COUNT).fill(null),
  autoPotion:{enabled:false,threshold:35},
  baseStats:getDefaultBaseStats(),freePoints:10,currentHp:18,
 equipped:getDefaultEquipped(),
 braceletSockets:[],
 inventory:JSON.parse(JSON.stringify(STARTER_ITEMS)),
-materials:{boar_tusk:0,wolf_pelt:0,bear_claw:0,leather:0,dragon_scale:0,copper_ore:0,iron_ore:0,mithril_ore:0},
+materials:(()=>{const m={};Object.keys(MATERIALS).forEach(k=>{m[k]=0});return m})(),
 skills:getDefaultSkills(),
 miningSkill:{level:1,xp:0},
 blacksmithSkill:{level:1,xp:0},
@@ -93,12 +124,18 @@ if(!state.blacksmithSkill)state.blacksmithSkill={level:1,xp:0};
 if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
 if(!GENDERS[state.gender])state.gender='male';
 if(!CLASSES[state.classId])state.classId='warrior';
-const activeIds=CLASSES[state.classId].active.map(x=>x.id);
+if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
+if(state.profession){
+ const prof=PROFESSIONS[state.profession];
+ if(!prof||prof.baseClass!==state.classId||state.level<10)state.profession=null;
+}else state.profession=null;
+const classDef=getClassDef(state.classId);
+const activeIds=classDef.active.map(x=>x.id);
 if(!Array.isArray(state.skillQueue))state.skillQueue=[null,null,null,null];
 state.skillQueue=state.skillQueue.map(id=>typeof id==='string'&&activeIds.indexOf(id)>=0?id:null);
 while(state.skillQueue.length<4)state.skillQueue.push(null);
 state.skillQueue=state.skillQueue.slice(0,4);
-const passiveIds=CLASSES[state.classId].passive.map(x=>x.id);
+const passiveIds=classDef.passive.map(x=>x.id);
 if(!Array.isArray(state.passiveSlots))state.passiveSlots=[];
 state.passiveSlots=state.passiveSlots.map(id=>(typeof id==='string'&&passiveIds.indexOf(id)>=0&&(state.skills[id]||0)>0)?id:null);
 while(state.passiveSlots.length<PASSIVE_SLOT_COUNT)state.passiveSlots.push(null);
@@ -215,8 +252,14 @@ Object.entries(equippedObj).forEach(([slot,item])=>{
  applyItem(item);
 });
 }
-const cls=CLASSES[classId];
+const cls=getClassDef(classId);
 const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
+if(cls&&cls.bonuses){
+ const bn=cls.bonuses;
+ b.atkFlat+=bn.pAtkFlat||0;b.mAtkFlat+=bn.mAtkFlat||0;
+ b.pDefFlat+=bn.pDefFlat||0;b.mDefFlat+=bn.mDefFlat||0;
+ b.hp+=bn.hp||0;b.critRating+=bn.critRating||0;
+}
 if(cls&&skills&&slots.length){
  cls.passive.forEach(sk=>{
   if(slots.indexOf(sk.id)<0)return;

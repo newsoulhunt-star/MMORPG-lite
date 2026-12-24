@@ -147,7 +147,7 @@
 <div class="dialogue-box">
 <div class="npc-name">Магистр Алдрик</div>
 <div class="npc-role">Хранитель библиотеки</div>
-<div id="tavern-quests"><div class="quest-card"><div class="quest-title">📜 Поиски Древнего свитка</div><div class="quest-desc">Победи любого противника.</div><div class="quest-status ready"><strong style="color:#68d391">Готово!</strong> <span style="color:var(--accent)">Награда: 100 кр., +3 стат</span></div><div class="quest-actions"><button class="btn" onclick="completeQuest('scroll')">Сдать</button></div></div><div class="quest-card"><div class="quest-title">🦷 Поставка материалов</div><div class="quest-desc">Принеси 5 клыков и 3 шкуры.</div><div class="quest-status"><strong style="color:#68d391">Завершено.</strong> <span style="color:var(--accent)">Награда: 150 кр., +2 умений</span></div></div><div class="quest-card"><div class="quest-title">🐉 Покоритель дракона</div><div class="quest-desc">Победи Молодого Дракона.</div><div class="quest-status"><strong>В процессе</strong>. <span style="color:var(--accent)">Награда: 300 кр., +5 стат</span></div></div></div>
+<div id="tavern-quests"></div>
 </div>
 </div>
 </div>
@@ -173,7 +173,8 @@
 <div class="card">
 <div class="card-header"><span class="card-title">🌲 Тёмный Лес</span></div>
 <div class="card-body">
-<div class="compact-cards" id="forest-enemy-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐀</span><span class="compact-card-name">Серая Крыса</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('rat','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐗</span><span class="compact-card-name">Дикий Кабан</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('boar','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐺</span><span class="compact-card-name">Серый Волк</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('wolf','forest')">🏹 Охотиться</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🐻</span><span class="compact-card-name">Бурый Медведь</span><span class="compact-card-lvl">Lvl 3</span></div><button class="btn" onclick="startCombat('bear','forest')">🏹 Охотиться</button></div><div class="compact-card boss"><div class="compact-card-boss-tag">🐉 БОСС</div><div class="compact-card-head"><span class="compact-card-icon">🐉</span><span class="compact-card-name">Молодой Дракон</span><span class="compact-card-lvl">Lvl 5</span></div><button class="btn" onclick="startCombat('young_dragon','forest')">🏹 Охотиться</button></div></div>
+<div class="forest-note" id="forest-note"></div>
+<div class="compact-cards" id="forest-enemy-list"></div>
 </div>
 </div>
 </section>
@@ -200,8 +201,8 @@
 <div class="vendor-info-name">🧔 Мастер Борг</div>
 <div class="vendor-info-desc">«Принёс шкуры и клыки? Сделаю крепкое снаряжение.»</div>
 </div>
-<div class="materials-strip" id="craft-materials"><div class="mat-chip" title="Острый клык."><span style="font-size:0.78rem">🦷</span><span>Кабаний клык</span><span style="color:var(--accent);font-weight:bold">30</span></div><div class="mat-chip" title="Прочная шкура."><span style="font-size:0.78rem">🐺</span><span>Волчья шкура</span><span style="color:var(--accent);font-weight:bold">4</span></div><div class="mat-chip" title="Крепкий коготь."><span style="font-size:0.78rem">🐾</span><span>Медвежий коготь</span><span style="color:var(--accent);font-weight:bold">82</span></div><div class="mat-chip" title="Выделанная кожа."><span style="font-size:0.78rem">🟫</span><span>Кожа</span><span style="color:var(--accent);font-weight:bold">163</span></div><div class="mat-chip" title="Чешуя дракона."><span style="font-size:0.78rem">🐲</span><span>Драконья чешуя</span><span style="color:var(--accent);font-weight:bold">3</span></div><div class="mat-chip" title="Простая руда."><span style="font-size:0.78rem">🟤</span><span>Медная руда</span><span style="color:var(--accent);font-weight:bold">1</span></div><div class="mat-chip" title="Прочная руда."><span style="font-size:0.78rem">⚙️</span><span>Железная руда</span><span style="color:var(--accent);font-weight:bold">0</span></div><div class="mat-chip" title="Редкая руда."><span style="font-size:0.78rem">💎</span><span>Мифриловая руда</span><span style="color:var(--accent);font-weight:bold">3</span></div></div>
-<div class="compact-grid" id="recipe-grid"><button class="compact-item"><span class="ci-icon">🪖</span><span class="ci-name">Шлем Охотника</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Кожаные наплечники</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🗡</span><span class="ci-name">Клинок из клыков</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🥋</span><span class="ci-name">Волчья куртка</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">👢</span><span class="ci-name">Медвежьи поножи</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Медвежий щит</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🦴</span><span class="ci-name">Костяной браслет</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🐺</span><span class="ci-name">Талисман Волка</span><span class="ci-badge">✓</span></button><button class="compact-item"><span class="ci-icon">🐻</span><span class="ci-name">Талисман Медведя</span><span class="ci-badge">✓</span></button></div>
+<div class="materials-strip" id="craft-materials"></div>
+<div class="compact-grid" id="recipe-grid"></div>
 <div id="recipe-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
 </div>
 </div>
@@ -227,7 +228,7 @@
 <div class="vendor-info-desc">«Руда — основа. Иногда выходит нечто исключительное!»</div>
 </div>
 <div class="skills-info" id="blacksmith-skill-info">Навык «Кузнец»: <strong>ур. 6</strong> • Опыт: <strong>180 / 240</strong> • Шанс искл.: <strong>25%</strong></div>
-<div class="compact-grid" id="blacksmith-recipe-grid"><button class="compact-item"><span class="ci-icon">🗡</span><span class="ci-name">Медный меч</span></button><button class="compact-item"><span class="ci-icon">🪖</span><span class="ci-name">Медный шлем</span></button><button class="compact-item"><span class="ci-icon">⚔</span><span class="ci-name">Железный меч</span></button><button class="compact-item"><span class="ci-icon">🥋</span><span class="ci-name">Железная кираса</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Железные наплечники</span></button><button class="compact-item"><span class="ci-icon">✨</span><span class="ci-name">Мифриловый клинок</span></button><button class="compact-item"><span class="ci-icon">🛡</span><span class="ci-name">Мифриловый доспех</span></button><button class="compact-item"><span class="ci-icon">✨</span><span class="ci-name">Мифриловые наплечники</span><span class="ci-badge">✓</span></button></div>
+<div class="compact-grid" id="blacksmith-recipe-grid"></div>
 <div id="blacksmith-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
 </div>
 </div>
@@ -257,6 +258,7 @@
 <strong class="section-title">Характеристики</strong>
 <div class="stats-meta"><span>Класс: <strong id="stats-class-name">Странник</strong></span><span>Ур. <strong id="stats-level">1</strong>/50</span></div>
 <div class="stats-meta-muted">Опыт: <strong id="stats-xp">0 / 100</strong></div>
+<div id="profession-box" class="profession-box"></div>
 <div class="stats-free-points"><span>Свободных очков:</span><strong id="free-points">10</strong></div>
 <div id="stats-rows"></div>
 <div class="stats-legend">Нажмите на характеристику, чтобы посмотреть подробности.</div>
@@ -272,18 +274,18 @@
 <div class="skills-info" id="skills-info">Класс: <strong>⚔ Воин</strong> • Очки умений: <strong>0</strong></div>
 <div class="queue-section">
 <div class="queue-title">⚔ Очередь умений (автобой) — нажмите слот</div>
-<div class="queue-slots" id="queue-slots"><div class="queue-slot filled"><span class="qs-num">1</span><span class="qs-icon">⚔</span><span class="qs-name">Разрубающий удар</span></div><div class="queue-slot"><span class="qs-num">2</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">3</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div><div class="queue-slot"><span class="qs-num">4</span><span class="qs-empty">+</span><span class="qs-name" style="color:var(--muted)">пусто</span></div></div>
+<div class="queue-slots" id="queue-slots"></div>
 </div>
 <div class="auto-potion-box" id="auto-potion-box"></div>
 <div class="skills-mosaic">
 <div class="skills-col">
 <div class="skills-col-title">Активные</div>
-<div class="skills-tiles" id="active-skills-list"><div class="skill-tile"><div class="skill-tile-icon">🪓</div><div class="skill-tile-name">Рассекающий</div><div class="skill-tile-lvl">5/10</div></div><div class="skill-tile locked"><div class="skill-tile-icon">🔥</div><div class="skill-tile-name">Ярость</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile locked"><div class="skill-tile-icon">💥</div><div class="skill-tile-name">Тяжёлый удар</div><div class="skill-tile-lvl">🔒</div></div><div class="skill-tile"><div class="skill-tile-icon">🩸</div><div class="skill-tile-name">Кровожадность</div><div class="skill-tile-lvl max">МАКС</div></div></div>
+<div class="skills-tiles" id="active-skills-list"></div>
 </div>
 <div class="skills-col">
 <div class="skills-col-title" id="passive-col-title">Пассивные (выберите 3)</div>
 <div class="passive-slots" id="passive-slots"></div>
-<div class="skills-tiles" id="passive-skills-list"><div class="skill-tile"><div class="skill-tile-icon">💪</div><div class="skill-tile-name">Мощь</div><div class="skill-tile-lvl">0/10</div></div></div>
+<div class="skills-tiles" id="passive-skills-list"></div>
 </div>
 </div>
 </div>
@@ -305,6 +307,7 @@
 </div>
 </div>
 </div>
+<div class="boss-mechanic" id="boss-mechanic" style="display:none"></div>
 <div class="combat-cast" id="combat-cast">
 <span class="combat-cast-icon" id="combat-cast-icon">⚔</span>
 <span class="combat-cast-info">

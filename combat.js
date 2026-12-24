@@ -4,10 +4,14 @@ let castRafId=null;
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function pickRandomZone(){const keys=Object.keys(ZONES);return keys[Math.floor(Math.random()*keys.length)]}
 function buildCombatantFromTemplate(template,index,overrides){
-/* Боевой профиль моба задаётся явно (hp/pAtk/pDef/critChance/critResist). Старый расчёт оставлен запасным для совместимости. */
+/* Профиль моба: hp/pAtk — базовые до множителей архетипа (ARCHETYPES); элитный моб усиливается ×1.5 */
 const stats=template.stats||{};
 const bonus=template.bonus||{};
-const maxHp=template.hp!=null?template.hp:((stats.end||3)*6+(bonus.hp||0));
+const arch=ARCHETYPES[template.archetype]||{hpMult:1,atkMult:1,xpMult:1,intervalMult:1};
+const elite=!!(overrides&&overrides.elite);
+const statMult=elite?ELITE_STAT_MULT:1;
+const baseHp=template.hp!=null?template.hp:((stats.end||3)*6+(bonus.hp||0));
+const maxHp=Math.max(1,Math.round(baseHp*(arch.hpMult||1)*statMult));
 let pAtk=template.pAtk;
 if(pAtk==null){
  const dmgMin=(stats.str||0)+(bonus.dmgMin||0);
@@ -15,10 +19,15 @@ if(pAtk==null){
  pAtk=(dmgMin+dmgMax)/2;
 }
 const armorSum=bonus.armor?((bonus.armor.head||0)+(bonus.armor.chest||0)+(bonus.armor.belly||0)+(bonus.armor.legs||0)):0;
-const pDef=template.pDef!=null?template.pDef:BASE_PARAMS.pDef+armorSum;
+const basePDef=template.pDef!=null?template.pDef:BASE_PARAMS.pDef+armorSum;
+const baseMDef=template.mDef!=null?template.mDef:BASE_PARAMS.mDef;
 const critChance=template.critChance!=null?template.critChance:((stats.int||0)*5+(bonus.crit||0));
 const critResist=template.critResist!=null?template.critResist:(bonus.acrit||0);
-const attackIntervalMs=template.attackIntervalMs||2000;
+const baseInterval=template.attackIntervalMs||2000;
+const attackIntervalMs=Math.max(400,Math.round(baseInterval*(arch.intervalMult||1)));
+const baseXpVal=template.xp!=null?template.xp:Math.round(baseXp(template.level||1)*(arch.xpMult||1));
+const xp=elite?Math.round(baseXpVal*ELITE_XP_MULT):baseXpVal;
+const rewardCredits=elite?Math.round((template.rewardCredits||0)*ELITE_CREDIT_MULT):(template.rewardCredits||0);
 return {
 id:(template.id||'unit')+'_'+(index||0),
 templateId:template.id||null,
@@ -27,8 +36,10 @@ classLabel:template.classLabel||'Противник',
 level:template.level||1,
 avatar:template.avatar||'🤖',
 hp:maxHp,maxHp,
-pAtk:pAtk,mAtk:template.mAtk!=null?template.mAtk:BASE_PARAMS.mAtk,
-pDef:pDef,mDef:template.mDef!=null?template.mDef:BASE_PARAMS.mDef,
+pAtk:Math.round(pAtk*(arch.atkMult||1)*statMult*100)/100,
+mAtk:template.mAtk!=null?Math.round(template.mAtk*statMult*100)/100:BASE_PARAMS.mAtk,
+pDef:Math.round(basePDef*statMult*100)/100,
+mDef:Math.round(baseMDef*statMult*100)/100,
 critRate:critChance*10,critPower:BASE_PARAMS.critPower,critResist:critResist,
 pPen:0,mPen:0,physSkillPower:1,magSkillPower:1,
 atkSpd:60000/attackIntervalMs,castSpd:BASE_PARAMS.castSpd,
@@ -38,22 +49,25 @@ dmgTakenReduction:0,lifesteal:0,dotPower:1,gauge:0,gaugeGainMult:1,
 debuffs:[],dots:[],defendReduction:0,debuffResist:0,
 nextAttackMult:1,buffUntil:0,
 drops:template.drops||null,
-xp:template.xp||0,
-rewardCredits:template.rewardCredits||0,
+xp:xp,
+rewardCredits:rewardCredits,
 attackIntervalMs:attackIntervalMs,
 weaponSound:template.weaponSound||'blunt_hit',
 weaponIcon:template.weaponIcon||(template.id==='ally_merc'?'⚔':''),
 nextActionAt:0,
-isBoss:!!template.isBoss
+isBoss:!!template.isBoss,
+isElite:elite,
+trophyMatId:template.trophy||null,
+mechanic:template.mechanic||null
 };
 }
 function buildPlayerCombatant(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 const weaponIcon=(state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔';
 return {
 id:'player',isPlayer:true,name:state.nick||'Странник',
-classLabel:cls?cls.name:'Странник',
+classLabel:cls?cls.title:'Странник',
 level:getPlayerLevel(),avatar:getGenderAvatar(state.gender),weaponIcon,
 hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
@@ -70,6 +84,11 @@ nextAttackMult:1,buffUntil:0,drops:null,xp:0,rewardCredits:0
 };
 }
 const DOT_LABELS={bleed:['Кровотечение','Bleed'],poison:['Яд','Poison'],burn:['Горение','Burn']};
+function formatUnitName(unit){
+if(!unit)return '';
+const base=tr(unit.name||'');
+return unit.isElite?L('Элитный ','Elite ')+base:base;
+}
 function getDotKindLabel(kind){const l=DOT_LABELS[kind];return l?L(l[0],l[1]):kind}
 function getEffectiveDefense(unit,school){
 const stat=school==='magic'?'mDef':'pDef';
@@ -81,7 +100,7 @@ if(pct>0)def*=Math.max(0.1,1-pct);
 return def;
 }
 function addPlayerGauge(amount){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls||!cls.gauge)return 0;
 const max=cls.gauge.max||100;
 const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
@@ -94,7 +113,7 @@ if(typeof updateCombatActions==='function')updateCombatActions();
 return next;
 }
 function setPlayerGauge(v){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 const max=(cls&&cls.gauge&&cls.gauge.max)||100;
 const next=Math.max(0,Math.min(max,v||0));
 const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
@@ -213,7 +232,7 @@ return true;
 }
 function useUltimate(){
 if(!combat||combat.finished)return;
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls||!cls.ult)return;
 const player=combat.allies.find(a=>a.isPlayer);
 if(!player||player.hp<=0)return;
@@ -247,7 +266,7 @@ if(!combat.enemies.some(e=>e.hp>0))endCombatVictory();
 }
 function useDefense(){
 if(!combat||combat.finished)return;
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls||!cls.defense)return;
 const player=combat.allies.find(a=>a.isPlayer);
 if(!player||player.hp<=0)return;
@@ -274,7 +293,7 @@ updateCombatBars();
 updateCombatActions();
 }
 function updateCombatActions(){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
 const ult=cls.ult,def=cls.defense;
 const player=(typeof combat!=='undefined'&&combat&&combat.allies)?combat.allies.find(a=>a.isPlayer):null;
@@ -314,18 +333,24 @@ function getSkillSchool(sk){return (sk&&sk.school==='magic')?'magic':'phys';}
 function clearRespawnTimer(){
 if(combat&&combat.respawnTimer){clearTimeout(combat.respawnTimer);combat.respawnTimer=null}
 }
+function pickEliteTrophy(preferred){
+const unowned=ELITE_TROPHIES.filter(id=>(state.materials[id]||0)<=0);
+if(preferred&&(state.materials[preferred]||0)<=0)return preferred;
+if(unowned.length)return unowned[randInt(0,unowned.length-1)];
+return preferred||ELITE_TROPHIES[randInt(0,ELITE_TROPHIES.length-1)];
+}
 function startCombat(enemyId,source,isRespawn){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 let carryLogs=null;
 if(combat){carryLogs=Array.isArray(combat.logs)?combat.logs.slice():null;clearRespawnTimer();stopCombatTick();combat=null}
 if(state.currentHp<=0){showToast(L('У вас 0 HP. Обратитесь к знахарке','You have 0 HP. Visit the healer'),'error');return}
-if(enemyId==='young_dragon'&&state.bossCooldown&&state.bossCooldown[enemyId]>Date.now()){
-showToast(L('Босс восстанавливается: ','Boss is recovering: ')+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+L('с','s'),'error');
-return;
-}
 const list=source==='forest'?FOREST_ENEMIES:ARENA_BOTS;
 const template=list.find(b=>b.id===enemyId);
 if(!template)return;
+if(template.isBoss&&state.bossCooldown&&state.bossCooldown[enemyId]>Date.now()){
+showToast(L('Босс восстанавливается: ','Boss is recovering: ')+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+L('с','s'),'error');
+return;
+}
 if(source==='forest'&&!template.isBoss){
 if(!isRespawn||!farmSession||farmSession.templateId!==enemyId){
 farmSession={templateId:enemyId,kills:0,credits:0,xp:0};
@@ -334,17 +359,40 @@ farmSession={templateId:enemyId,kills:0,credits:0,xp:0};
 farmSession=null;
 }
 const player=buildPlayerCombatant();
-const enemy=buildCombatantFromTemplate(template,0);
+/* Штраф фарма ниже уровня: 3–5 разница — ×0.5 опыт/лут, 6+ — 0 опыта/лута; кредиты и квесты не штрафуются */
+const levelDiff=(state.level||1)-(template.level||1);
+let xpPenaltyMult=1,dropPenaltyMult=1,penaltyKind=null;
+if(source==='forest'&&levelDiff>=FARM_PENALTY_MIN_DIFF){
+if(levelDiff>=FARM_ZERO_DIFF){xpPenaltyMult=0;dropPenaltyMult=0;penaltyKind='zero'}
+else{xpPenaltyMult=0.5;dropPenaltyMult=0.5;penaltyKind='half'}
+}
+const elite=source==='forest'&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<ELITE_CHANCE;
+const enemy=buildCombatantFromTemplate(template,0,{elite});
+let drops=null;
+if(enemy.drops&&enemy.drops.length){
+drops=enemy.drops.map(d=>Object.assign({},d));
+if(elite){
+const rolls=randInt(2,3);
+const extra=[];
+for(let i=1;i<rolls;i++)enemy.drops.forEach(d=>extra.push(Object.assign({},d)));
+drops=drops.concat(extra);
+const trophy=pickEliteTrophy(template.trophy||null);
+if(trophy)drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
+}
+}
 startGeneralCombat({
 source,mode:'1v1',
 allies:[player],enemies:[enemy],
 rewardCredits:enemy.rewardCredits||0,
-xpReward:enemy.xp||0,
-drops:enemy.drops||null,
+xpReward:Math.max(0,Math.round(enemy.xp*xpPenaltyMult)),
+drops:drops,
 templateId:enemyId,
-isBoss:enemyId==='young_dragon',
+isBoss:!!template.isBoss,
 isRespawn:!!isRespawn,
-carryLogs:isRespawn?carryLogs:null
+carryLogs:isRespawn?carryLogs:null,
+penaltyKind:penaltyKind,
+dropPenaltyMult:dropPenaltyMult,
+elite:elite
 });
 }
 function start2v2Combat(){
@@ -392,7 +440,16 @@ blockReduction:0,
 defenseReadyAt:0,
 playerDefendUntil:0,
 playerDefendReduction:0,
-autoPotionUsed:0
+autoPotionUsed:0,
+penaltyKind:cfg.penaltyKind||null,
+dropPenaltyMult:cfg.dropPenaltyMult!=null?cfg.dropPenaltyMult:1,
+elite:!!cfg.elite,
+bossMechanic:(()=>{
+ const mechEnemy=(cfg.enemies||[]).find(e=>e.mechanic);
+ if(!mechEnemy)return null;
+ const m=mechEnemy.mechanic;
+ return {enemyId:mechEnemy.id,def:m,nextAt:m.firstDelayMs||3500,intervalMs:m.intervalMs||9000,wave:null};
+})()
 };
 /* Первый удар — после времени применения первого умения из очереди (или базовой атаки);
    у мобов и союзников — после их интервала атаки, рассчитанного из скорости атаки.
@@ -427,10 +484,14 @@ toggleCombatLog(false);
 }
 if(cfg.isRespawn&&farmSession){
 playSound('respawn');
-addCombatLog('<span class="log-sys">'+L('🌲 Новый противник: ','🌲 New enemy: ')+tr(combat.enemies[0].name)+L('. Серия охоты: ','. Hunt streak: ')+farmSession.kills+'</span>');
+addCombatLog('<span class="log-sys">'+L('🌲 Новый противник: ','🌲 New enemy: ')+formatUnitName(combat.enemies[0])+L('. Серия охоты: ','. Hunt streak: ')+farmSession.kills+'</span>');
 }else{
-addCombatLog('<span class="log-sys">'+L('Бой начался! ','Battle started! ')+(cfg.mode==='2v2'?L('2 на 2.','2v2.'):L('Противник: ','Enemy: ')+tr(combat.enemies[0].name)+'.')+'</span>');
+addCombatLog('<span class="log-sys">'+L('Бой начался! ','Battle started! ')+(cfg.mode==='2v2'?L('2 на 2.','2v2.'):L('Противник: ','Enemy: ')+formatUnitName(combat.enemies[0])+'.')+'</span>');
 }
+if(combat.elite)addCombatLog('<span class="log-boss">⭐ '+L('Редкий элитный противник!','Rare elite enemy!')+'</span>');
+if(combat.penaltyKind==='zero')addCombatLog('<span class="log-crit">⚠ '+L('Фарм ниже уровня: опыт и лут не начисляются','Farming below level: no XP or loot')+'</span>');
+else if(combat.penaltyKind==='half')addCombatLog('<span class="log-crit">⚠ '+L('Фарм ниже уровня: опыт и лут ×0.5','Farming below level: XP and loot ×0.5')+'</span>');
+renderBossMechanicUI();
 startCombatTick();
 }
 function startCombatTick(){
@@ -477,6 +538,7 @@ enemy.nextActionAt=combat.currentTime+iv;
 scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
+if(combat.bossMechanic)tickBossMechanic();
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
 const playerAlive=player&&player.hp>0;
 if(!livingEnemies){endCombatVictory();return}
@@ -489,7 +551,7 @@ updateCombatActions();
 function renderCombatSkillbar(){
 const el=document.getElementById('combat-skillbar');
 if(!el)return;
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 el.innerHTML='';
 for(let i=0;i<4;i++){
 const slotId=state.skillQueue[i];
@@ -601,7 +663,7 @@ updateCombatCast();
 combat._castHoldTimer=setTimeout(hold,160);
 }
 function getPlayerAutoAction(){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return null;
 /* Приоритет: готовые НЕбазовые умения в порядке очереди; базовая атака — запасной вариант.
    (Раньше базовая атака в слоте 1 навсегда блокировала остальные умения.) */
@@ -628,7 +690,7 @@ if(!player||!act)return;
 const chosen=act.sk;
 const lv=act.lv;
 executeSkillAction(player,chosen,lv);
-const gcls=CLASSES[state.classId];
+const gcls=getClassDef();
 if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainBasic:gcls.gauge.gainSkill);
 if(chosen.cd&&chosen.cd>0){
 const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
@@ -747,7 +809,7 @@ animateHit(target.id,res.isCrit,res.hpPct);
 spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
 if(target.isPlayer){
  playSound('hit_player');
- const gcls=CLASSES[state.classId];
+ const gcls=getClassDef();
  if(gcls&&gcls.gauge&&target.hp>0)addPlayerGauge(gcls.gauge.gainHit);
 }
 }else{
@@ -787,17 +849,18 @@ defender.hp=Math.max(0,defender.hp-finalDmg);
 if(defender.hp<=0)cancelUnitAttackAnimation(defender);
 const hpPct=defender.maxHp>0?finalDmg/defender.maxHp:0;
 let msg;
-if(isCrit)msg='<span class="log-crit">'+L('💥 КРИТ! ','💥 CRIT! ')+tr(attacker.name)+' → '+tr(defender.name)+' <strong>-'+finalDmg+' HP</strong>!</span>';
-else if(defenderBlocking)msg='<span class="log-block">'+tr(defender.name)+L(' блокировал — ',' blocked — ')+finalDmg+' HP.</span>';
-else msg=tr(attacker.name)+' → '+tr(defender.name)+' <strong>-'+finalDmg+' HP</strong>';
+if(isCrit)msg='<span class="log-crit">'+L('💥 КРИТ! ','💥 CRIT! ')+formatUnitName(attacker)+' → '+formatUnitName(defender)+' <strong>-'+finalDmg+' HP</strong>!</span>';
+else if(defenderBlocking)msg='<span class="log-block">'+formatUnitName(defender)+L(' блокировал — ',' blocked — ')+finalDmg+' HP.</span>';
+else msg=formatUnitName(attacker)+' → '+formatUnitName(defender)+' <strong>-'+finalDmg+' HP</strong>';
 return {msg,dmg:finalDmg,isCrit,hpPct};
 }
-function rollDrops(drops){
+function rollDrops(drops,dropPenaltyMult){
 const results=[];
-/* Удача (LUK) повышает шанс дропа */
+/* Удача (LUK) повышает шанс дропа; штраф фарма ниже уровня снижает шанс лута */
 const dropMult=(calcDerivedStats(state.baseStats,state.equipped).dropChanceMult)||1;
+const penalty=dropPenaltyMult!=null?dropPenaltyMult:1;
 drops.forEach(drop=>{
-if(Math.random()<Math.min(1,drop.chance*dropMult)){
+if(drop.guaranteed||Math.random()<Math.min(1,drop.chance*dropMult*penalty)){
 if(drop.item){
 const item=JSON.parse(JSON.stringify(drop.item));
 state.inventory.push(item);
@@ -829,9 +892,10 @@ if(player)state.currentHp=Math.max(1,player.hp);
 const reward=combat.rewardCredits||0;
 if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">'+L('🏆 Победа! +','🏆 Victory! +')+reward+L(' кр.',' cr.')+'</span>')}
 else addCombatLog('<span class="log-sys">'+L('🏆 Победа!','🏆 Victory!')+'</span>');
+renderBossMechanicUI();
 let dropped=[];
 if(combat.drops&&combat.drops.length>0){
-dropped=rollDrops(combat.drops);
+dropped=rollDrops(combat.drops,combat.dropPenaltyMult);
 if(dropped.length>0)addCombatLog('<span class="log-drop">🎁 '+dropResultsToText(dropped)+'</span>');
 }
 if(combat.xpReward>0){
@@ -841,19 +905,28 @@ if(resXp.leveledUp){
 addCombatLog('<span class="log-sys">'+L('⬆ Уровень ','⬆ Level ')+state.level+L('! +2 очка умений, +1 очко характеристик','! +2 skill points, +1 stat point')+'</span>');
 }
 }
-if(state.quests.scroll.status==='active'&&!state.quests.scroll.ready){
-state.quests.scroll.ready=true;
-addCombatLog('<span class="log-sys">'+L('📜 Найден Древний свиток! Сдайте Алдрику.','📜 Ancient Scroll found! Turn it in to Aldric.')+'</span>');
+/* Квесты сюжета 1–10: прогресс не штрафуется при фарме ниже уровня */
+Object.keys(QUESTS).forEach(qid=>{
+const q=QUESTS[qid];
+const st=state.quests[qid];
+if(!q||!st||st.status!=='active'||st.ready)return;
+const goal=q.goal;
+let done=false;
+if(!goal)done=true;
+else if(goal.type==='kill_any')done=(combat.source||'')===goal.zone;
+else if(goal.type==='kill')done=combat.templateId===goal.enemyId;
+if(done){
+st.ready=true;
+addCombatLog('<span class="log-sys">'+L('✅ Цель квеста выполнена: ','✅ Quest objective complete: ')+tr(q.name)+'</span>');
 }
-if(combat.templateId==='young_dragon'&&state.quests.dragon.status==='active'&&!state.quests.dragon.ready){
-state.quests.dragon.ready=true;
-addCombatLog('<span class="log-sys">'+L('🐉 Дракон побеждён! Сдайте квест.','🐉 Dragon defeated! Turn in the quest.')+'</span>');
-}
+});
 if(combat.isBoss){
 state.bossCooldown=state.bossCooldown||{};
 state.bossCooldown[combat.templateId]=Date.now()+10000;
 addCombatLog('<span class="log-sys">'+L('Босс восстанет через 10 секунд.','Boss returns in 10 seconds.')+'</span>');
 }
+if(combat.penaltyKind==='zero')addCombatLog('<span class="log-crit">⚠ '+L('Штраф фарма: опыт и лут не начислены','Farm penalty: no XP or loot awarded')+'</span>');
+else if(combat.penaltyKind==='half')addCombatLog('<span class="log-crit">⚠ '+L('Штраф фарма: опыт и лут ×0.5','Farm penalty: XP and loot ×0.5')+'</span>');
 saveState();
 updateCombatBars();
 renderHeader();
@@ -895,6 +968,7 @@ function endCombatDefeat(){
 combat.finished=true;
 stopCombatTick();
 clearCombatAnimations();
+renderBossMechanicUI();
 state.fights++;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=0;
@@ -976,12 +1050,126 @@ if(logCount)logCount.textContent=String(combat.logs.length);
 /* Структура юнитов строится один раз за бой; каждый тик обновляются только
    полоски/текст. Раньше полная перерисовка каждые 200 мс убивала анимации
    удара и всплывающие цифры урона. */
+/* ============ БОСС-МЕХАНИКА: круги с таймером (Альфа-волк) ============ */
+function getBossMechanicEnemy(){
+if(!combat||!combat.bossMechanic)return null;
+return combat.enemies.find(e=>e.id===combat.bossMechanic.enemyId)||null;
+}
+function applyBossMiss(enemy,def){
+const player=combat&&combat.allies?combat.allies.find(a=>a.isPlayer):null;
+if(!player||player.hp<=0||!enemy||enemy.hp<=0)return;
+const res=resolveStrike(enemy,player,combat.playerBlocking,{mult:def.damageMult||2.4});
+addCombatLog('<span class="log-crit">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': промах! ',' — missed! ')+'</span>'+res.msg);
+if(res.dmg>0){
+animateHit(player.id,res.isCrit,res.hpPct);
+spawnDamageNumber(player.id,res.dmg,res.isCrit,false,false);
+if(res.isCrit)playSound('crit_accent');
+}else{
+spawnDamageNumber(player.id,0,false,true,false);
+}
+}
+function tickBossMechanic(){
+if(!combat||combat.finished||!combat.bossMechanic)return;
+const bm=combat.bossMechanic;
+const enemy=getBossMechanicEnemy();
+if(!enemy||enemy.hp<=0){
+if(bm.wave){bm.wave=null;renderBossMechanicUI()}
+return;
+}
+const now=combat.currentTime;
+if(!bm.wave&&now>=bm.nextAt){
+const def=bm.def||{};
+const minC=Math.max(1,def.circlesMin||2);
+const maxC=Math.max(minC,def.circlesMax||3);
+const count=randInt(minC,maxC);
+const circles=[];
+for(let i=0;i<count;i++){
+const tMin=Math.max(500,def.timerMsMin||3000);
+const tMax=Math.max(tMin,def.timerMsMax||4000);
+const dur=randInt(tMin,tMax);
+circles.push({id:i,expiresAt:now+dur,durationMs:dur,resolved:null});
+}
+bm.wave={startedAt:now,circles:circles};
+addCombatLog('<span class="log-boss">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': кликайте по кругам, чтобы отразить вой! ',' — click the circles to reflect the howl! ')+'('+count+')</span>');
+renderBossMechanicUI();
+return;
+}
+if(bm.wave){
+let changed=false;
+bm.wave.circles.forEach(c=>{
+if(c.resolved)return;
+if(now>=c.expiresAt){
+c.resolved='miss';
+changed=true;
+applyBossMiss(enemy,bm.def||{});
+}
+});
+if(bm.wave.circles.every(c=>c.resolved)){
+bm.wave=null;
+bm.nextAt=now+(bm.intervalMs||9000);
+changed=true;
+}
+if(changed)renderBossMechanicUI();
+else renderBossMechanicUI();
+}
+}
+function clickBossCircle(circleId){
+if(!combat||combat.finished||!combat.bossMechanic||!combat.bossMechanic.wave)return;
+const bm=combat.bossMechanic;
+const c=bm.wave.circles.find(x=>x.id===Number(circleId));
+if(!c||c.resolved)return;
+if(combat.currentTime>=c.expiresAt)return;
+c.resolved='hit';
+const enemy=getBossMechanicEnemy();
+if(enemy&&enemy.hp>0){
+const def=bm.def||{};
+const bonus=Math.max(1,Math.round(enemy.maxHp*(def.bonusPct||0.1)));
+enemy.hp=Math.max(0,enemy.hp-bonus);
+addCombatLog('<span class="log-block">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': круг отражает вой! ',' — circle reflects the howl! ')+formatUnitName(enemy)+' <strong>−'+bonus+' HP</strong></span>');
+if(enemy.hp<=0)cancelUnitAttackAnimation(enemy);
+animateHit(enemy.id,false,bonus/enemy.maxHp);
+spawnDamageNumber(enemy.id,bonus,false,false,false);
+}
+if(bm.wave&&bm.wave.circles.every(x=>x.resolved)){
+bm.wave=null;
+bm.nextAt=combat.currentTime+(bm.intervalMs||9000);
+}
+updateCombatBars();
+renderBossMechanicUI();
+if(combat.enemies.every(e=>e.hp<=0))endCombatVictory();
+}
+function renderBossMechanicUI(){
+const el=document.getElementById('boss-mechanic');
+if(!el)return;
+if(!combat||combat.finished||!combat.bossMechanic||!combat.bossMechanic.wave){
+el.style.display='none';
+el.innerHTML='';
+return;
+}
+const bm=combat.bossMechanic;
+const def=bm.def||{};
+el.style.display='flex';
+let html='<div class="bm-title">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+'</div><div class="bm-circles">';
+bm.wave.circles.forEach(c=>{
+const left=Math.max(0,c.expiresAt-combat.currentTime);
+const ratio=c.durationMs>0?Math.max(0,Math.min(1,left/c.durationMs)):0;
+const cls='boss-circle'+(c.resolved==='hit'?' hit':(c.resolved==='miss'?' miss':''));
+html+='<button type="button" class="'+cls+'" data-boss-circle="'+c.id+'" '+(c.resolved?'disabled':'onclick="clickBossCircle('+c.id+')"')+' title="'+L('Нажмите, чтобы отразить вой','Tap to reflect the howl')+'">'+
+'<span class="bc-ring" style="transform:scale('+ratio.toFixed(3)+')"></span>'+
+'<span class="bc-icon">'+(c.resolved==='hit'?'🛡':(c.resolved==='miss'?'💥':(def.icon||'🐺')))+'</span>'+
+'<span class="bc-time">'+(c.resolved?'':(left/1000).toFixed(1)+L('с','s'))+'</span>'+
+'</button>';
+});
+html+='</div>';
+el.innerHTML=html;
+}
 function renderCombatUI(){
 if(!combat)return;
 buildCombatSide('combat-allies',combat.allies);
 buildCombatSide('combat-enemies',combat.enemies);
 updateCombatBars();
 updateCombatActions();
+renderBossMechanicUI();
 }
 function buildCombatSide(containerId,units){
 const c=document.getElementById(containerId);
@@ -990,12 +1178,12 @@ c.innerHTML='';
 c.classList.toggle('duo',units.length>1);
 units.forEach(unit=>{
 const unitEl=document.createElement('div');
-unitEl.className='combat-unit'+(unit.isPlayer?' is-player':'');
+unitEl.className='combat-unit'+(unit.isPlayer?' is-player':'')+(unit.isElite?' elite':'')+(unit.isBoss?' boss':'');
 unitEl.setAttribute('data-combat-id',unit.id);
 unitEl.innerHTML=
 '<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span></div>'+(unit.weaponIcon?'<span class="cu-weapon"><span class="cu-weapon-glyph">'+unit.weaponIcon+'</span></span>':'')+
 '<div class="cu-info">'+
-'<div class="cu-name-row"><span class="cu-name">'+tr(unit.name)+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
+'<div class="cu-name-row"><span class="cu-name">'+(unit.isElite?'<span class="cu-elite-star">⭐</span> ':'')+formatUnitName(unit)+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+
 '</div>';
 c.appendChild(unitEl);
@@ -1024,10 +1212,12 @@ return;
 }
 const enemy=combat.enemies[0];
 el.style.display='flex';
+const penBadge=combat.penaltyKind==='zero'?'<span class="fs-penalty">'+L('штраф: без опыта/лута','penalty: no XP/loot')+'</span>':(combat.penaltyKind==='half'?'<span class="fs-penalty">'+L('штраф ×0.5','penalty ×0.5')+'</span>':'');
 el.innerHTML=
-'<span class="fs-name">🏹 '+tr(enemy.name)+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
+'<span class="fs-name">🏹 '+(enemy.isElite?'⭐ ':'')+formatUnitName(enemy)+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
 '<span>'+L('Серия: ','Streak: ')+'<strong>'+farmSession.kills+'</strong></span>'+
 '<span>💰 <strong>+'+farmSession.credits+'</strong></span>'+
 '<span>✨ <strong>+'+farmSession.xp+'</strong></span>'+
+penBadge+
 '<span class="fs-hint">'+L('непрерывная охота','continuous hunt')+'</span>';
 }

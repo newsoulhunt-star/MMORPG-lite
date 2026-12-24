@@ -43,10 +43,10 @@ const cyr=/[А-Яа-яЁё]/;
  $('login-user').value='Hero';$('login-pass').value='x';w.submitLogin({preventDefault(){}});
  assert(w.eval('currentScreen')==='creation','после входа открывается создание персонажа');
  assert(q('#screen-creation').textContent.includes('Character Creation'),'заголовок создания переведён');
- assert(q('.cb-name').textContent==='Warrior' && q('.cb-desc').textContent==='Weapon master: bleeds, armor crushing and heavy strikes.','классы и описания переведены');
+ assert(q('.cb-name').textContent==='Warrior' && q('.cb-desc').textContent==='Weapon master: armor crushing and heavy strikes.','классы и описания переведены');
  $('btn-create-confirm').disabled=true;
  w.selectCreationClass('warrior');
- assert(q('#screen-creation').textContent.includes('Warrior') && q('#screen-creation').textContent.includes('Weapon master: bleeds, armor crushing and heavy strikes.'),'выбранный класс переведён');
+ assert(q('#screen-creation').textContent.includes('Warrior') && q('#screen-creation').textContent.includes('Weapon master: armor crushing and heavy strikes.'),'выбранный класс переведён');
  assert(q('#screen-creation').textContent.includes('Humans') && q('#screen-creation').textContent.includes('Male') && q('#screen-creation').textContent.includes('Base Class'),'раса, пол и класс переведены');
  w.confirmCreation();
  assert(w.eval('currentScreen')==='city','создание завершено');
@@ -56,7 +56,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
  w.switchTab('tavern');
  assert(!cyr.test($('screen-tavern').textContent),'таверна без русских строк');
- for(const s of ['The Drunken Boar Tavern','Search for the Ancient Scroll','Defeat any enemy.']){
+ for(const s of ['The Drunken Boar Tavern','First Hunt','Defeat any beast in the Dark Forest.']){
   assert($('screen-tavern').textContent.includes(s),'таверна: '+s);
  }
  /* квест ещё не принят: проверим кнопку Accept, затем примем квест */
@@ -80,10 +80,10 @@ const cyr=/[А-Яа-яЁё]/;
  w.closeModal();
  w.switchCharTab('skills');
  assert($('screen-character').textContent.includes('Skill Queue (auto-battle)') && $('skills-info').textContent.includes('Warrior'),'вкладка умений переведена');
- assert($('active-skills-list').textContent.includes('Cleaving Slash') && $('active-skills-list').textContent.includes('Blood Strike'),'названия умений переведены');
- assert($('passive-skills-list').textContent.includes('Might') && $('passive-skills-list').textContent.includes('Thick Skin'),'пассивки переведены');
- w.openSkillDetail('w_bloodstrike');
- assert($('modal-title').textContent.includes('Blood Strike') && $('modal-body').textContent.includes('Attack with lifesteal.') && q('#modal-actions').textContent.includes('Unlock (1 point)'),'модалка умения переведена');
+ assert($('active-skills-list').textContent.includes('Cleaving Slash') && $('active-skills-list').textContent.includes('Crush'),'названия умений переведены');
+ assert($('passive-skills-list').textContent.includes('Basic Weapon Mastery') && $('passive-skills-list').textContent.includes('Basic Armor Mastery'),'пассивки переведены');
+ w.openSkillDetail('w_crush');
+ assert($('modal-title').textContent.includes('Crush') && $('modal-body').textContent.includes('Heavy strike with increased crit chance.') && q('#modal-actions').textContent.includes('Unlock (1 point)'),'модалка умения переведена');
  w.closeModal();
  w.openQueuePicker(0);
  assert($('modal-title').textContent==='Skill queue slot 1' && $('modal-body').textContent.includes('Choose a skill for slot 1'),'выбор умений в очередь переведён');
@@ -104,7 +104,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(!cyr.test($('screen-blacksmith').textContent) && $('screen-blacksmith').textContent.includes('Skill “Blacksmith”:') && $('screen-blacksmith').textContent.includes('Exceptional chance:'),'кузница переведена');
  /* бой на английском */
  w.switchTab('forest');
- assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS'),'лес и босс переведены');
+ assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS') && $('screen-forest').textContent.includes('Alpha Wolf'),'лес и босс переведены');
  w.startCombat('rat','forest');
  assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'бой начался');
  assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Hero'),'имена в бою переведены');

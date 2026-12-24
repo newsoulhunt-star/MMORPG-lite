@@ -195,6 +195,10 @@ state.race=creationRace;
 state.gender=creationGender;
 state.nick=nick;
 state.classId=creationClass;
+state.profession=null;
+state.bossCooldown={};
+state.skillCooldowns={};
+state.skills=getDefaultSkills();
 state.baseStats={...creationTempStats};
 state.freePoints=creationTempFree;
 state.skillPoints=2;
@@ -203,7 +207,6 @@ state.level=1;
 state.xp=0;
 state.gauge=0;
 state.quests=getDefaultQuests();
-state.skills=getDefaultSkills();
 state.passiveSlots=new Array(PASSIVE_SLOT_COUNT).fill(null);
 state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
 /* Стартовое NG-оружие класса и простая экипировка сразу надеваются, а не лежат в сумке */
@@ -224,7 +227,7 @@ renderAll();
 }
 /* ============ CLASS / SKILLS ============ */
 function getActiveSkill(skillId){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return null;
 return cls.active.find(s=>s.id===skillId)||null;
 }
@@ -281,7 +284,7 @@ if(parts.length)return parts.join(', ');
 return tr(sk.desc);
 }
 function openSkillDetail(skillId){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
 let sk=null,isPassive=false;
 for(const s of cls.active)if(s.id===skillId){sk=s;break}
@@ -315,6 +318,8 @@ showModal(langTitle(sk.name),body,actions);
 }
 function langTitle(name){return tr(name)}
 function unlockOrUpgradeSkill(skillId){
+const cls=getClassDef();
+if(!cls||(!cls.active.some(s=>s.id===skillId)&&!cls.passive.some(s=>s.id===skillId)))return;
 const lv=state.skills[skillId]||0;
 if(lv>=10){showToast(L('Максимальный уровень','Maximum level'));return}
 if(state.skillPoints<=0){showToast(L('Нет очков умений','No skill points'));return}
@@ -737,36 +742,66 @@ function discardQuestItem(qid){
 showModal(L('Выбросить квестовый предмет?','Discard quest item?'),
 '<div>'+L('Вы уверены, что хотите выбросить квестовый предмет? Это может усложнить выполнение задания.','Are you sure you want to discard the quest item? This may make the quest harder to complete.')+'</div>',
 [
-{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{if(qid==='scroll'){state.quests.scroll.ready=false;state.quests.scroll.status='active'}saveState();renderAll();showToast(L('Квестовый предмет выброшен','Quest item discarded'))}},
+{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{if(qid==='scroll'&&state.quests.scroll)state.quests.scroll.ready=false;saveState();renderAll();showToast(L('Квестовый предмет выброшен','Quest item discarded'))}},
 {label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }
 /* ============ QUEST / TAVERN / SHOP / MINE / BLACKSMITH ============ */
-function acceptQuest(qid){if(!state.quests[qid])return;state.quests[qid].status='active';saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name))}
+function isQuestUnlocked(qid){
+const q=QUESTS[qid];
+if(!q)return false;
+if(q.after){
+const prev=state.quests[q.after];
+if(!prev||prev.status!=='completed')return false;
+}
+return true;
+}
+function acceptQuest(qid){
+if(!state.quests[qid]||!QUESTS[qid])return;
+if(!isQuestUnlocked(qid)){showToast(L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
+state.quests[qid].status='active';
+if(state.quests[qid].ready===undefined)state.quests[qid].ready=false;
+saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
+}
 function checkQuestReady(qid){
 const q=QUESTS[qid];
 if(!q)return false;
-if(qid==='scroll')return state.quests.scroll.status==='active'&&state.quests.scroll.ready===true;
-if(qid==='materials'){if(state.quests.materials.status!=='active')return false;return Object.keys(q.cost).every(m=>(state.materials[m]||0)>=q.cost[m])}
-if(qid==='dragon')return state.quests.dragon.status==='active'&&state.quests.dragon.ready===true;
-return false;
+const st=state.quests[qid];
+if(!st||st.status!=='active')return false;
+if(q.cost){
+const ok=Object.keys(q.cost).every(m=>(state.materials[m]||0)>=q.cost[m]);
+if(!ok)return false;
+}
+if(!q.goal)return st.ready===true;
+if(q.goal.type==='level')return state.level>=(q.goal.level||1);
+return st.ready===true;
+}
+function getQuestProgressText(qid){
+const q=QUESTS[qid];
+if(!q||!q.goal)return '';
+if(q.goal.type==='kill'){
+const t=FOREST_ENEMIES.find(e=>e.id===q.goal.enemyId);
+return t?L('Цель: ','Target: ')+tr(t.name):'';
+}
+if(q.goal.type==='level')return L('Цель: уровень ','Target: level ')+(q.goal.level||1)+' ('+Math.min(state.level,q.goal.level||1)+'/'+(q.goal.level||1)+')';
+if(q.goal.type==='kill_any')return L('Цель: любой зверь в Тёмном лесу','Target: any beast in the Dark Forest');
+return '';
 }
 function completeQuest(qid){
 const q=QUESTS[qid];
 if(!q)return;
 if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','Conditions not met'));return}
-if(qid==='materials')Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
-if(qid==='scroll')state.quests.scroll.ready=false;
-if(qid==='dragon')state.quests.dragon.ready=false;
+if(q.cost)Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
 state.quests[qid].status='completed';
+state.quests[qid].ready=false;
 if(q.reward.credits)state.credits+=q.reward.credits;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}
 if(q.reward.skillPoints)state.skillPoints+=q.reward.skillPoints;
-const xpRes=addXp(100);
+const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 saveState();
 renderAll();
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+q.reward.credits+' '+L('кр.','cr.')+'</strong>'+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('кр.','cr.')+'</strong>'+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
@@ -844,7 +879,7 @@ const p=calcDerivedStats(state.baseStats,state.equipped);
 const curHp=Math.max(0,Math.min(state.currentHp,p.maxHp));
 const hpPct=p.maxHp>0?Math.max(0,Math.min(100,(curHp/p.maxHp)*100)):0;
 const xpPct=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(state.xp/xpNeeded(state.level))*100));
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 const creditsEl=document.getElementById('hdr-credits');
 if(creditsEl)creditsEl.textContent=state.credits;
 const lvlEl=document.getElementById('hdr-char-lvl');
@@ -868,7 +903,7 @@ if(hpWrap)hpWrap.title=L('Здоровье: ','Health: ')+curHp+' / '+p.maxHp;
 const xpWrap=document.getElementById('hud-xp-wrap');
 if(xpWrap)xpWrap.title=L('Опыт: ','XP: ')+(state.level>=MAX_LEVEL?L('МАКС','MAX'):state.xp+' / '+xpNeeded(state.level));
 const classIconEl=document.getElementById('hud-class-icon');
-if(classIconEl&&cls)classIconEl.textContent=cls.icon;
+if(classIconEl&&cls)classIconEl.textContent=cls.titleIcon||cls.icon;
 const hudAvatar=document.getElementById('hud-avatar');
 if(hudAvatar)hudAvatar.textContent=getGenderAvatar(state.gender);
 updateMuteIcon();
@@ -894,13 +929,17 @@ container.innerHTML='';
 Object.keys(QUESTS).forEach(qid=>{
 const q=QUESTS[qid];
 const st=state.quests[qid]||{status:'none'};
+const unlocked=isQuestUnlocked(qid);
 const card=document.createElement('div');
-card.className='quest-card';
+card.className='quest-card'+(unlocked?'':' locked');
 let statusText='',btnHtml='';
-if(st.status==='none'){statusText=L('Не принято.','Not accepted.');btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>'}
+if(!unlocked){
+ const prev=q.after&&QUESTS[q.after]?tr(QUESTS[q.after].name):'';
+ statusText='<span style="color:var(--muted)">'+L('Сначала завершите: ','Complete first: ')+prev+'</span>';
+}else if(st.status==='none'){statusText=L('Не принято.','Not accepted.')+' <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>';btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>'}
 else if(st.status==='active'){
 if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Готово!','Ready!')+'</strong>';btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">'+L('Сдать','Turn in')+'</button>'}
-else{statusText='<strong>'+L('В процессе','In progress')+'</strong>.'}
+else{statusText='<strong>'+L('В процессе','In progress')+'</strong>. <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>'}
 }else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
 const rewardText=[];
 if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('кр.','cr.'));
@@ -908,7 +947,7 @@ if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат',
 if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' '+L('умений','skills'));
 card.innerHTML='<div class="quest-title">'+tr(q.name)+'</div>'+
 '<div class="quest-desc">'+tr(q.desc)+'</div>'+
-'<div class="quest-status'+(st.status==='active'&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
+'<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
 (btnHtml?'<div class="quest-actions">'+btnHtml+'</div>':'');
 container.appendChild(card);
 });
@@ -1061,7 +1100,7 @@ listEl.innerHTML='';
 const now=Date.now();
 FOREST_ENEMIES.forEach(enemy=>{
 let cdSec=0;
-if(enemy.id==='young_dragon'&&state.bossCooldown&&state.bossCooldown[enemy.id]>now){
+if(enemy.isBoss&&state.bossCooldown&&state.bossCooldown[enemy.id]>now){
 cdSec=Math.ceil((state.bossCooldown[enemy.id]-now)/1000);
 }
 const card=document.createElement('div');
@@ -1069,16 +1108,20 @@ card.className='compact-card'+(enemy.isBoss?' boss':'');
 let btnHtml=cdSec>0
 ?'<button class="btn" disabled>⏳ '+cdSec+' '+L('с','s')+'</button>'
 :'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\'forest\')">'+L('🏹 Охотиться','🏹 Hunt')+'</button>';
+const mechHtml=enemy.isBoss&&enemy.mechanic?'<div class="compact-card-note">'+enemy.mechanic.icon+' '+tr(enemy.mechanic.name)+L(': кликайте по кругам, чтобы блокировать и наносить урон',': tap the circles to block and deal damage')+'</div>':'';
 card.innerHTML=
-(enemy.isBoss?'<div class="compact-card-boss-tag">'+L('🐉 БОСС','🐉 BOSS')+'</div>':'')+
+(enemy.isBoss?'<div class="compact-card-boss-tag">'+L('🐺 БОСС','🐺 BOSS')+'</div>':'')+
 '<div class="compact-card-head">'+
 '<span class="compact-card-icon">'+enemy.avatar+'</span>'+
 '<span class="compact-card-name">'+tr(enemy.name)+'</span>'+
 '<span class="compact-card-lvl">Lvl '+enemy.level+'</span>'+
 '</div>'+
+mechHtml+
 btnHtml;
 listEl.appendChild(card);
 });
+const noteEl=document.getElementById('forest-note');
+if(noteEl)noteEl.textContent=L('Редкий элитный противник (3%): усиленные статы, двойные кредиты, больше лута и коллекционный трофей. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits, extra loot and a collectible trophy. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
 }
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');
@@ -1130,9 +1173,9 @@ const infoEl=document.getElementById('skills-info');
 const activeEl=document.getElementById('active-skills-list');
 const passiveEl=document.getElementById('passive-skills-list');
 if(!infoEl||!activeEl||!passiveEl)return;
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
-infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+cls.icon+' '+tr(cls.name)+'</strong> • '+L('Очки умений: ','Skill points: ')+'<strong>'+state.skillPoints+'</strong>';
+infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+(cls.titleIcon||cls.icon)+' '+tr(cls.title)+'</strong>'+(cls.profession?' <span style="color:var(--muted)">('+tr(cls.role||'')+')</span>':'')+' • '+L('Очки умений: ','Skill points: ')+'<strong>'+state.skillPoints+'</strong>';
 const titleEl=document.getElementById('passive-col-title');
 if(titleEl)titleEl.textContent=L('Пассивные (выберите ','Passive (choose ')+getPassiveSlotCount()+')';
 renderQueueSlots();
@@ -1145,7 +1188,7 @@ function renderQueueSlots(){
 const el=document.getElementById('queue-slots');
 if(!el)return;
 el.innerHTML='';
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 for(let i=0;i<4;i++){
 const slotId=state.skillQueue[i];
 const sk=slotId?cls.active.find(s=>s.id===slotId):null;
@@ -1167,7 +1210,7 @@ el.appendChild(slot);
 }
 }
 function openQueuePicker(slotIndex){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
 let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">'+L('Выберите умение для слота ','Choose a skill for slot ')+(slotIndex+1)+'. '+L('В автобою сначала применяются готовые умения из очереди, базовая атака — когда остальные недоступны.','Auto-battle uses ready skills from the queue first; the basic attack is used when the others are unavailable.')+'</div><div class="queue-picker-list">';
 cls.active.forEach(sk=>{
@@ -1201,6 +1244,8 @@ closeModal();
 showToast(L('Слот ','Slot ')+(slotIndex+1)+L(' очищен',' cleared'));
 }
 function setQueueSlot(slotIndex,skillId){
+const cls=getClassDef();
+if(!cls||!cls.active.some(s=>s.id===skillId)||(state.skills[skillId]||0)<1)return;
 state.skillQueue[slotIndex]=skillId;
 saveState();
 syncCombatQueue();
@@ -1212,7 +1257,7 @@ function getPassiveSlotCount(){return typeof PASSIVE_SLOT_COUNT==='number'?PASSI
 function renderPassiveSlots(){
 const el=document.getElementById('passive-slots');
 if(!el)return;
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
 el.innerHTML='';
 for(let i=0;i<getPassiveSlotCount();i++){
@@ -1233,7 +1278,7 @@ for(let i=0;i<getPassiveSlotCount();i++){
 }
 }
 function openPassivePicker(slotIndex){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls)return;
 const unlocked=cls.passive.filter(sk=>(state.skills[sk.id]||0)>0);
 let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">'+L('Выберите пассивное умение для слота ','Choose a passive skill for slot ')+(slotIndex+1)+'. '+L('Работают только выбранные пассивки (слотов: ','Only selected passives take effect (slots: ')+getPassiveSlotCount()+').</div>';
@@ -1261,7 +1306,7 @@ actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
 showModal(L('Слот пассивки ','Passive slot ')+(slotIndex+1),html,actions);
 }
 function setPassiveSlot(slotIndex,skillId){
-const cls=CLASSES[state.classId];
+const cls=getClassDef();
 if(!cls||slotIndex<0||slotIndex>=getPassiveSlotCount())return;
 const sk=cls.passive.find(p=>p.id===skillId);
 if(!sk)return;
@@ -1355,6 +1400,60 @@ html+='<div class="stat-block">'+
 });
 el.innerHTML=html;
 }
+function getProfessionBonusText(bonuses){
+if(!bonuses)return '';
+const parts=[];
+const add=(v,txt)=>{if(v)parts.push('+'+v+' '+txt)};
+add(bonuses.pAtkFlat,L('Ф. атака','P. Attack'));
+add(bonuses.mAtkFlat,L('М. атака','M. Attack'));
+add(bonuses.pDefFlat,L('Ф. защита','P. Defense'));
+add(bonuses.mDefFlat,L('М. защита','M. Defense'));
+add(bonuses.hp,'HP');
+if(bonuses.critRating)parts.push('+'+bonuses.critRating/10+'% '+L('Крит','Crit'));
+return parts.join(', ');
+}
+function chooseProfession(profId){
+const prof=PROFESSIONS[profId];
+if(!prof)return false;
+if(state.level<10){showToast(L('Профессия откроется на 10 уровне','Profession unlocks at level 10'),'error');return false}
+if(prof.baseClass!==state.classId){showToast(L('Эта ветка недоступна для вашего класса','This branch is unavailable for your class'),'error');return false}
+if(state.profession===profId)return true;
+if(state.profession){showToast(L('Профессия уже выбрана','Profession already chosen'),'error');return false}
+if(!applyProfession(profId)){showToast(L('Не удалось выбрать профессию','Could not choose profession'),'error');return false}
+saveState();
+renderAll();
+showToast(L('Профессия выбрана: ','Profession chosen: ')+tr(prof.name),'success');
+return true;
+}
+function renderProfessionBox(){
+const el=document.getElementById('profession-box');
+if(!el)return;
+const cd=getClassDef();
+if(state.level<10){
+el.innerHTML='<div class="profession-locked">🔒 '+L('1-я профессия откроется на 10 уровне','1st profession unlocks at level 10')+'</div>';
+return;
+}
+if(state.profession&&cd){
+const prof=PROFESSIONS[state.profession];
+let html='<div class="profession-chosen"><span class="prof-role-icon">'+prof.icon+'</span><div><div class="prof-chosen-title">'+tr(prof.name)+' <span class="prof-role">'+tr(prof.role)+'</span></div><div class="prof-desc">'+tr(prof.desc)+'</div>';
+const bt=getProfessionBonusText(prof.bonuses);
+if(bt)html+='<div class="prof-bonus">'+L('Бонусы','Bonuses')+': '+bt+'</div>';
+html+='<div class="prof-unlocks">'+L('Умения ветки','Branch skills')+': '+([].concat(prof.active||[],prof.passive||[]).map(s=>s.icon+' '+tr(s.name)).join(', '))+'</div></div></div>';
+el.innerHTML=html;
+return;
+}
+el.innerHTML='<div class="profession-prompt">✨ '+L('1-я профессия: выберите ветку (выбор необратим)','1st profession: choose a branch (irreversible)')+'</div>'+
+'<div class="profession-choices">'+Object.keys(PROFESSIONS).filter(pid=>PROFESSIONS[pid].baseClass===state.classId).map(pid=>{
+const prof=PROFESSIONS[pid];
+return '<button class="profession-choice" onclick="chooseProfession(\''+pid+'\')" title="'+tr(prof.desc)+'">'+
+'<span class="prof-choice-icon">'+prof.icon+'</span>'+
+'<span class="prof-choice-name">'+tr(prof.name)+'</span>'+
+'<span class="prof-choice-role">'+tr(prof.role)+'</span>'+
+'<span class="prof-choice-desc">'+tr(prof.desc)+'</span>'+
+'<span class="prof-choice-bonus">'+getProfessionBonusText(prof.bonuses)+'</span>'+
+'</button>';
+}).join('')+'</div>';
+}
 function renderCharacter(){
 const fpEl=document.getElementById('free-points');
 if(fpEl)fpEl.textContent=tempFree;
@@ -1366,7 +1465,7 @@ saveBtn.disabled=!hasUnsaved;
 }
 const d=calcDerivedStats(tempStats,state.equipped);
 const classNameEl=document.getElementById('stats-class-name');
-if(classNameEl)classNameEl.textContent=tr(CLASSES[state.classId].name);
+if(classNameEl){const cd=getClassDef();classNameEl.textContent=tr(cd.title);}
 const lvlEl=document.getElementById('stats-level');
 if(lvlEl)lvlEl.textContent=state.level;
 const xpEl=document.getElementById('stats-xp');
@@ -1375,6 +1474,7 @@ const need=xpNeeded(state.level);
 xpEl.textContent=state.level>=MAX_LEVEL?L('МАКС','MAX'):(state.xp+' / '+need);
 }
 renderDerivedStatsList(d);
+renderProfessionBox();
 renderSkillsTab();
 renderInventoryTab();
 }
