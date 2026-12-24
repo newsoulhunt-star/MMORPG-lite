@@ -1,5 +1,4 @@
 /* ============ SCREENS / NAV ============ */
-var splashTimer=null;
 var loginUser='';
 function hudPlayerKey(e){
 if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacter()}
@@ -23,7 +22,7 @@ const el=document.getElementById('screen-'+tabId);
 if(el)el.classList.add('active');
 document.body.classList.toggle('in-combat',tabId==='combat');
 document.body.classList.toggle('in-creation',tabId==='creation');
-document.body.classList.toggle('in-auth',tabId==='splash'||tabId==='login');
+document.body.classList.toggle('in-auth',tabId==='login');
 const fs=document.getElementById('farm-strip');
 if(fs&&tabId!=='combat')fs.style.display='none';
 updateHud();
@@ -31,6 +30,7 @@ if(tabId==='forest'){
 if(!forestTimer)forestTimer=setInterval(()=>{if(currentScreen==='forest')renderForestLobby()},1000);
 }else if(forestTimer){clearInterval(forestTimer);forestTimer=null}
 if(typeof applyI18n==='function'&&el)applyI18n(el);
+if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){if(!soundMuted&&typeof startMenuMusic==='function')startMenuMusic()}else if(typeof stopMenuMusic==='function')stopMenuMusic();
 }
 function openCharacter(){
 if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
@@ -1395,13 +1395,10 @@ renderForestLobby();
 if(typeof applyI18n==='function')applyI18n(document.getElementById('screen-'+currentScreen));
 }
 function goToLogin(){
-if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
-if(currentScreen==='login')return;
 showScreen('login');
 setTimeout(()=>{const inp=document.getElementById('login-user');if(inp&&currentScreen==='login')try{inp.focus()}catch(e){}},60);
 }
 function enterGameAfterLogin(){
-if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
 if(!state.created){
 creationClass=null;
 creationRace='human';
@@ -1445,7 +1442,6 @@ showModal(L('Сбросить прогресс?','Reset progress?'),
 function resetProgress(){
 clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;
 if(forestTimer){clearInterval(forestTimer);forestTimer=null}
-if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
 try{localStorage.removeItem(SAVE_KEY)}catch(e){}
 state=getDefaultState();
 validateState();
@@ -1462,11 +1458,7 @@ const lp=document.getElementById('login-pass');if(lp)lp.value='';
 goToLogin();
 showToast(L('Прогресс сброшен. Можно войти заново.','Progress reset. You can sign in again.'));
 }
-function startAuthFlow(){
-showScreen('splash');
-if(splashTimer)clearTimeout(splashTimer);
-splashTimer=setTimeout(()=>{if(currentScreen==='splash')goToLogin()},2200);
-}
+function startAuthFlow(){goToLogin()}
 /* КД умений тикают и вне боя (в бою их двигает combatTick) */
 function tickCooldownsOutsideCombat(){
 if(typeof currentScreen!=='undefined'&&currentScreen==='combat'&&typeof combat!=='undefined'&&combat&&!combat.finished)return;
@@ -1480,6 +1472,7 @@ if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
 if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_MS);
 /* Init */
 refreshLangUI();
+if(typeof updateMuteIcon==='function')updateMuteIcon();
 startAuthFlow();
 initLang();
 /* PWA: установка приложения и регистрация service worker (оболочка кэшируется для установки и офлайн-тестов) */
@@ -1493,7 +1486,6 @@ function updateInstallButtons(){
 }
 function installPwa(){
  if(isPwaStandalone()){showToast(L('Приложение уже установлено','The app is already installed'));return}
- if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
  if(deferredInstallPrompt){
   const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
   try{promptEvent.prompt()}catch(e){}

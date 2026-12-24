@@ -33,23 +33,22 @@
 </head>
 <body class="in-auth">
 <div class="container">
-<section id="screen-splash" class="screen auth-screen" onclick="goToLogin()">
-<div class="splash-wrap" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToLogin()}">
-<div class="splash-emblem">🏰</div>
-<div class="splash-title">Старый Город</div>
-<div class="splash-subtitle">Браузерная РПГ</div>
-<div class="splash-divider"><span>✦</span></div>
-<div class="splash-tagline">Тёмный лес • Древние тайны • Путь героя</div>
-<div class="splash-loader"><div class="splash-loader-bar"></div></div>
-<div class="splash-hint">Нажмите, чтобы войти</div>
-<button class="btn-secondary splash-install-btn btn-install" id="btn-install-splash" type="button" onclick="event.stopPropagation();installPwa()" title="Установить приложение">📲 <span>Установить приложение</span></button>
-</div>
-</section>
 <section id="screen-login" class="screen auth-screen">
+<div class="login-bg" aria-hidden="true">
+<div class="lb-stars"></div>
+<div class="lb-moon"></div>
+<div class="lb-fog lb-fog-a"></div>
+<div class="lb-fog lb-fog-b"></div>
+<div class="lb-castle">🏰</div>
+<div class="lb-trees"></div>
+<div class="lb-embers"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="lb-vignette"></div>
+</div>
 <div class="login-card">
 <div class="login-emblem">🏰</div>
 <div class="login-title">Старый Город</div>
-<div class="login-subtitle">Вход в игру</div>
+<div class="login-subtitle">Браузерная РПГ • Вход в игру</div>
+<div class="login-divider"><span>✦</span></div>
 <form id="login-form" class="login-form" onsubmit="submitLogin(event)">
 <label class="login-label" for="login-user">Логин</label>
 <input class="login-input" id="login-user" type="text" autocomplete="username" placeholder="Любой логин" maxlength="32">
@@ -339,6 +338,7 @@
 </section>
 </div>
 <div id="toast-container"></div>
+<button class="hud-btn auth-mute-fab" id="btn-mute-auth" type="button" onclick="toggleMute()" title="Звук">🔊</button>
 <button class="lang-btn lang-fab" id="lang-fab" type="button" onclick="toggleLang()" title="Язык / Language">RU</button>
 <div id="modal-backdrop" class="modal-backdrop" style="display:none">
 <div class="modal-window">

@@ -15,7 +15,7 @@ assert(/<link rel="icon"[^>]*icons\/icon-32\.png/.test(html),'favicon подкл
 const game=read('game.js');
 assert(game.includes("navigator.serviceWorker.register('sw.js')"),'game.js регистрирует service worker');
 assert(game.includes("/^https?:$/.test(location.protocol)"),'регистрация SW только по http(s)');
-assert(html.includes('btn-install-login')&&html.includes('btn-install-splash'),'кнопки установки на splash и экране входа');
+assert(html.includes('btn-install-login')&&!html.includes('screen-splash'),'кнопка установки на объединённом экране входа');
 assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
 assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
 
@@ -50,9 +50,8 @@ for(const [file,size] of [['icons/icon-192.png',192],['icons/icon-512.png',512],
  for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){
   const s=w.document.createElement('script');s.textContent=read(f);w.document.body.appendChild(s);
  }
- w.eval('if(splashTimer){clearTimeout(splashTimer);splashTimer=null}');
  assert(w.eval('isPwaStandalone()')===false,'в браузере режим standalone не активен');
- assert(w.document.getElementById('btn-install-login').style.display!=='none'&&w.document.getElementById('btn-install-splash').style.display!=='none','кнопки установки видны в браузере');
+ assert(w.document.getElementById('btn-install-login').style.display!=='none','кнопка установки видна в браузере');
  w.eval("deferredInstallPrompt={prompt(){window.__installPrompted=true},userChoice:Promise.resolve({outcome:'accepted'})};installPwa();");
  assert(w.__installPrompted===true,'installPwa вызывает системный prompt при beforeinstallprompt');
  w.eval('deferredInstallPrompt=null;installPwa();');
@@ -67,7 +66,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v3','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v4','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(exists(u==='./'?'index.html':u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

@@ -11,19 +11,23 @@ function boot(pre){
 }
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 (async()=>{
- // 1. splash click and auto-transition
+ // 1. объединённый экран: анимированная заставка-фон + окно логина поверх
  let {w,errs}=boot();
  const $=id=>w.document.getElementById(id), ev=c=>w.eval(c);
  assert(w.document.body.classList.contains('in-auth'),'body starts in-auth (no HUD flash)');
  assert(!$('screen-city').classList.contains('active'),'city not active at load');
- const wrap=w.document.querySelector('.splash-wrap');
- wrap.click();
- assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active'),'clicking splash wrap (bubbles to section) shows login');
- w.close();
- // 2. auto splash timer
- ({w,errs}=boot());
- await new Promise(r=>setTimeout(r,2350));
- assert(w.eval('currentScreen')==='login','splash auto-transitions to login after timer');
+ assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active'),'at load the combined login screen is active');
+ assert(!$('screen-splash'),'separate splash screen removed');
+ const bg=w.document.querySelector('#screen-login .login-bg');
+ const card=w.document.querySelector('#screen-login .login-card');
+ assert(bg&&card&&bg.querySelector('.lb-castle')&&bg.querySelector('.lb-embers'),'animated splash background is inside login');
+ assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'procedural menu music functions exist');
+ w.startMenuMusic=function(){w.__musicStarted=true};
+ w.stopMenuMusic=function(){w.__musicStopped=true};
+ w.showScreen('city');
+ assert(w.__musicStopped===true,'leaving auth stops menu music');
+ w.goToLogin();
+ assert(w.__musicStarted===true && ev('currentScreen')==='login','returning to login starts menu music');
  // submit via form event
  w.document.getElementById('login-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
  assert(w.eval('currentScreen')==='creation','form submit with empty creds enters creation');

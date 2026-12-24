@@ -11,9 +11,10 @@ const $=id=>w.document.getElementById(id), ev=c=>w.eval(c), q=s=>w.document.quer
 const log=(...a)=>console.log(...a);
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log('ok -',m)};
 (async()=>{
- assert(ev('currentScreen')==='splash','init shows splash');
- assert(w.document.body.classList.contains('in-auth'),'in-auth on splash');
- assert($('screen-splash').classList.contains('active'),'splash section active');
+ assert(ev('currentScreen')==='login','init shows combined login screen');
+ assert(w.document.body.classList.contains('in-auth'),'in-auth on login');
+ assert($('screen-login').classList.contains('active'),'login section active');
+ assert(q('#screen-login .login-bg')&&q('#screen-login .login-card'),'animated splash background with login card on top');
  w.goToLogin();
  assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active'),'goToLogin shows login');
  $('login-user').value='test_user';$('login-pass').value='anypass';
@@ -87,7 +88,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(css.includes('.stats-panel-left #stats-rows'),'left stats layout');
  assert(css.includes('.stats-panel-right #derived-stats-list'),'right stats layout');
  assert(css.includes('.derived-row{') && css.includes('line-height:1.22'),'derived row spacing');
- assert(css.includes('#screen-splash') && css.includes('.login-card'),'splash/login styles');
+ assert(css.includes('.login-bg') && css.includes('.lb-castle') && css.includes('.login-card'),'combined splash/login styles');
  log('errors',errs);
  assert(errs.length===0,'no runtime errors');
  process.exit(process.exitCode||0);

@@ -13,33 +13,31 @@ function mount(savedLang){
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const cyr=/[А-Яа-яЁё]/;
 (async()=>{
- /* 1. RU по умолчанию, переключатель на splash, сохранение выбора */
+ /* 1. RU по умолчанию, переключатель на объединённом экране, сохранение выбора */
  const a=mount();
  let w=a.w;
  const $=id=>w.document.getElementById(id);
  const q=s=>w.document.querySelector(s);
  assert(w.eval('uiLang')==='ru' && w.document.documentElement.lang==='ru','по умолчанию русский язык');
- assert(cyr.test(q('#screen-splash').textContent) && q('#screen-splash').textContent.includes('Старый Город'),'splash на русском');
+ assert(cyr.test(q('#screen-login').textContent) && q('#screen-login').textContent.includes('Старый Город'),'экран входа на русском');
  assert($('lang-fab').textContent==='RU' && $('btn-lang').textContent==='RU','кнопки языка показывают RU');
  $('lang-fab').click();
  assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','клик по кнопке включает английский');
  assert(w.localStorage.getItem('old_city_lang')==='en','выбор языка сохранён в localStorage');
  assert(w.eval('state.lang')==='en','язык синхронизирован с state.lang');
  assert($('lang-fab').textContent==='EN' && $('btn-lang').textContent==='EN','кнопки языка показывают EN');
- assert(q('#screen-splash').textContent.includes('Old City') && q('#screen-splash').textContent.includes('Browser RPG'),'splash переведён на английский');
- assert(q('#screen-login').textContent.includes('Sign in') && !cyr.test(q('#screen-login').textContent),'экран входа переведён');
+ assert(q('#screen-login').textContent.includes('Old City') && q('#screen-login').textContent.includes('Browser RPG') && !cyr.test(q('#screen-login').textContent),'объединённый экран переведён на английский');
  assert($('login-user').getAttribute('placeholder')==='Any login','placeholder логина переведён');
  $('btn-lang').click();
  assert(w.eval('uiLang')==='ru' && w.localStorage.getItem('old_city_lang')==='ru','повторный клик возвращает русский');
- assert(q('#screen-splash').textContent.includes('Старый Город') && q('#screen-login').textContent.includes('Войти в игру'),'русские тексты восстановлены');
- assert(a.errs.length===0,'нет ошибок при переключении на splash');
+ assert(q('#screen-login').textContent.includes('Старый Город') && q('#screen-login').textContent.includes('Войти в игру'),'русские тексты восстановлены');
+ assert(a.errs.length===0,'нет ошибок при переключении языка на экране входа');
 
  /* 2. Сохранённый EN применяется сразу при загрузке, проходит по всем экранам */
  const b=mount('en');
  w=b.w;
  assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','сохранённый английский применён при загрузке');
- assert(q('#screen-splash').textContent.includes('Old City') && !cyr.test(q('#screen-splash').textContent),'splash сразу английский');
- assert(q('#screen-login').textContent.includes('Sign in'),'login сразу английский');
+ assert(q('#screen-login').textContent.includes('Old City') && !cyr.test(q('#screen-login').textContent),'экран входа сразу английский');
  w.goToLogin();
  assert(w.eval('currentScreen')==='login','переход на экран входа');
  $('login-user').value='Hero';$('login-pass').value='x';w.submitLogin({preventDefault(){}});
