@@ -27,7 +27,7 @@ const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
 assert(css.includes('flex:0 1 330px;min-width:150px;max-width:330px'),'блок персонажа ограничен по ширине (330px)');
 assert(/\.hud-bar\{[^}]*height:14px/.test(css),'высота полоски оптимизирована (14px)');
 assert(css.includes('.hud-bars{display:flex;flex-direction:column;gap:3px;width:100%}'),'полоски на всю ширину колонки');
-w.addXp(100);
+w.addXp(ev('xpNeeded(1)'));
 w.renderAll();
 assert(/^\d+$/.test($('hdr-char-lvl').textContent) && $('hdr-char-lvl').textContent==='2','после уровня: '+$('hdr-char-lvl').textContent);
 assert($('hud-name').textContent==='Арагорн','ник остаётся после уровня');

@@ -160,7 +160,7 @@ const FOREST_RESPAWN_DELAY_MS=800;
 
 /* ============ DERIVED STATS ============ */
 function getPlayerLevel(){return state.level||1}
-function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return level*100}
+function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return XP_TABLE[level-1]||0}
 function miningXpNeeded(level){return level*20}
 function blacksmithXpNeeded(level){return level*40}
 function calcDerivedStats(statsObj,equippedObj,classId,skills){
