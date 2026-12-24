@@ -69,12 +69,12 @@ function clearRespawnTimer(){
 if(combat&&combat.respawnTimer){clearTimeout(combat.respawnTimer);combat.respawnTimer=null}
 }
 function startCombat(enemyId,source,isRespawn){
-if(combat&&!combat.finished){showToast('Бой уже идёт');return}
+if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 let carryLogs=null;
 if(combat){carryLogs=Array.isArray(combat.logs)?combat.logs.slice():null;clearRespawnTimer();stopCombatTick();combat=null}
-if(state.currentHp<=0){showToast('У вас 0 HP. Обратитесь к знахарке','error');return}
+if(state.currentHp<=0){showToast(L('У вас 0 HP. Обратитесь к знахарке','You have 0 HP. Visit the healer'),'error');return}
 if(enemyId==='young_dragon'&&state.bossCooldown&&state.bossCooldown[enemyId]>Date.now()){
-showToast('Босс восстанавливается: '+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+'с','error');
+showToast(L('Босс восстанавливается: ','Boss is recovering: ')+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+L('с','s'),'error');
 return;
 }
 const list=source==='forest'?FOREST_ENEMIES:ARENA_BOTS;
@@ -102,15 +102,15 @@ carryLogs:isRespawn?carryLogs:null
 });
 }
 function start2v2Combat(){
-if(combat&&!combat.finished){showToast('Бой уже идёт');return}
+if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 if(combat){clearRespawnTimer();stopCombatTick();combat=null}
 farmSession=null;
-if(state.currentHp<=0){showToast('У вас 0 HP','error');return}
+if(state.currentHp<=0){showToast(L('У вас 0 HP','You have 0 HP'),'error');return}
 const player=buildPlayerCombatant();
 const ally=buildCombatantFromTemplate(ALLY_TEMPLATE,0);
 const guard=ARENA_BOTS.find(b=>b.id==='novice_guard');
-const e1=buildCombatantFromTemplate(guard,0,{name:'Стражник-1'});
-const e2=buildCombatantFromTemplate(guard,1,{name:'Стражник-2'});
+const e1=buildCombatantFromTemplate(guard,0,{name:L('Стражник-1','Guard-1')});
+const e2=buildCombatantFromTemplate(guard,1,{name:L('Стражник-2','Guard-2')});
 startGeneralCombat({
 source:'arena',mode:'2v2',
 allies:[player,ally],enemies:[e1,e2],
@@ -177,9 +177,9 @@ toggleCombatLog(false);
 }
 if(cfg.isRespawn&&farmSession){
 playSound('respawn');
-addCombatLog('<span class="log-sys">🌲 Новый противник: '+combat.enemies[0].name+'. Серия охоты: '+farmSession.kills+'</span>');
+addCombatLog('<span class="log-sys">'+L('🌲 Новый противник: ','🌲 New enemy: ')+tr(combat.enemies[0].name)+L('. Серия охоты: ','. Hunt streak: ')+farmSession.kills+'</span>');
 }else{
-addCombatLog('<span class="log-sys">Бой начался! '+(cfg.mode==='2v2'?'2 на 2.':'Противник: '+combat.enemies[0].name+'.')+'</span>');
+addCombatLog('<span class="log-sys">'+L('Бой начался! ','Battle started! ')+(cfg.mode==='2v2'?L('2 на 2.','2v2.'):L('Противник: ','Enemy: ')+tr(combat.enemies[0].name)+'.')+'</span>');
 }
 startCombatTick();
 }
@@ -246,19 +246,19 @@ const slot=document.createElement('button');
 slot.type='button';
 slot.className='combat-skill-slot '+(sk&&lv>0?'filled':'empty');
 slot.setAttribute('data-combat-slot',String(i));
-slot.title='Слот '+(i+1)+(sk?': '+sk.name:' — нажмите, чтобы настроить');
+slot.title=L('Слот ','Slot ')+(i+1)+(sk?': '+tr(sk.name):L(' — нажмите, чтобы настроить',' — tap to configure'));
 slot.onclick=function(){openQueuePicker(i)};
 if(sk&&lv>0){
 slot.innerHTML=
 '<span class="css-num">'+(i+1)+'</span>'+
 '<span class="css-icon">'+sk.icon+'</span>'+
-'<span class="css-name">'+sk.name+'</span>'+
+'<span class="css-name">'+tr(sk.name)+'</span>'+
 '<span class="css-cd" data-cd></span>';
 }else{
 slot.innerHTML=
 '<span class="css-num">'+(i+1)+'</span>'+
 '<span class="css-icon">+</span>'+
-'<span class="css-name">'+(sk?'закрыто':'пусто')+'</span>';
+'<span class="css-name">'+(sk?L('Закрыто','Locked'):L('пусто','empty'))+'</span>';
 }
 el.appendChild(slot);
 }
@@ -311,12 +311,12 @@ const nameEl=document.getElementById('combat-cast-name');
 const fillEl=document.getElementById('combat-cast-fill');
 const timeEl=document.getElementById('combat-cast-time');
 if(iconEl)iconEl.textContent=pending.sk.icon;
-if(nameEl)nameEl.textContent=pending.sk.name;
+if(nameEl)nameEl.textContent=tr(pending.sk.name);
 const dur=Math.max(1,pending.duration||1);
 /* Полоска держится на 100% короткую паузу в момент удара, затем плавно стартует следующий каст */
 if(combat.castHold){
 if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
-if(timeEl)timeEl.textContent='0.0с';
+if(timeEl)timeEl.textContent='0.0'+L('с','s');
 return;
 }
 /* Плавное заполнение в реальном времени: между тиками rAF дорисовывает прогресс */
@@ -327,7 +327,7 @@ elapsed=Math.max(0,Math.min(dur,elapsed+sinceTick));
 }
 const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
 if(fillEl)fillEl.style.width=pct.toFixed(2)+'%';
-if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+'с';
+if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+L('с','s');
 }
 function markCombatCastCompleted(){
 if(!combat||!combat.playerPending)return;
@@ -335,7 +335,7 @@ combat.castHold=true;
 const fillEl=document.getElementById('combat-cast-fill');
 if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
 const timeEl=document.getElementById('combat-cast-time');
-if(timeEl)timeEl.textContent='0.0с';
+if(timeEl)timeEl.textContent='0.0'+L('с','s');
 if(combat._castHoldTimer)clearTimeout(combat._castHoldTimer);
 const hold=()=>{
 combat._castHoldTimer=null;
@@ -412,13 +412,13 @@ combat.blockReduction=0;
 if(playerHealPct>0){
 const heal=Math.max(1,Math.round(player.maxHp*playerHealPct*(player.healingEff||1)));
 player.hp=Math.min(player.maxHp,player.hp+heal);
-pMsg+='<span class="log-block">'+sk.name+': +'+heal+' HP. </span>';
+pMsg+='<span class="log-block">'+tr(sk.name)+': +'+heal+' HP. </span>';
 spawnDamageNumber('player',heal,false,false,true);
 }
 if(isBuff){
-pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
+pMsg+='<span class="log-block">'+tr(player.name)+' — '+tr(sk.name)+'.</span>';
 }else if(playerBlocking){
-pMsg+='<span class="log-block">'+player.name+' — '+sk.name+'.</span>';
+pMsg+='<span class="log-block">'+tr(player.name)+' — '+tr(sk.name)+'.</span>';
 combat.playerBlocking=true;
 combat.blockReduction=blockReduction;
 }else{
@@ -455,7 +455,7 @@ pMsg+=' <span class="log-sys">+'+heal+' HP</span>';
 spawnDamageNumber('player',heal,false,false,true);
 }
 }else{
-pMsg+='<span class="log-block">Нет живых противников.</span>';
+pMsg+='<span class="log-block">'+L('Нет живых противников.','No living enemies.')+'</span>';
 }
 }
 addCombatLog(pMsg);
@@ -524,9 +524,9 @@ defender.hp=Math.max(0,defender.hp-finalDmg);
 if(defender.hp<=0)cancelUnitAttackAnimation(defender);
 const hpPct=defender.maxHp>0?finalDmg/defender.maxHp:0;
 let msg;
-if(isCrit)msg='<span class="log-crit">💥 КРИТ! '+attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>!</span>';
-else if(defenderBlocking)msg='<span class="log-block">'+defender.name+' блокировал — '+finalDmg+' HP.</span>';
-else msg=attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>';
+if(isCrit)msg='<span class="log-crit">'+L('💥 КРИТ! ','💥 CRIT! ')+tr(attacker.name)+' → '+tr(defender.name)+' <strong>-'+finalDmg+' HP</strong>!</span>';
+else if(defenderBlocking)msg='<span class="log-block">'+tr(defender.name)+L(' блокировал — ',' blocked — ')+finalDmg+' HP.</span>';
+else msg=tr(attacker.name)+' → '+tr(defender.name)+' <strong>-'+finalDmg+' HP</strong>';
 return {msg,dmg:finalDmg,isCrit,hpPct};
 }
 function rollDrops(drops){
@@ -550,9 +550,9 @@ return results;
 }
 function dropResultsToText(dropped){
 return dropped.map(d=>{
-if(d.item)return d.item.icon+' '+d.item.name;
+if(d.item)return d.item.icon+' '+tr(d.item.name);
 const mat=MATERIALS[d.matId];
-return (mat?mat.icon+' '+mat.name:d.matId)+' ×'+d.qty;
+return (mat?mat.icon+' '+tr(mat.name):d.matId)+' ×'+d.qty;
 }).join(', ');
 }
 function endCombatVictory(){
@@ -564,8 +564,8 @@ state.wins++;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=Math.max(1,player.hp);
 const reward=combat.rewardCredits||0;
-if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">🏆 Победа! +'+reward+' кр.</span>')}
-else addCombatLog('<span class="log-sys">🏆 Победа!</span>');
+if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">'+L('🏆 Победа! +','🏆 Victory! +')+reward+L(' кр.',' cr.')+'</span>')}
+else addCombatLog('<span class="log-sys">'+L('🏆 Победа!','🏆 Victory!')+'</span>');
 let dropped=[];
 if(combat.drops&&combat.drops.length>0){
 dropped=rollDrops(combat.drops);
@@ -573,23 +573,23 @@ if(dropped.length>0)addCombatLog('<span class="log-drop">🎁 '+dropResultsToTex
 }
 if(combat.xpReward>0){
 const resXp=addXp(combat.xpReward);
-addCombatLog('<span class="log-sys">✨ +'+combat.xpReward+' опыта</span>');
+addCombatLog('<span class="log-sys">'+L('✨ +','✨ +')+combat.xpReward+L(' опыта',' XP')+'</span>');
 if(resXp.leveledUp){
-addCombatLog('<span class="log-sys">⬆ Уровень '+state.level+'! +2 очка умений, +1 очко характеристик</span>');
+addCombatLog('<span class="log-sys">'+L('⬆ Уровень ','⬆ Level ')+state.level+L('! +2 очка умений, +1 очко характеристик','! +2 skill points, +1 stat point')+'</span>');
 }
 }
 if(state.quests.scroll.status==='active'&&!state.quests.scroll.ready){
 state.quests.scroll.ready=true;
-addCombatLog('<span class="log-sys">📜 Найден Древний свиток! Сдайте Алдрику.</span>');
+addCombatLog('<span class="log-sys">'+L('📜 Найден Древний свиток! Сдайте Алдрику.','📜 Ancient Scroll found! Turn it in to Aldric.')+'</span>');
 }
 if(combat.templateId==='young_dragon'&&state.quests.dragon.status==='active'&&!state.quests.dragon.ready){
 state.quests.dragon.ready=true;
-addCombatLog('<span class="log-sys">🐉 Дракон побеждён! Сдайте квест.</span>');
+addCombatLog('<span class="log-sys">'+L('🐉 Дракон побеждён! Сдайте квест.','🐉 Dragon defeated! Turn in the quest.')+'</span>');
 }
 if(combat.isBoss){
 state.bossCooldown=state.bossCooldown||{};
 state.bossCooldown[combat.templateId]=Date.now()+10000;
-addCombatLog('<span class="log-sys">Босс восстанет через 10 секунд.</span>');
+addCombatLog('<span class="log-sys">'+L('Босс восстанет через 10 секунд.','Boss returns in 10 seconds.')+'</span>');
 }
 saveState();
 updateCombatBars();
@@ -608,12 +608,12 @@ farmSession.credits+=reward;
 farmSession.xp+=combat.xpReward||0;
 }
 renderFarmStrip();
-showToast('🏆 +'+reward+' кр. • +'+(combat.xpReward||0)+' XP'+(dropped.length?' • '+dropResultsToText(dropped):''),1700);
+showToast('🏆 +'+reward+L(' кр.',' cr.')+' • +'+(combat.xpReward||0)+' XP'+(dropped.length?' • '+dropResultsToText(dropped):''),1700);
 const d=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp<d.maxHp*0.25){
-addCombatLog('<span class="log-crit">⚠ Мало здоровья! Покиньте бой или рискните...</span>');
+addCombatLog('<span class="log-crit">'+L('⚠ Мало здоровья! Покиньте бой или рискните...','⚠ Low health! Leave the battle or risk it...')+'</span>');
 }
-addCombatLog('<span class="log-sys">Новый противник появляется...</span>');
+addCombatLog('<span class="log-sys">'+L('Новый противник появляется...','A new enemy appears...')+'</span>');
 const prev=combat;
 combat.respawnTimer=setTimeout(()=>{
 if(combat===prev&&currentScreen==='combat'){
@@ -621,9 +621,9 @@ startCombat(templateId,'forest',true);
 }
 },FOREST_RESPAWN_DELAY_MS);
 } else {
-const btnLabel=source==='forest'?'Вернуться в Лес':'Вернуться на Арену';
-showModal('🏆 Победа!',
-'<div>Получено: <strong>'+reward+' кр.</strong> и <strong>'+combat.xpReward+' XP</strong>.</div>'+
+const btnLabel=source==='forest'?L('Вернуться в Лес','Return to Forest'):L('Вернуться на Арену','Return to Arena');
+showModal(L('🏆 Победа!','🏆 Victory!'),
+'<div>'+L('Получено: ','Received: ')+'<strong>'+reward+L(' кр.',' cr.')+'</strong> '+L('и','and')+' <strong>'+combat.xpReward+' XP</strong>.</div>'+
 (dropped.length?'<div style="margin-top:4px" class="log-drop">🎁 '+dropResultsToText(dropped)+'</div>':''),
 [{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;showScreen(source);renderAll()}}]);
 }
@@ -635,7 +635,7 @@ clearCombatAnimations();
 state.fights++;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=0;
-addCombatLog('<span class="log-kill">💀 Вы пали!</span>');
+addCombatLog('<span class="log-kill">'+L('💀 Вы пали!','💀 You have fallen!')+'</span>');
 updateCombatBars();
 renderHeader();
 playSound('defeat');
@@ -643,21 +643,21 @@ saveState();
 const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
 const canPay=state.credits>=100;
 const actions=[];
-if(canPay){actions.push({label:'💸 Воскреснуть за 100 кр. (без потери XP)',primary:true,onClick:()=>revivePlayer(true)})}
-actions.push({label:'💀 Воскреснуть в городе (потеря '+xpLoss+' XP)',primary:!canPay,onClick:()=>revivePlayer(false)});
-showModal('Вы погибли','<div>Выберите способ воскрешения.</div>'+
-(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">У вас '+state.credits+' кр.</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">Недостаточно кредитов (нужно 100)</div>'),
+if(canPay){actions.push({label:L('💸 Воскреснуть за 100 кр. (без потери XP)','💸 Revive for 100 cr. (no XP loss)'),primary:true,onClick:()=>revivePlayer(true)})}
+actions.push({label:L('💀 Воскреснуть в городе (потеря ','💀 Revive in town (lose ')+xpLoss+' XP)',primary:!canPay,onClick:()=>revivePlayer(false)});
+showModal(L('Вы погибли','You died'),'<div>'+L('Выберите способ воскрешения.','Choose how to revive.')+'</div>'+
+(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('У вас ','You have ')+state.credits+L(' кр.',' cr.')+'</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('Недостаточно кредитов (нужно 100)','Not enough credits (need 100)')+'</div>'),
 actions);
 }
 function revivePlayer(paid){
 if(paid){
-if(state.credits<100){showToast('Недостаточно кредитов','error');return}
+if(state.credits<100){showToast(L('Недостаточно кредитов','Not enough credits'),'error');return}
 state.credits-=100;
-showToast('Воскрешение за 100 кр.','success');
+showToast(L('Воскрешение за 100 кр.','Revived for 100 cr.'),'success');
 }else{
 const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
 state.xp-=xpLoss;
-showToast('Воскрешение в городе. Потеряно '+xpLoss+' XP','error');
+showToast(L('Воскрешение в городе. Потеряно ','Revived in town. Lost ')+xpLoss+' XP','error');
 }
 state.currentHp=1;
 clearRespawnTimer();
@@ -687,7 +687,7 @@ farmSession=null;
 saveState();
 showScreen(source);
 renderAll();
-showToast('Вы покинули бой');
+showToast(L('Вы покинули бой','You left the battle'));
 }
 function toggleCombatLog(force){
 const panel=document.getElementById('combat-log-panel');
@@ -731,7 +731,7 @@ unitEl.setAttribute('data-combat-id',unit.id);
 unitEl.innerHTML=
 '<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span></div>'+(unit.weaponIcon?'<span class="cu-weapon"><span class="cu-weapon-glyph">'+unit.weaponIcon+'</span></span>':'')+
 '<div class="cu-info">'+
-'<div class="cu-name-row"><span class="cu-name">'+unit.name+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
+'<div class="cu-name-row"><span class="cu-name">'+tr(unit.name)+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+
 '</div>';
 c.appendChild(unitEl);
@@ -761,9 +761,9 @@ return;
 const enemy=combat.enemies[0];
 el.style.display='flex';
 el.innerHTML=
-'<span class="fs-name">🏹 '+enemy.name+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
-'<span>Серия: <strong>'+farmSession.kills+'</strong></span>'+
+'<span class="fs-name">🏹 '+tr(enemy.name)+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
+'<span>'+L('Серия: ','Streak: ')+'<strong>'+farmSession.kills+'</strong></span>'+
 '<span>💰 <strong>+'+farmSession.credits+'</strong></span>'+
 '<span>✨ <strong>+'+farmSession.xp+'</strong></span>'+
-'<span class="fs-hint">непрерывная охота</span>';
+'<span class="fs-hint">'+L('непрерывная охота','continuous hunt')+'</span>';
 }

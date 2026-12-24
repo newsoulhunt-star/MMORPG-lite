@@ -5,7 +5,7 @@ const html=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script 
 function boot(){
  const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of ['data.js','state.js','sound.js','combat.js','game.js']){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
+ for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
  w.eval('startCombatTick=function(){};stopCombatTick=function(){};showToast=function(){};showModal=function(){};playSound=function(){};saveState=function(){};renderAll=function(){};renderHeader=function(){};updateHud=function(){};renderCombatUI=function(){};renderFarmStrip=function(){};renderArenaLobby=function(){};renderForestLobby=function(){};showScreen=function(){};addCombatLog=function(){};animateAttack=function(){};animateHit=function(){};spawnDamageNumber=function(){};updateCombatBars=function(){};');
  return {w,errs};
 }

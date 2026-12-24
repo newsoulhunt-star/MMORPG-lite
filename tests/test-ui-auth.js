@@ -5,7 +5,7 @@ let html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 html=html.replace(/<script src="[^"]+"><\/script>/g,'');
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
 const w=dom.window;
-for(const f of ['data.js','state.js','sound.js','combat.js','game.js']){
+for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){
   const s=w.document.createElement('script');
   s.textContent=fs.readFileSync(path.join(dir,f),'utf8');
   w.document.body.appendChild(s);

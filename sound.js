@@ -14,8 +14,8 @@ function toggleMute(){
 soundMuted=!soundMuted;
 try{localStorage.setItem('rpg_muted',soundMuted?'1':'0')}catch(e){}
 updateMuteIcon();
-if(!soundMuted)showToast('Звук включён');
-else showToast('Звук выключен');
+if(!soundMuted)showToast(L('Звук включён','Sound on'));
+else showToast(L('Звук выключен','Sound off'));
 }
 function updateMuteIcon(){
 const btn=document.getElementById('btn-mute');
@@ -259,7 +259,7 @@ num.className='dmg-float';
 if(isCrit)num.classList.add('crit');
 if(isMiss)num.classList.add('miss');
 if(isHeal)num.classList.add('heal');
-num.textContent=isMiss?'мимо':((isHeal?'+':'')+amount);
+num.textContent=isMiss?L('мимо','miss'):((isHeal?'+':'')+amount);
 /* Случайное отклонение в сторону + покачивание, чтобы цифры не слипались */
 const dir=Math.random()<0.5?-1:1;
 const dx=dir*(24+Math.random()*66);
@@ -281,6 +281,7 @@ if(!container)return;
 const toast=document.createElement('div');
 toast.className='toast';
 toast.textContent=message;
+if(typeof applyI18n==='function')applyI18n(toast);
 container.appendChild(toast);
 const dur=duration||2400;
 setTimeout(()=>{toast.style.animation='toastOut .2s ease forwards';setTimeout(()=>toast.remove(),200)},dur);
@@ -301,6 +302,7 @@ btn.onclick=()=>{closeModal();if(a.onClick)setTimeout(()=>a.onClick(),10)};
 actionsEl.appendChild(btn);
 });
 backdrop.style.display='flex';
+if(typeof applyI18n==='function')applyI18n(backdrop);
 }
 function closeModal(){
 const backdrop=document.getElementById('modal-backdrop');

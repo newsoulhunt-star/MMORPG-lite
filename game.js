@@ -8,12 +8,12 @@ function updateHud(){
 const cityBtn=document.getElementById('hdr-city');
 if(cityBtn){
 cityBtn.classList.toggle('current',currentScreen==='city');
-cityBtn.title=currentScreen==='city'?'Вы в городе':'Вернуться в город';
+cityBtn.title=currentScreen==='city'?L('Вы в городе','You are in the city'):L('Вернуться в город','Return to the city');
 }
 }
 function handleHudCity(){
 if(currentScreen==='city')return;
-if(combat&&!combat.finished){showToast('Сначала завершите бой');return}
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
 switchTab('city');
 }
 function showScreen(tabId){
@@ -30,9 +30,10 @@ updateHud();
 if(tabId==='forest'){
 if(!forestTimer)forestTimer=setInterval(()=>{if(currentScreen==='forest')renderForestLobby()},1000);
 }else if(forestTimer){clearInterval(forestTimer);forestTimer=null}
+if(typeof applyI18n==='function'&&el)applyI18n(el);
 }
 function openCharacter(){
-if(combat&&!combat.finished){showToast('Сначала завершите бой');return}
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
 if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null}
 if(currentScreen!=='character')characterReturnScreen=currentScreen;
 tempStats={...state.baseStats};
@@ -47,13 +48,13 @@ showScreen(characterReturnScreen||'city');
 renderAll();
 }
 function switchTab(tabId){
-if(combat&&!combat.finished){showToast('Сначала завершите бой');return}
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
 if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null}
 if(tabId==='character'){openCharacter();return}
 if(currentScreen==='character'){
-if(tabId!=='city'&&tabId!==characterReturnScreen){showToast('Сначала вернитесь назад или в город');return}
+if(tabId!=='city'&&tabId!==characterReturnScreen){showToast(L('Сначала вернитесь назад или в город','Go back or return to the city first'));return}
 }else if(currentScreen!=='city'&&tabId!=='city'&&tabId!==currentScreen){
-showToast('Сначала вернитесь в город');return;
+showToast(L('Сначала вернитесь в город','Return to the city first'));return;
 }
 showScreen(tabId);
 renderAll();
@@ -86,7 +87,7 @@ const c=CLASSES[cid];
 const btn=document.createElement('button');
 btn.className='class-btn'+(creationClass===cid?' active':'');
 btn.onclick=function(){selectCreationClass(cid)};
-btn.innerHTML='<span class="cb-icon">'+c.icon+'</span><span><span class="cb-name">'+c.name+'</span><br><span class="cb-desc">'+c.desc+'</span></span>';
+btn.innerHTML='<span class="cb-icon">'+c.icon+'</span><span><span class="cb-name">'+tr(c.name)+'</span><br><span class="cb-desc">'+tr(c.desc)+'</span></span>';
 el.appendChild(btn);
 });
 }
@@ -101,14 +102,14 @@ def.breakpoints.forEach(bp=>{
 const active=cur>=bp.value;
 const isNext=!active&&!nextMarked;
 if(isNext)nextMarked=true;
-const status=active?'<span style="color:#68d391">✓ активно</span>':(isNext?'<span style="color:var(--accent)">осталось '+(bp.value-cur)+'</span>':'<span style="color:var(--muted)">закрыто</span>');
-rows+='<div class="stat-bp-row'+(active?' active':'')+'"><span class="stat-bp-num">'+bp.value+'</span><span class="stat-bp-text">'+bp.text+'</span>'+status+'</div>';
+const status=active?'<span style="color:#68d391">'+L('✓ активно','✓ active')+'</span>':(isNext?'<span style="color:var(--accent)">'+L('осталось','left')+' '+(bp.value-cur)+'</span>':'<span style="color:var(--muted)">'+L('закрыто','locked')+'</span>');
+rows+='<div class="stat-bp-row'+(active?' active':'')+'"><span class="stat-bp-num">'+bp.value+'</span><span class="stat-bp-text">'+tr(bp.text)+'</span>'+status+'</div>';
 });
-const body='<div class="skill-modal-head"><span class="skill-modal-icon">'+def.icon+'</span><div><div class="skill-modal-title">'+def.name+' <span style="color:var(--muted);font-size:0.7rem">'+def.short+'</span></div><div class="skill-modal-sub">Текущее значение: <strong style="color:var(--accent)">'+cur+'</strong></div></div></div>'+
-'<div>За 1 очко: <strong>'+def.perPoint+'</strong></div>'+
-'<div style="font-size:0.68rem;color:var(--muted);margin-top:4px">Пороги (считаются по итоговому значению, бонусы суммируются):</div>'+
+const body='<div class="skill-modal-head"><span class="skill-modal-icon">'+def.icon+'</span><div><div class="skill-modal-title">'+tr(def.name)+' <span style="color:var(--muted);font-size:0.7rem">'+def.short+'</span></div><div class="skill-modal-sub">'+L('Текущее значение','Current value')+': <strong style="color:var(--accent)">'+cur+'</strong></div></div></div>'+
+'<div>'+L('За 1 очко','Per point')+': <strong>'+tr(def.perPoint)+'</strong></div>'+
+'<div style="font-size:0.68rem;color:var(--muted);margin-top:4px">'+L('Пороги (считаются по итоговому значению, бонусы суммируются):','Breakpoints (based on the final value, bonuses stack):')+'</div>'+
 '<div class="skill-level-table">'+rows+'</div>';
-showModal(def.icon+' '+def.name,body,[{label:'Закрыть',primary:true,onClick:()=>{}}]);
+showModal(def.icon+' '+tr(def.name),body,[{label:L('Закрыть','Close'),primary:true,onClick:()=>{}}]);
 }
 function changeCreationStat(key,delta){
 if(!STAT_DEFS[key])return;
@@ -124,7 +125,7 @@ STAT_KEYS.forEach(k=>{
 const def=STAT_DEFS[k];
 const val=creationTempStats[k];
 html+='<div class="stat-block">'+
-'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\',true)" title="'+def.perPoint+'">'+def.icon+' '+def.name+' <span class="stat-short">'+def.short+'</span></span>'+
+'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\',true)" title="'+tr(def.perPoint)+'">'+def.icon+' '+tr(def.name)+' <span class="stat-short">'+def.short+'</span></span>'+
 '<div class="stat-controls">'+
 '<button class="stat-btn" id="c-btn-minus-'+k+'" onclick="changeCreationStat(\''+k+'\',-1)" '+(val<=CREATION_MIN_STAT?'disabled':'')+'>-</button>'+
 '<strong id="c-val-'+k+'" class="stat-val">'+val+'</strong>'+
@@ -141,9 +142,10 @@ const fp=document.getElementById('c-free-points');
 if(fp)fp.textContent=creationTempFree;
 const confirmBtn=document.getElementById('btn-create-confirm');
 if(confirmBtn)confirmBtn.disabled=!creationClass;
+if(typeof applyI18n==='function')applyI18n(document.getElementById('screen-creation'));
 }
 function confirmCreation(){
-if(!creationClass){showToast('Выберите класс');return}
+if(!creationClass){showToast(L('Выберите класс','Choose a class'));return}
 state.classId=creationClass;
 state.baseStats={...creationTempStats};
 state.freePoints=creationTempFree;
@@ -181,32 +183,32 @@ const b=lv-1;
 switch(sk.type){
 case 'attack':case 'heavy':case 'lifesteal_attack':{
 const mult=(sk.baseMult||1)+b*(sk.perLvl||0.06);
-let s='Урон: ×'+mult.toFixed(2);
-if(sk.critBonusPerLvl)s+=', Крит: +'+(b*sk.critBonusPerLvl).toFixed(1)+'%';
-if(sk.lifestealBase){const ls=(sk.lifestealBase+b*(sk.lifestealPerLvl||0))*100;s+=', Вампиризм: '+Math.round(ls)+'%'}
+let s=L('Урон: ×','Damage: ×')+mult.toFixed(2);
+if(sk.critBonusPerLvl)s+=', '+L('Крит','Crit')+': +'+(b*sk.critBonusPerLvl).toFixed(1)+'%';
+if(sk.lifestealBase){const ls=(sk.lifestealBase+b*(sk.lifestealPerLvl||0))*100;s+=', '+L('Вампиризм','Lifesteal')+': '+Math.round(ls)+'%'}
 return s;
 }
-case 'block':case 'evade':return 'Блок: '+Math.round(Math.min(0.9,(sk.blockBase||0.5)+b*(sk.blockPerLvl||0.02))*100)+'% урона';
-case 'guard':return 'Блок '+Math.round(Math.min(0.9,(sk.blockBase||0.4)+b*(sk.blockPerLvl||0.02))*100)+'%, лечит '+Math.round(((sk.healBase||0.08)+b*(sk.healPerLvl||0.015))*100)+'% HP';
-case 'buff':return 'Следующая атака ×'+((sk.buffBase||1.5)+b*(sk.buffPerLvl||0.05)).toFixed(2);
-default:return sk.desc;
+case 'block':case 'evade':return L('Блок: ','Block: ')+Math.round(Math.min(0.9,(sk.blockBase||0.5)+b*(sk.blockPerLvl||0.02))*100)+L('% урона','% damage');
+case 'guard':return L('Блок ','Block ')+Math.round(Math.min(0.9,(sk.blockBase||0.4)+b*(sk.blockPerLvl||0.02))*100)+L('%, лечит ','%, heals ')+Math.round(((sk.healBase||0.08)+b*(sk.healPerLvl||0.015))*100)+'% HP';
+case 'buff':return L('Следующая атака ×','Next attack ×')+((sk.buffBase||1.5)+b*(sk.buffPerLvl||0.05)).toFixed(2);
+default:return tr(sk.desc);
 }
 }
 function getPassiveEffectText(sk,lv){
 switch(sk.id){
-case 'kp_armor':return 'Броня всех зон: +'+(lv*0.5).toFixed(1);
-case 'kp_vit':return 'Макс. HP: +'+(lv*4);
-case 'kp_wall':return 'Сниж. урона: +'+(lv*2)+'%';
-case 'kp_ret':return 'Крит и антикрит: +'+(lv*1)+'%';
-case 'ap_precision':return 'Крит: +'+(lv*2)+'%';
-case 'ap_evasion':return 'Уворот: +'+(lv*2)+'%';
-case 'ap_hawk':return 'Антиуворот: +'+(lv*1.5).toFixed(1)+'%';
-case 'ap_nimble':return 'Уворот: +'+lv+'%, Урон: +'+(lv*0.5).toFixed(1)+'..+'+(lv*0.8).toFixed(1);
-case 'bp_might':return 'Ф. атака: +'+(lv*1.5).toFixed(1);
-case 'bp_frenzy':return 'Крит: +'+(lv*5)+'%, Антикрит: +'+(lv*2)+'%';
-case 'bp_skin':return 'HP: +'+(lv*3)+', Ф. защита: +'+(lv*1.5).toFixed(1);
-case 'bp_blood':return 'Вампиризм: +'+(lv*3)+'%';
-default:return sk.desc;
+case 'kp_armor':return L('Броня всех зон: +','All-area armor: +')+(lv*0.5).toFixed(1);
+case 'kp_vit':return L('Макс. HP: +','Max HP: +')+(lv*4);
+case 'kp_wall':return L('Сниж. урона: +','Damage reduction: +')+(lv*2)+'%';
+case 'kp_ret':return L('Крит и антикрит: +','Crit and crit resist: +')+(lv*1)+'%';
+case 'ap_precision':return L('Крит: +','Crit: +')+(lv*2)+'%';
+case 'ap_evasion':return L('Уворот: +','Evasion: +')+(lv*2)+'%';
+case 'ap_hawk':return L('Антиуворот: +','Accuracy: +')+(lv*1.5).toFixed(1)+'%';
+case 'ap_nimble':return L('Уворот: +','Evasion: +')+lv+L('%, Урон: +','%, Damage: +')+(lv*0.5).toFixed(1)+'..+'+(lv*0.8).toFixed(1);
+case 'bp_might':return L('Ф. атака: +','P. Attack: +')+(lv*1.5).toFixed(1);
+case 'bp_frenzy':return L('Крит: +','Crit: +')+(lv*5)+L('%, Антикрит: +','%, Crit resist: +')+(lv*2)+'%';
+case 'bp_skin':return 'HP: +'+(lv*3)+L(', Ф. защита: +',', P. Defense: +')+(lv*1.5).toFixed(1);
+case 'bp_blood':return L('Вампиризм: +','Lifesteal: +')+(lv*3)+'%';
+default:return tr(sk.desc);
 }
 }
 function openSkillDetail(skillId){
@@ -223,29 +225,30 @@ const eff=isPassive?getPassiveEffectText(sk,lv):getActiveEffectText(sk,lv);
 const isCurrent=lv===curLv;
 const isNext=curLv===0?lv===1:lv===curLv+1;
 const style=isCurrent?'color:var(--accent);font-weight:bold;':(isNext?'color:#68d391;':'');
-rows+='<div class="skill-level-row" style="'+style+'">Ур. '+lv+': '+eff+'</div>';
+rows+='<div class="skill-level-row" style="'+style+'">'+L('Ур. ','Lv. ')+lv+': '+eff+'</div>';
 }
-const extra=isPassive?'':(' • КД: '+(sk.cd||0)+'с • Время: ×'+(sk.timeMult||1.0).toFixed(1));
+const extra=isPassive?'':(L(' • КД: ',' • CD: ')+(sk.cd||0)+L('с • Время: ×','s • Time: ×')+(sk.timeMult||1.0).toFixed(1));
 const canUp=state.skillPoints>0&&curLv<10;
-const btnLabel=curLv>=10?'Макс. уровень':(curLv===0?'Открыть (1 очко)':'Улучшить до '+(curLv+1));
+const btnLabel=curLv>=10?L('Макс. уровень','Max level'):(curLv===0?L('Открыть (1 очко)','Unlock (1 point)'):L('Улучшить до ','Upgrade to ')+(curLv+1));
 const body='<div class="skill-modal-head">'+
 '<span class="skill-modal-icon">'+sk.icon+'</span>'+
-'<div><div class="skill-modal-title">'+sk.name+'</div>'+
-'<div class="skill-modal-sub">'+(isPassive?'Пассив':'Актив')+extra+' • '+(curLv===0?'Закрыто':'Ур. '+curLv+'/10')+'</div></div>'+
+'<div><div class="skill-modal-title">'+tr(sk.name)+'</div>'+
+'<div class="skill-modal-sub">'+(isPassive?L('Пассив','Passive'):L('Актив','Active'))+extra+' • '+(curLv===0?L('Закрыто','Locked'):L('Ур. ','Lv. ')+curLv+'/10')+'</div></div>'+
 '</div>'+
-'<div>'+sk.desc+'</div>'+
+'<div>'+tr(sk.desc)+'</div>'+
 '<div class="skill-level-table">'+rows+'</div>'+
-'<div style="font-size:0.72rem;color:var(--muted)">Очки умений: <strong style="color:var(--accent)">'+state.skillPoints+'</strong></div>';
+'<div style="font-size:0.72rem;color:var(--muted)">'+L('Очки умений','Skill points')+': <strong style="color:var(--accent)">'+state.skillPoints+'</strong></div>';
 const actions=[
 {label:btnLabel,primary:true,disabled:!canUp,onClick:()=>{unlockOrUpgradeSkill(sk.id);openSkillDetail(sk.id)}},
-{label:'Закрыть',onClick:()=>{}}
+{label:L('Закрыть','Close'),onClick:()=>{}}
 ];
-showModal('',body,actions);
+showModal(langTitle(sk.name),body,actions);
 }
+function langTitle(name){return tr(name)}
 function unlockOrUpgradeSkill(skillId){
 const lv=state.skills[skillId]||0;
-if(lv>=10){showToast('Максимальный уровень');return}
-if(state.skillPoints<=0){showToast('Нет очков умений');return}
+if(lv>=10){showToast(L('Максимальный уровень','Maximum level'));return}
+if(state.skillPoints<=0){showToast(L('Нет очков умений','No skill points'));return}
 state.skills[skillId]=lv+1;
 state.skillPoints-=1;
 saveState();
@@ -279,14 +282,14 @@ state.currentHp=Math.min(maxHp,state.currentHp+heal);
 state.inventory.splice(idx,1);
 saveState();
 renderAll();
-showToast('Использовано: '+item.name+' (+'+heal+' HP)','success');
+showToast(L('Использовано: ','Used: ')+tr(item.name)+' (+'+heal+' HP)','success');
 }
 function equipFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
 const item=state.inventory[idx];
 if(item.slot==='consumable'){useConsumable(itemId);return}
-if(item.slot==='talisman'){showToast('Талисман вставляется в браслет');return}
+if(item.slot==='talisman'){showToast(L('Талисман вставляется в браслет','Talismans are inserted into a bracelet'));return}
 let slot=item.slot;
 if(item.twoHanded){
 if(state.equipped.weapon2){
@@ -299,16 +302,16 @@ if(cur)state.inventory.push(cur);
 state.equipped.weapon1=item;
 saveState();
 renderAll();
-showToast('Двуручное оружие — второй слот заблокирован');
+showToast(L('Двуручное оружие — второй слот заблокирован','Two-handed weapon — off-hand slot blocked'));
 return;
 }
 if(slot==='weapon2'){
 if(state.equipped.weapon1&&state.equipped.weapon1.twoHanded){
-showToast('Сначала снимите двуручное оружие');
+showToast(L('Сначала снимите двуручное оружие','Unequip the two-handed weapon first'));
 return;
 }
 }
-if(!ALL_SLOTS.includes(slot)){showToast('Нельзя надеть');return}
+if(!ALL_SLOTS.includes(slot)){showToast(L('Нельзя надеть','Cannot equip'));return}
 if(slot==='bracelet'){
 const cur=state.equipped.bracelet;
 if(cur)state.inventory.push(cur);
@@ -363,7 +366,7 @@ const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
 const item=state.inventory[idx];
 if(state.braceletSockets.includes(itemId)){
-showToast('Талисман в браслете — сначала извлеките','error');
+showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');
 return;
 }
 const price=getItemSellPrice(item);
@@ -372,29 +375,29 @@ state.credits+=price;
 invSelected=null;
 saveState();
 renderAll();
-showToast('Продано: '+item.name+' (+'+price+' кр.)','success');
+showToast(L('Продано: ','Sold: ')+tr(item.name)+' (+'+price+' '+L('кр.','cr.')+')','success');
 }
 function discardFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
 const item=state.inventory[idx];
 if(state.braceletSockets.includes(itemId)){
-showToast('Талисман в браслете — сначала извлеките','error');
+showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');
 return;
 }
-showModal('Выбросить предмет?',
-'<div>Вы уверены, что хотите выбросить <strong>'+item.name+'</strong>?<br>Предмет исчезнет безвозвратно.</div>',
+showModal(L('Выбросить предмет?','Discard item?'),
+'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+tr(item.name)+'</strong>?'+L('<br>Предмет исчезнет безвозвратно.','<br>The item will disappear permanently.')+'</div>',
 [
-{label:'Да, выбросить',danger:true,onClick:()=>{
-if(state.braceletSockets.includes(itemId)){showToast('Талисман в браслете — сначала извлеките','error');return}
+{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{
+if(state.braceletSockets.includes(itemId)){showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');return}
 const i=state.inventory.findIndex(it=>it.id===itemId);
 if(i>=0)state.inventory.splice(i,1);
 invSelected=null;
 saveState();
 renderAll();
-showToast('Выброшено: '+item.name);
+showToast(L('Выброшено: ','Discarded: ')+tr(item.name));
 }},
-{label:'Отмена',onClick:()=>{}}
+{label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }
 function switchInvSubTab(tab){
@@ -405,24 +408,24 @@ renderInventoryTab();
 function equipSlotClick(slot){
 const item=state.equipped[slot];
 if(!item)return;
-let body='<div class="skill-modal-head"><span class="skill-modal-icon">'+item.icon+'</span><div><div class="skill-modal-title">'+item.name+'</div><div class="skill-modal-sub">'+(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • Исключительный':'')+'</div></div></div>';
-if(item.desc)body+='<div>'+item.desc+'</div>';
-if(item.speedMult)body+='<div>Скорость атаки: <strong>×'+item.speedMult.toFixed(1)+'</strong></div>';
-if(item.twoHanded)body+='<div style="color:#ff9b9b">Двуручное — блокирует второй слот</div>';
-if(item.sockets)body+='<div>Гнёзд под талисманы: <strong>'+item.sockets+'</strong></div>';
+let body='<div class="skill-modal-head"><span class="skill-modal-icon">'+item.icon+'</span><div><div class="skill-modal-title">'+tr(item.name)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
+if(item.desc)body+='<div>'+tr(item.desc)+'</div>';
+if(item.speedMult)body+='<div>'+L('Скорость атаки','Attack speed')+': <strong>×'+item.speedMult.toFixed(1)+'</strong></div>';
+if(item.twoHanded)body+='<div style="color:#ff9b9b">'+L('Двуручное — блокирует второй слот','Two-handed — blocks the off-hand slot')+'</div>';
+if(item.sockets)body+='<div>'+L('Гнёзд под талисманы','Talisman sockets')+': <strong>'+item.sockets+'</strong></div>';
 const actions=[];
 if(slot==='bracelet'&&item.sockets){
-actions.push({label:'🔮 Открыть гнёзда',primary:true,onClick:()=>showBraceletModal()});
+actions.push({label:L('🔮 Открыть гнёзда','🔮 Open sockets'),primary:true,onClick:()=>showBraceletModal()});
 }
-actions.push({label:'Снять',primary:slot!=='bracelet'||!item.sockets,onClick:()=>{unequipItem(slot);renderAll()}});
-actions.push({label:'Закрыть',onClick:()=>{}});
+actions.push({label:L('Снять','Unequip'),primary:slot!=='bracelet'||!item.sockets,onClick:()=>{unequipItem(slot);renderAll()}});
+actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
 showModal('',body,actions);
 }
 function showBraceletModal(){
 const br=state.equipped.bracelet;
 if(!br||!br.sockets)return;
 const sockets=state.braceletSockets;
-let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">Талисманы: '+sockets.filter(x=>x).length+' / '+br.sockets+'</div>';
+let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">'+L('Талисманы: ','Talismans: ')+sockets.filter(x=>x).length+' / '+br.sockets+'</div>';
 html+='<div class="bracelet-sockets">';
 for(let i=0;i<br.sockets;i++){
 const tid=sockets[i];
@@ -430,7 +433,7 @@ const t=tid?state.inventory.find(it=>it.id===tid):null;
 html+='<div class="bracelet-socket'+(t?' filled':'')+'" onclick="braceletSocketClick('+i+')">'+(t?t.icon:'+')+'</div>';
 }
 html+='</div>';
-showModal('🔮 Браслет',html,[{label:'Закрыть',onClick:()=>{}}]);
+showModal(L('🔮 Браслет','🔮 Bracelet'),html,[{label:L('Закрыть','Close'),onClick:()=>{}}]);
 }
 function braceletSocketClick(index){
 const br=state.equipped.bracelet;
@@ -441,30 +444,30 @@ state.braceletSockets[index]=null;
 saveState();
 renderAll();
 showBraceletModal();
-showToast('Талисман извлечён');
+showToast(L('Талисман извлечён','Talisman removed'));
 return;
 }
 const talismans=state.inventory.filter(it=>it.slot==='talisman'&&!state.braceletSockets.includes(it.id));
-if(talismans.length===0){showToast('Нет свободных талисманов');return}
-let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">Выберите талисман:</div><div class="queue-picker-list">';
+if(talismans.length===0){showToast(L('Нет свободных талисманов','No free talismans'));return}
+let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">'+L('Выберите талисман:','Choose a talisman:')+'</div><div class="queue-picker-list">';
 talismans.forEach(t=>{
 html+='<button class="queue-picker-item" onclick="insertTalismanIntoSlot(\''+t.id+'\','+index+')">'+
 '<span class="qp-icon">'+t.icon+'</span>'+
-'<div><div class="qp-name">'+t.name+'</div><div class="qp-desc">'+(t.desc||'')+'</div></div>'+
+'<div><div class="qp-name">'+tr(t.name)+'</div><div class="qp-desc">'+tr(t.desc||'')+'</div></div>'+
 '</button>';
 });
 html+='</div>';
-showModal('Выбор талисмана',html,[{label:'Назад',onClick:()=>showBraceletModal()}]);
+showModal(L('Выбор талисмана','Choose talisman'),html,[{label:L('Назад','Back'),onClick:()=>showBraceletModal()}]);
 }
 function insertTalismanIntoSlot(tid,slotIndex){
 const br=state.equipped.bracelet;
 if(!br||slotIndex>=br.sockets)return;
-if(state.braceletSockets.includes(tid)){showToast('Уже вставлен');return}
+if(state.braceletSockets.includes(tid)){showToast(L('Уже вставлен','Already inserted'));return}
 state.braceletSockets[slotIndex]=tid;
 saveState();
 renderAll();
 showBraceletModal();
-showToast('Талисман вставлен','success');
+showToast(L('Талисман вставлен','Talisman inserted'),'success');
 }
 /* ============ DOLL RENDER ============ */
 function renderDoll(){
@@ -483,12 +486,13 @@ let cls='equip-slot';
 if(item)cls+=' filled';
 if(item&&item.quality==='exceptional')cls+=' exceptional';
 if(isTwoHandedBlocked)cls+=' disabled';
-const shortLabel=(SLOT_NAMES[slot]||slot).split(' ')[0];
+const slotName=tr(SLOT_NAMES[slot]||slot);
+const shortLabel=slotName.split(' ')[0];
 const inner=item
 ?'<span class="slot-icon">'+item.icon+'</span>'+
 '<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'
 :'<span class="slot-mini-label">'+shortLabel+'</span>';
-return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+SLOT_NAMES[slot]+'">'+inner+'</div>';
+return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+slotName+'">'+inner+'</div>';
 }
 let html='';
 html+='<div class="doll-col">';
@@ -518,7 +522,7 @@ const detail=document.getElementById('inv-detail');
 if(!invGrid||!detail)return;
 invGrid.innerHTML='';
 detail.className='inv-action-panel empty';
-detail.textContent='Нажмите на предмет.';
+detail.textContent=L('Нажмите на предмет.','Tap an item.');
 if(invSubTab==='gear'){
 const groups={};
 state.inventory.forEach(item=>{
@@ -527,7 +531,7 @@ groups[item.id].count++;
 });
 const ids=Object.keys(groups);
 if(ids.length===0){
-invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">Рюкзак пуст.</div>';
+invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Рюкзак пуст.','Backpack is empty.')+'</div>';
 }
 ids.forEach(id=>{
 const g=groups[id];
@@ -549,24 +553,24 @@ const isTalisman=item.slot==='talisman';
 const isSocketed=state.braceletSockets.includes(item.id);
 let actionButtons='';
 if(isConsumable){
-actionButtons+='<button class="btn" onclick="useConsumable(\''+item.id+'\')">Использовать</button>';
+actionButtons+='<button class="btn" onclick="useConsumable(\''+item.id+'\')">'+L('Использовать','Use')+'</button>';
 }else if(isTalisman){
-if(isSocketed)actionButtons+='<button class="btn-secondary" disabled>В браслете</button>';
-else actionButtons+='<button class="btn" onclick="socketTalismanFromInv(\''+item.id+'\')">Вставить в браслет</button>';
+if(isSocketed)actionButtons+='<button class="btn-secondary" disabled>'+L('В браслете','In bracelet')+'</button>';
+else actionButtons+='<button class="btn" onclick="socketTalismanFromInv(\''+item.id+'\')">'+L('Вставить в браслет','Insert into bracelet')+'</button>';
 }else if(item.slot==='bracelet'){
-actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\');showBraceletModal()">Надеть и открыть</button>';
+actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\');showBraceletModal()">'+L('Надеть и открыть','Equip and open')+'</button>';
 }else{
-actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')">Надеть</button>';
+actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')">'+L('Надеть','Equip')+'</button>';
 }
-actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">💰 Продать ('+getItemSellPrice(item)+' кр.)</button>';
-actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">Выбросить</button>';
+actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+L('💰 Продать','💰 Sell')+' ('+getItemSellPrice(item)+' '+L('кр.','cr.')+')</button>';
+actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">'+L('Выбросить','Discard')+'</button>';
 detail.className='inv-action-panel';
 detail.innerHTML=
-'<div class="item-detail-head"><span class="item-detail-icon">'+item.icon+'</span><span class="item-detail-title">'+item.name+'</span></div>'+
-'<div style="color:var(--muted);font-size:0.68rem">'+(SLOT_NAMES[item.slot]||item.slot)+(g.count>1?' • ×'+g.count:'')+'</div>'+
-'<div>'+item.desc+'</div>'+
-(item.speedMult?'<div style="font-size:0.68rem">Скорость: ×'+item.speedMult.toFixed(1)+'</div>':'')+
-(isSocketed?'<div style="color:#63b3ed;font-size:0.68rem">Вставлен в браслет</div>':'')+
+'<div class="item-detail-head"><span class="item-detail-icon">'+item.icon+'</span><span class="item-detail-title">'+tr(item.name)+'</span></div>'+
+'<div style="color:var(--muted);font-size:0.68rem">'+tr(SLOT_NAMES[item.slot]||item.slot)+(g.count>1?' • ×'+g.count:'')+'</div>'+
+'<div>'+tr(item.desc||'')+'</div>'+
+(item.speedMult?'<div style="font-size:0.68rem">'+L('Скорость','Speed')+': ×'+item.speedMult.toFixed(1)+'</div>':'')+
+(isSocketed?'<div style="color:#63b3ed;font-size:0.68rem">'+L('Вставлен в браслет','Inserted into bracelet')+'</div>':'')+
 '<div class="inv-action-buttons">'+actionButtons+'</div>';
 }
 } else if(invSubTab==='materials'){
@@ -585,22 +589,22 @@ const mat=MATERIALS[invSelected.id];
 const count=state.materials[invSelected.id]||0;
 const price=mat.sellPrice||10;
 detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+mat.icon+'</span><span class="item-detail-title">'+mat.name+'</span></div>'+
-'<div>'+mat.desc+'</div>'+
-'<div>В наличии: <strong>'+count+'</strong></div>'+
+detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+mat.icon+'</span><span class="item-detail-title">'+tr(mat.name)+'</span></div>'+
+'<div>'+tr(mat.desc)+'</div>'+
+'<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
 '<div class="inv-action-buttons">'+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">💰 Продать 1 ('+price+' кр.)</button>':'')+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">💰 Продать всё ('+price*count+' кр.)</button>':'')+
-(count>0?'<button class="btn-danger" onclick="discardMaterial(\''+invSelected.id+'\')">Выбросить всё</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+L('💰 Продать 1','💰 Sell 1')+' ('+price+' '+L('кр.','cr.')+')</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+L('💰 Продать всё','💰 Sell all')+' ('+price*count+' '+L('кр.','cr.')+')</button>':'')+
+(count>0?'<button class="btn-danger" onclick="discardMaterial(\''+invSelected.id+'\')">'+L('Выбросить всё','Discard all')+'</button>':'')+
 '</div>';
 }
 } else {
 const questItems=[];
 if(state.quests&&state.quests.scroll&&state.quests.scroll.ready){
-questItems.push({id:'scroll',name:'Древний свиток рун',icon:'📜',desc:'Отнесите Магистру Алдрику.'});
+questItems.push({id:'scroll',name:L('Древний свиток рун','Ancient Rune Scroll'),icon:'📜',desc:L('Отнесите Магистру Алдрику.','Take it to Magister Aldric.')});
 }
 if(questItems.length===0){
-invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">Нет квестовых предметов.</div>';
+invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Нет квестовых предметов.','No quest items.')+'</div>';
 }
 questItems.forEach(q=>{
 const btn=document.createElement('button');
@@ -615,24 +619,25 @@ if(q){
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+q.icon+'</span><span class="item-detail-title">'+q.name+'</span></div>'+
 '<div>'+q.desc+'</div>'+
-'<div style="color:var(--muted);font-size:0.68rem">Квестовый предмет (нельзя продать)</div>'+
+'<div style="color:var(--muted);font-size:0.68rem">'+L('Квестовый предмет (нельзя продать)','Quest item (cannot be sold)')+'</div>'+
 '<div class="inv-action-buttons">'+
-'<button class="btn-danger" onclick="discardQuestItem(\''+q.id+'\')">Выбросить</button>'+
+'<button class="btn-danger" onclick="discardQuestItem(\''+q.id+'\')">'+L('Выбросить','Discard')+'</button>'+
 '</div>';
 }
 }
 }
+if(typeof applyI18n==='function'){applyI18n(document.getElementById('doll-area'));applyI18n(invGrid);applyI18n(detail)}
 }
 function socketTalismanFromInv(itemId){
 const br=state.equipped.bracelet;
-if(!br||!br.sockets){showToast('Нет браслета','error');return}
-if(state.braceletSockets.includes(itemId)){showToast('Уже вставлен');return}
+if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
+if(state.braceletSockets.includes(itemId)){showToast(L('Уже вставлен','Already inserted'));return}
 const idx=state.braceletSockets.indexOf(null);
-if(idx<0){showToast('Браслет полон','error');return}
+if(idx<0){showToast(L('Браслет полон','Bracelet is full'),'error');return}
 state.braceletSockets[idx]=itemId;
 saveState();
 renderAll();
-showToast('Талисман вставлен','success');
+showToast(L('Талисман вставлен','Talisman inserted'),'success');
 }
 function sellMaterial(matId,count){
 const mat=MATERIALS[matId];
@@ -645,30 +650,30 @@ state.materials[matId]-=sellCount;
 state.credits+=price;
 saveState();
 renderAll();
-showToast('Продано: '+mat.name+' ×'+sellCount+' (+'+price+' кр.)','success');
+showToast(L('Продано: ','Sold: ')+tr(mat.name)+' ×'+sellCount+' (+'+price+' '+L('кр.','cr.')+')','success');
 }
 function discardMaterial(matId){
 const mat=MATERIALS[matId];
 if(!mat)return;
 const have=state.materials[matId]||0;
 if(have<=0)return;
-showModal('Выбросить материал?',
-'<div>Вы уверены, что хотите выбросить <strong>'+mat.name+' ×'+have+'</strong>?</div>',
+showModal(L('Выбросить материал?','Discard material?'),
+'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+tr(mat.name)+' ×'+have+'</strong>?</div>',
 [
-{label:'Да, выбросить',danger:true,onClick:()=>{state.materials[matId]=0;saveState();renderAll();showToast('Выброшено: '+mat.name)}},
-{label:'Отмена',onClick:()=>{}}
+{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{state.materials[matId]=0;saveState();renderAll();showToast(L('Выброшено: ','Discarded: ')+tr(mat.name))}},
+{label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }
 function discardQuestItem(qid){
-showModal('Выбросить квестовый предмет?',
-'<div>Вы уверены, что хотите выбросить квестовый предмет? Это может усложнить выполнение задания.</div>',
+showModal(L('Выбросить квестовый предмет?','Discard quest item?'),
+'<div>'+L('Вы уверены, что хотите выбросить квестовый предмет? Это может усложнить выполнение задания.','Are you sure you want to discard the quest item? This may make the quest harder to complete.')+'</div>',
 [
-{label:'Да, выбросить',danger:true,onClick:()=>{if(qid==='scroll'){state.quests.scroll.ready=false;state.quests.scroll.status='active'}saveState();renderAll();showToast('Квестовый предмет выброшен')}},
-{label:'Отмена',onClick:()=>{}}
+{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{if(qid==='scroll'){state.quests.scroll.ready=false;state.quests.scroll.status='active'}saveState();renderAll();showToast(L('Квестовый предмет выброшен','Quest item discarded'))}},
+{label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }
 /* ============ QUEST / TAVERN / SHOP / MINE / BLACKSMITH ============ */
-function acceptQuest(qid){if(!state.quests[qid])return;state.quests[qid].status='active';saveState();renderTavern();showToast('Квест принят: '+QUESTS[qid].name)}
+function acceptQuest(qid){if(!state.quests[qid])return;state.quests[qid].status='active';saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name))}
 function checkQuestReady(qid){
 const q=QUESTS[qid];
 if(!q)return false;
@@ -680,7 +685,7 @@ return false;
 function completeQuest(qid){
 const q=QUESTS[qid];
 if(!q)return;
-if(!checkQuestReady(qid)){showToast('Условия не выполнены');return}
+if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','Conditions not met'));return}
 if(qid==='materials')Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
 if(qid==='scroll')state.quests.scroll.ready=false;
 if(qid==='dragon')state.quests.dragon.ready=false;
@@ -691,50 +696,50 @@ if(q.reward.skillPoints)state.skillPoints+=q.reward.skillPoints;
 const xpRes=addXp(100);
 saveState();
 renderAll();
-showModal('Квест выполнен!',
-'<div>Награда: <strong>'+q.reward.credits+' кр.</strong>'+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' очков характеристик':'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' очков умений':'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">Уровень повышен до '+state.level+'!</div>':''),
+showModal(L('Квест выполнен!','Quest completed!'),
+'<div>'+L('Награда','Reward')+': <strong>'+q.reward.credits+' '+L('кр.','cr.')+'</strong>'+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const missing=d.maxHp-state.currentHp;
-if(missing<=0){showToast('Вы полностью здоровы');return}
+if(missing<=0){showToast(L('Вы полностью здоровы','You are fully healed'));return}
 state.currentHp=d.maxHp;
 saveState();
 renderAll();
-showToast('Вылечено '+missing+' HP бесплатно','success');
+showToast(L('Вылечено ','Healed ')+missing+' HP '+L('бесплатно','for free'),'success');
 }
 function buyShopItem(id){
 const offer=SHOP_ITEMS.find(x=>x.id===id);
 if(!offer)return;
-if(state.credits<offer.price){showToast('Недостаточно кредитов','error');return}
+if(state.credits<offer.price){showToast(L('Недостаточно кредитов','Not enough credits'),'error');return}
 state.credits-=offer.price;
 if(offer.type==='material')state.materials[offer.matId]=(state.materials[offer.matId]||0)+1;
 else if(offer.type==='item')state.inventory.push(JSON.parse(JSON.stringify(offer.item)));
 saveState();
 renderAll();
-showToast('Куплено: '+offer.name,'success');
+showToast(L('Куплено: ','Purchased: ')+tr(offer.name),'success');
 }
 function mineOre(oreId){
 const ore=ORES.find(o=>o.id===oreId);
 if(!ore)return;
 if(Date.now()<miningCooldownUntil)return;
-if(state.miningSkill.level<ore.reqLevel){showToast('Нужен навык добычи ур. '+ore.reqLevel,'error');return}
+if(state.miningSkill.level<ore.reqLevel){showToast(L('Нужен навык добычи ур. ','Mining skill required: Lv. ')+ore.reqLevel,'error');return}
 state.materials[oreId]=(state.materials[oreId]||0)+1;
 const leveled=addMiningXp(ore.xp);
 miningCooldownUntil=Date.now()+800;
 saveState();
 renderAll();
-if(leveled)showToast('Навык добычи: ур. '+state.miningSkill.level,'success');
-else showToast('Добыто: '+ore.name,'success');
+if(leveled)showToast(L('Навык добычи: ур. ','Mining skill: Lv. ')+state.miningSkill.level,'success');
+else showToast(L('Добыто: ','Mined: ')+tr(ore.name),'success');
 setTimeout(()=>{if(currentScreen==='mine')renderMine()},850);
 }
 function craftBlacksmith(recipeId){
 const r=BLACKSMITH_RECIPES.find(x=>x.id===recipeId);
 if(!r)return;
-if(state.blacksmithSkill.level<r.reqLevel){showToast('Нужен навык кузнеца ур. '+r.reqLevel,'error');return}
+if(state.blacksmithSkill.level<r.reqLevel){showToast(L('Нужен навык кузнеца ур. ','Blacksmith skill required: Lv. ')+r.reqLevel,'error');return}
 const matsOk=Object.keys(r.cost).every(m=>(state.materials[m]||0)>=r.cost[m]);
-if(!matsOk){showToast('Недостаточно руды','error');return}
+if(!matsOk){showToast(L('Недостаточно руды','Not enough ore'),'error');return}
 Object.keys(r.cost).forEach(m=>{state.materials[m]-=r.cost[m]});
 const chance=getExceptionalChance();
 const isExc=Math.random()*100<chance;
@@ -745,22 +750,22 @@ addBlacksmithXp(30);
 saveState();
 renderAll();
 if(isExc){
-showModal('✨ Исключительный предмет!',
-'<div>Вы выковали <strong>'+item.name+'</strong>!<br>Характеристики улучшены на 20%.</div>',
+showModal(L('✨ Исключительный предмет!','✨ Exceptional Item!'),
+'<div>'+L('Вы выковали ','You forged ')+'<strong>'+tr(item.name)+'</strong>!'+L('<br>Характеристики улучшены на 20%.','<br>Stats improved by 20%.')+'</div>',
 [{label:'OK',primary:true,onClick:()=>{}}]);
 } else {
-showToast('Создано: '+item.name,'success');
+showToast(L('Создано: ','Created: ')+tr(item.name),'success');
 }
 }
 function craftRecipe(recipeId){
 const recipe=RECIPES.find(r=>r.id===recipeId);
 if(!recipe)return;
 const canCraft=Object.keys(recipe.cost).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]);
-if(!canCraft){showToast('Недостаточно материалов','error');return}
+if(!canCraft){showToast(L('Недостаточно материалов','Not enough materials'),'error');return}
 Object.keys(recipe.cost).forEach(matId=>{state.materials[matId]-=recipe.cost[matId]});
 state.inventory.push(JSON.parse(JSON.stringify(recipe.result)));
 saveState();
-showToast('Создано: '+recipe.name,'success');
+showToast(L('Создано: ','Created: ')+tr(recipe.name),'success');
 renderAll();
 }
 
@@ -776,10 +781,11 @@ if(creditsEl)creditsEl.textContent=state.credits;
 const lvlEl=document.getElementById('hdr-char-lvl');
 if(lvlEl)lvlEl.textContent=''+getPlayerLevel();
 const nameEl=document.getElementById('hud-name');
-const nick=state.nick||loginUser||'Странник';
+const rawNick=state.nick||loginUser||'Странник';
+const nick=(rawNick==='Странник'||rawNick==='Wanderer')?L('Странник','Wanderer'):rawNick;
 if(nameEl)nameEl.textContent=nick;
 const playerEl=document.getElementById('hud-player');
-if(playerEl)playerEl.title='Персонаж: '+nick;
+if(playerEl)playerEl.title=L('Персонаж: ','Character: ')+nick;
 const hpBarEl=document.getElementById('hdr-hp-bar');
 if(hpBarEl)hpBarEl.style.width=hpPct+'%';
 const hpTextEl=document.getElementById('hdr-hp-text');
@@ -789,9 +795,9 @@ if(xpBarEl)xpBarEl.style.width=xpPct+'%';
 const xpTextEl=document.getElementById('hdr-xp-text');
 if(xpTextEl)xpTextEl.textContent=Math.round(xpPct)+'%';
 const hpWrap=document.getElementById('hud-hp-wrap');
-if(hpWrap)hpWrap.title='Здоровье: '+curHp+' / '+p.maxHp;
+if(hpWrap)hpWrap.title=L('Здоровье: ','Health: ')+curHp+' / '+p.maxHp;
 const xpWrap=document.getElementById('hud-xp-wrap');
-if(xpWrap)xpWrap.title='Опыт: '+(state.level>=MAX_LEVEL?'МАКС':state.xp+' / '+xpNeeded(state.level));
+if(xpWrap)xpWrap.title=L('Опыт: ','XP: ')+(state.level>=MAX_LEVEL?L('МАКС','MAX'):state.xp+' / '+xpNeeded(state.level));
 const classIconEl=document.getElementById('hud-class-icon');
 if(classIconEl&&cls)classIconEl.textContent=cls.icon;
 const hudAvatar=document.getElementById('hud-avatar');
@@ -808,7 +814,7 @@ btn.className='map-node';
 btn.style.left=loc.x+'%';
 btn.style.top=loc.y+'%';
 btn.onclick=function(){enterCityLocation(loc.target)};
-btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-label">'+loc.short+'</span>';
+btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-label">'+tr(loc.short)+'</span>';
 nodesWrap.appendChild(btn);
 });
 }
@@ -822,18 +828,18 @@ const st=state.quests[qid]||{status:'none'};
 const card=document.createElement('div');
 card.className='quest-card';
 let statusText='',btnHtml='';
-if(st.status==='none'){statusText='Не принято.';btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">Принять</button>'}
+if(st.status==='none'){statusText=L('Не принято.','Not accepted.');btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>'}
 else if(st.status==='active'){
-if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">Готово!</strong>';btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">Сдать</button>'}
-else{statusText='<strong>В процессе</strong>.'}
-}else if(st.status==='completed'){statusText='<strong style="color:#68d391">Завершено.</strong>'}
+if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Готово!','Ready!')+'</strong>';btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">'+L('Сдать','Turn in')+'</button>'}
+else{statusText='<strong>'+L('В процессе','In progress')+'</strong>.'}
+}else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
 const rewardText=[];
-if(q.reward.credits)rewardText.push(q.reward.credits+' кр.');
-if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' стат');
-if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' умений');
-card.innerHTML='<div class="quest-title">'+q.name+'</div>'+
-'<div class="quest-desc">'+q.desc+'</div>'+
-'<div class="quest-status'+(st.status==='active'&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">Награда: '+rewardText.join(', ')+'</span></div>'+
+if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('кр.','cr.'));
+if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
+if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' '+L('умений','skills'));
+card.innerHTML='<div class="quest-title">'+tr(q.name)+'</div>'+
+'<div class="quest-desc">'+tr(q.desc)+'</div>'+
+'<div class="quest-status'+(st.status==='active'&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
 (btnHtml?'<div class="quest-actions">'+btnHtml+'</div>':'');
 container.appendChild(card);
 });
@@ -846,19 +852,20 @@ SHOP_ITEMS.forEach(offer=>{
 const btn=document.createElement('button');
 btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
 btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
-btn.innerHTML='<span class="ci-icon">'+offer.icon+'</span><span class="ci-name">'+offer.name+'</span><span class="ci-price">'+offer.price+' кр.</span>';
+btn.innerHTML='<span class="ci-icon">'+offer.icon+'</span><span class="ci-name">'+tr(offer.name)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
 grid.appendChild(btn);
 });
 const detail=document.getElementById('shop-detail');
 if(!detail)return;
 const offer=SHOP_ITEMS.find(o=>o.id===shopSelectedOffer);
-if(!offer){detail.className='inv-action-panel empty';detail.innerHTML='Нажмите на товар.';return}
+if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
 const canBuy=state.credits>=offer.price;
 detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+offer.name+'</span></div>'+
-'<div>'+offer.desc+'</div>'+
-'<div>Цена: <strong style="color:var(--accent)">'+offer.price+' кр.</strong></div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">Купить</button></div>';
+detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+tr(offer.name)+'</span></div>'+
+'<div>'+tr(offer.desc)+'</div>'+
+'<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
+'<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
+if(typeof applyI18n==='function')applyI18n(grid.parentElement||grid);
 }
 function renderMaterialsStrip(elId){
 const el=document.getElementById(elId);
@@ -869,8 +876,8 @@ const count=state.materials[matId]||0;
 const mat=MATERIALS[matId];
 const chip=document.createElement('div');
 chip.className='mat-chip';
-chip.title=mat.desc;
-chip.innerHTML='<span style="font-size:0.78rem">'+mat.icon+'</span><span>'+mat.name+'</span><span style="color:var(--accent);font-weight:bold">'+count+'</span>';
+chip.title=tr(mat.desc);
+chip.innerHTML='<span style="font-size:0.78rem">'+mat.icon+'</span><span>'+tr(mat.name)+'</span><span style="color:var(--accent);font-weight:bold">'+count+'</span>';
 el.appendChild(chip);
 });
 }
@@ -884,25 +891,25 @@ const canCraft=Object.keys(recipe.cost).every(matId=>(state.materials[matId]||0)
 const btn=document.createElement('button');
 btn.className='compact-item'+(recipeSelected===recipe.id?' selected':'');
 btn.onclick=function(){recipeSelected=recipe.id;renderCraftsman()};
-btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+recipe.name+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
+btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+tr(recipe.name)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });
 const detail=document.getElementById('recipe-detail');
 if(!detail)return;
 const r=RECIPES.find(x=>x.id===recipeSelected);
-if(!r){detail.className='inv-action-panel empty';detail.innerHTML='Нажмите на рецепт.';return}
+if(!r){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на рецепт.','Tap a recipe.');return}
 const canCraft=Object.keys(r.cost).every(matId=>(state.materials[matId]||0)>=r.cost[matId]);
 const costHtml=Object.keys(r.cost).map(matId=>{
 const need=r.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
 const cls=have>=need?'have-enough':'not-enough';
-return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+mat.name+': '+have+'/'+need+'</span>';
+return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+have+'/'+need+'</span>';
 }).join('');
 detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+r.name+'</span></div>'+
-'<div>'+r.desc+'</div>'+
-'<div style="color:var(--accent)">'+r.result.desc+'</div>'+
+detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
+'<div>'+tr(r.desc)+'</div>'+
+'<div style="color:var(--accent)">'+tr(r.result.desc)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">🔨 Создать</button></div>';
+'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('🔨 Создать','🔨 Craft')+'</button></div>';
 }
 function renderMine(){
 const info=document.getElementById('mine-skill-info');
@@ -910,7 +917,7 @@ const list=document.getElementById('mine-ore-list');
 if(!info||!list)return;
 const ms=state.miningSkill;
 const need=miningXpNeeded(ms.level);
-info.innerHTML='Навык «Добыча руды»: <strong>ур. '+ms.level+'</strong> • Опыт: <strong>'+ms.xp+' / '+(ms.level>=10?'МАКС':need)+'</strong>';
+info.innerHTML=L('Навык «Добыча руды»: ','Skill “Mining”: ')+'<strong>'+L('ур. ','Lv. ')+ms.level+'</strong> • '+L('Опыт: ','XP: ')+'<strong>'+ms.xp+' / '+(ms.level>=10?L('МАКС','MAX'):need)+'</strong>';
 list.innerHTML='';
 const cooldown=Date.now()<miningCooldownUntil;
 ORES.forEach(ore=>{
@@ -920,9 +927,9 @@ card.className='compact-card';
 card.innerHTML=
 '<div class="compact-card-head">'+
 '<span class="compact-card-icon">'+ore.icon+'</span>'+
-'<span class="compact-card-name">'+ore.name+'</span>'+
+'<span class="compact-card-name">'+tr(ore.name)+'</span>'+
 '</div>'+
-'<button class="btn" '+(canMine?'':'disabled')+' onclick="mineOre(\''+ore.id+'\')">'+(ms.level<ore.reqLevel?'Нужен ур. '+ore.reqLevel:(cooldown?'Добыча...':'⛏ Добыть'))+'</button>';
+'<button class="btn" '+(canMine?'':'disabled')+' onclick="mineOre(\''+ore.id+'\')">'+(ms.level<ore.reqLevel?L('Нужен ур. ','Requires Lv. ')+ore.reqLevel:(cooldown?L('Добыча...','Mining...'):L('⛏ Добыть','⛏ Dig')))+'</button>';
 list.appendChild(card);
 });
 }
@@ -933,33 +940,33 @@ const detail=document.getElementById('blacksmith-detail');
 if(!info||!grid||!detail)return;
 const bs=state.blacksmithSkill;
 const need=blacksmithXpNeeded(bs.level);
-info.innerHTML='Навык «Кузнец»: <strong>ур. '+bs.level+'</strong> • Опыт: <strong>'+bs.xp+' / '+(bs.level>=10?'МАКС':need)+'</strong> • Шанс искл.: <strong>'+getExceptionalChance()+'%</strong>';
+info.innerHTML=L('Навык «Кузнец»: ','Skill “Blacksmith”: ')+'<strong>'+L('ур. ','Lv. ')+bs.level+'</strong> • '+L('Опыт: ','XP: ')+'<strong>'+bs.xp+' / '+(bs.level>=10?L('МАКС','MAX'):need)+'</strong> • '+L('Шанс искл.: ','Exceptional chance: ')+'<strong>'+getExceptionalChance()+'%</strong>';
 grid.innerHTML='';
 BLACKSMITH_RECIPES.forEach(recipe=>{
 const canCraft=bs.level>=recipe.reqLevel&&Object.keys(recipe.cost).every(m=>(state.materials[m]||0)>=recipe.cost[m]);
 const btn=document.createElement('button');
 btn.className='compact-item'+(blacksmithSelected===recipe.id?' selected':'');
 btn.onclick=function(){blacksmithSelected=recipe.id;renderBlacksmith()};
-btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+recipe.name+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
+btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+tr(recipe.name)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });
 const r=BLACKSMITH_RECIPES.find(x=>x.id===blacksmithSelected);
-if(!r){detail.className='inv-action-panel empty';detail.innerHTML='Нажмите на рецепт.';return}
+if(!r){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на рецепт.','Tap a recipe.');return}
 const levelOk=bs.level>=r.reqLevel;
 const matsOk=Object.keys(r.cost).every(m=>(state.materials[m]||0)>=r.cost[m]);
 const canCraft=levelOk&&matsOk;
 const costHtml=Object.keys(r.cost).map(m=>{
 const need=r.cost[m];const have=state.materials[m]||0;const mat=MATERIALS[m];
 const cls=have>=need?'have-enough':'not-enough';
-return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+mat.name+': '+have+'/'+need+'</span>';
+return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+have+'/'+need+'</span>';
 }).join('');
 detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+r.name+'</span></div>'+
-'<div>'+r.desc+'</div>'+
-'<div style="color:var(--accent)">'+r.result.desc+'</div>'+
+detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
+'<div>'+tr(r.desc)+'</div>'+
+'<div style="color:var(--accent)">'+tr(r.result.desc)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
-'<div>Требуемый навык: <strong>'+r.reqLevel+'</strong> • Шанс искл.: <strong>'+getExceptionalChance()+'%</strong></div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftBlacksmith(\''+r.id+'\')">'+(levelOk?'🔥 Выковать':'Нужен ур. '+r.reqLevel)+'</button></div>';
+'<div>'+L('Требуемый навык: ','Required skill: ')+'<strong>'+r.reqLevel+'</strong> • '+L('Шанс искл.: ','Exceptional chance: ')+'<strong>'+getExceptionalChance()+'%</strong></div>'+
+'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftBlacksmith(\''+r.id+'\')">'+(levelOk?L('🔥 Выковать','🔥 Forge'):L('Нужен ур. ','Requires Lv. ')+r.reqLevel)+'</button></div>';
 }
 function renderArenaLobby(){
 const botListEl=document.getElementById('bot-list');
@@ -971,10 +978,10 @@ card.className='compact-card';
 card.innerHTML=
 '<div class="compact-card-head">'+
 '<span class="compact-card-icon">'+bot.avatar+'</span>'+
-'<span class="compact-card-name">'+bot.name+'</span>'+
+'<span class="compact-card-name">'+tr(bot.name)+'</span>'+
 '<span class="compact-card-lvl">Lvl '+bot.level+'</span>'+
 '</div>'+
-'<button class="btn" onclick="startCombat(\''+bot.id+'\',\'arena\')">⚔ Напасть</button>';
+'<button class="btn" onclick="startCombat(\''+bot.id+'\',\'arena\')">'+L('⚔ Напасть','⚔ Attack')+'</button>';
 botListEl.appendChild(card);
 });
 }
@@ -991,13 +998,13 @@ cdSec=Math.ceil((state.bossCooldown[enemy.id]-now)/1000);
 const card=document.createElement('div');
 card.className='compact-card'+(enemy.isBoss?' boss':'');
 let btnHtml=cdSec>0
-?'<button class="btn" disabled>⏳ '+cdSec+'с</button>'
-:'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\'forest\')">🏹 Охотиться</button>';
+?'<button class="btn" disabled>⏳ '+cdSec+' '+L('с','s')+'</button>'
+:'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\'forest\')">'+L('🏹 Охотиться','🏹 Hunt')+'</button>';
 card.innerHTML=
-(enemy.isBoss?'<div class="compact-card-boss-tag">🐉 БОСС</div>':'')+
+(enemy.isBoss?'<div class="compact-card-boss-tag">'+L('🐉 БОСС','🐉 BOSS')+'</div>':'')+
 '<div class="compact-card-head">'+
 '<span class="compact-card-icon">'+enemy.avatar+'</span>'+
-'<span class="compact-card-name">'+enemy.name+'</span>'+
+'<span class="compact-card-name">'+tr(enemy.name)+'</span>'+
 '<span class="compact-card-lvl">Lvl '+enemy.level+'</span>'+
 '</div>'+
 btnHtml;
@@ -1010,42 +1017,42 @@ if(!el)return;
 const curHp=Math.min(state.currentHp,d.maxHp);
 const n1=v=>(Math.round(v*10)/10).toFixed(1);
 const pc=v=>Math.round(v*100)+'%';
-const sec=v=>(60/Math.max(1,v)).toFixed(2)+' с';
+const sec=v=>(60/Math.max(1,v)).toFixed(2)+L(' с',' s');
 const row=(label,val)=>'<div class="derived-row"><span>'+label+'</span><strong>'+val+'</strong></div>';
 const group=(title,rows)=>'<div class="derived-group">'+title+'</div>'+rows.map(r=>row(r[0],r[1])).join('');
 let html='';
-html+=group('Атака',[
- ['Ф. атака (pAtk)',n1(d.pAtk)],
- ['М. атака (mAtk)',n1(d.mAtk)],
- ['Шанс крита',n1(d.critChance)+'% <span class="dr-sub">('+Math.round(d.critRate)+' рейт.)</span>'],
- ['Сила крита','×'+(d.critPower/100).toFixed(2)],
- ['Ф. пробивание',Math.round(d.pPen)+'%'],
- ['М. пробивание',Math.round(d.mPen)+'%'],
- ['Мощн. физ. умений',pc(d.physSkillPower)],
- ['Мощн. маг. умений',pc(d.magSkillPower)],
- ['Дабл-атака (физ.)',pc(d.doubleAttackChance)],
- ['Двойной каст (маг.)',pc(d.doubleCastChance)]
+html+=group(L('Атака','Attack'),[
+ [L('Ф. атака (pAtk)','P. Attack (pAtk)'),n1(d.pAtk)],
+ [L('М. атака (mAtk)','M. Attack (mAtk)'),n1(d.mAtk)],
+ [L('Шанс крита','Crit Chance'),n1(d.critChance)+'% <span class="dr-sub">('+Math.round(d.critRate)+' '+L('рейт.','rating')+')</span>'],
+ [L('Сила крита','Crit Power'),'×'+(d.critPower/100).toFixed(2)],
+ [L('Ф. пробивание','P. Penetration'),Math.round(d.pPen)+'%'],
+ [L('М. пробивание','M. Penetration'),Math.round(d.mPen)+'%'],
+ [L('Мощн. физ. умений','Phys. Skill Power'),pc(d.physSkillPower)],
+ [L('Мощн. маг. умений','Magic Skill Power'),pc(d.magSkillPower)],
+ [L('Дабл-атака (физ.)','Double Attack (phys.)'),pc(d.doubleAttackChance)],
+ [L('Двойной каст (маг.)','Double Cast (magic)'),pc(d.doubleCastChance)]
 ]);
-html+=group('Защита и здоровье',[
- ['Здоровье',curHp+' / '+d.maxHp],
- ['Регенерация',n1(d.hpRegen)+' HP/с'],
- ['Ф. защита',n1(d.pDef)+' <span class="dr-sub">('+n1(d.pDefPct)+'% резист)</span>'],
- ['М. защита',n1(d.mDef)+' <span class="dr-sub">('+n1(d.mDefPct)+'% резист)</span>'],
- ['Снижение урона',pc(d.dmgTakenReduction||0)],
- ['Сопрот. криту',n1(d.critResist||0)+'%'],
- ['Вампиризм',pc(d.lifesteal||0)],
- ['Эффект лечения',pc(d.healingEff)],
- ['Длит. баффов',pc(d.buffDuration)+(d.buffDurationFlat?' <span class="dr-sub">(+'+n1(d.buffDurationFlat)+' с)</span>':'')],
- ['Эффект баффов',pc(d.buffEffect)],
- ['Сопрот. дебаффам',pc(d.debuffResist)]
+html+=group(L('Защита и здоровье','Defense and Health'),[
+ [L('Здоровье','Health'),curHp+' / '+d.maxHp],
+ [L('Регенерация','Regeneration'),n1(d.hpRegen)+' '+L('HP/с','HP/s')],
+ [L('Ф. защита','P. Defense'),n1(d.pDef)+' <span class="dr-sub">('+n1(d.pDefPct)+'% '+L('резист','resist')+')</span>'],
+ [L('М. защита','M. Defense'),n1(d.mDef)+' <span class="dr-sub">('+n1(d.mDefPct)+'% '+L('резист','resist')+')</span>'],
+ [L('Снижение урона','Damage Reduction'),pc(d.dmgTakenReduction||0)],
+ [L('Сопрот. криту','Crit Resist'),n1(d.critResist||0)+'%'],
+ [L('Вампиризм','Lifesteal'),pc(d.lifesteal||0)],
+ [L('Эффект лечения','Healing Effect'),pc(d.healingEff)],
+ [L('Длит. баффов','Buff Duration'),pc(d.buffDuration)+(d.buffDurationFlat?' <span class="dr-sub">(+'+n1(d.buffDurationFlat)+L(' с',' s')+')</span>':'')],
+ [L('Эффект баффов','Buff Effect'),pc(d.buffEffect)],
+ [L('Сопрот. дебаффам','Debuff Resist'),pc(d.debuffResist)]
 ]);
-html+=group('Скорость и прочее',[
- ['Скор. атаки',n1(d.atkSpd)+' <span class="dr-sub">('+sec(d.atkSpd)+')</span>'],
- ['Скор. каста',n1(d.castSpd)+' <span class="dr-sub">('+sec(d.castSpd)+')</span>'],
- ['Сниж. КД физ. умений',pc(d.physCdRed)],
- ['Сниж. КД маг. умений',pc(d.magCdRed)],
- ['Шанс дропа','+'+n1(d.dropChanceBonus)+'%'],
- ['Шанс заточки','+'+Math.round((d.enchantChanceMult-1)*100)+'% <span class="dr-sub">(×'+d.enchantChanceMult.toFixed(2)+')</span>']
+html+=group(L('Скорость и прочее','Speed and Misc'),[
+ [L('Скор. атаки','Attack Speed'),n1(d.atkSpd)+' <span class="dr-sub">('+sec(d.atkSpd)+')</span>'],
+ [L('Скор. каста','Cast Speed'),n1(d.castSpd)+' <span class="dr-sub">('+sec(d.castSpd)+')</span>'],
+ [L('Сниж. КД физ. умений','Phys. Skill Cooldown'),pc(d.physCdRed)],
+ [L('Сниж. КД маг. умений','Magic Skill Cooldown'),pc(d.magCdRed)],
+ [L('Шанс дропа','Drop Chance'),'+'+n1(d.dropChanceBonus)+'%'],
+ [L('Шанс заточки','Enchant Chance'),'+'+Math.round((d.enchantChanceMult-1)*100)+'% <span class="dr-sub">(×'+d.enchantChanceMult.toFixed(2)+')</span>']
 ]);
 el.innerHTML=html;
 }
@@ -1056,7 +1063,7 @@ const passiveEl=document.getElementById('passive-skills-list');
 if(!infoEl||!activeEl||!passiveEl)return;
 const cls=CLASSES[state.classId];
 if(!cls)return;
-infoEl.innerHTML='Класс: <strong>'+cls.icon+' '+cls.name+'</strong> • Очки умений: <strong>'+state.skillPoints+'</strong>';
+infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+cls.icon+' '+tr(cls.name)+'</strong> • '+L('Очки умений: ','Skill points: ')+'<strong>'+state.skillPoints+'</strong>';
 renderQueueSlots();
 renderSkillTiles(activeEl,cls.active);
 renderSkillTiles(passiveEl,cls.passive);
@@ -1076,12 +1083,12 @@ if(sk){
 slot.innerHTML=
 '<span class="qs-num">'+(i+1)+'</span>'+
 '<span class="qs-icon">'+sk.icon+'</span>'+
-'<span class="qs-name">'+sk.name+'</span>';
+'<span class="qs-name">'+tr(sk.name)+'</span>';
 }else{
 slot.innerHTML=
 '<span class="qs-num">'+(i+1)+'</span>'+
 '<span class="qs-empty">+</span>'+
-'<span class="qs-name" style="color:var(--muted)">пусто</span>';
+'<span class="qs-name" style="color:var(--muted)">'+L('пусто','empty')+'</span>';
 }
 el.appendChild(slot);
 }
@@ -1089,24 +1096,24 @@ el.appendChild(slot);
 function openQueuePicker(slotIndex){
 const cls=CLASSES[state.classId];
 if(!cls)return;
-let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">Выберите умение для слота '+(slotIndex+1)+'. В автобою сначала применяются готовые умения из очереди, базовая атака — когда остальные недоступны.</div><div class="queue-picker-list">';
+let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">'+L('Выберите умение для слота ','Choose a skill for slot ')+(slotIndex+1)+'. '+L('В автобою сначала применяются готовые умения из очереди, базовая атака — когда остальные недоступны.','Auto-battle uses ready skills from the queue first; the basic attack is used when the others are unavailable.')+'</div><div class="queue-picker-list">';
 cls.active.forEach(sk=>{
 const lv=state.skills[sk.id]||0;
 const locked=lv<1;
 const cur=state.skillQueue[slotIndex]===sk.id;
 html+='<button class="queue-picker-item'+(locked?' disabled':'')+'"'+(locked?' disabled':'')+' onclick="setQueueSlot('+slotIndex+',\''+sk.id+'\')">'+
 '<span class="qp-icon">'+sk.icon+'</span>'+
-'<div><div class="qp-name">'+sk.name+(cur?' ✓':'')+'</div>'+
-'<div class="qp-desc">'+(locked?'Закрыто':'Ур. '+lv)+' • КД '+(sk.cd||0)+'с</div></div>'+
+'<div><div class="qp-name">'+tr(sk.name)+(cur?' ✓':'')+'</div>'+
+'<div class="qp-desc">'+(locked?L('Закрыто','Locked'):L('Ур. ','Lv. ')+lv)+' • '+L('КД ','CD ')+(sk.cd||0)+L('с','s')+'</div></div>'+
 '</button>';
 });
 html+='</div>';
 const actions=[];
 if(state.skillQueue[slotIndex]){
-actions.push({label:'Очистить слот',onClick:()=>{clearQueueSlot(slotIndex)}});
+actions.push({label:L('Очистить слот','Clear slot'),onClick:()=>{clearQueueSlot(slotIndex)}});
 }
-actions.push({label:'Закрыть',onClick:()=>{}});
-showModal('Очередь умений слот '+(slotIndex+1),html,actions);
+actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
+showModal(L('Очередь умений слот ','Skill queue slot ')+(slotIndex+1),html,actions);
 }
 function syncCombatQueue(){
 if(typeof combat!=='undefined'&&combat&&!combat.finished)combat.playerQueue=[...state.skillQueue];
@@ -1118,7 +1125,7 @@ saveState();
 syncCombatQueue();
 renderSkillsTab();
 closeModal();
-showToast('Слот '+(slotIndex+1)+' очищен');
+showToast(L('Слот ','Slot ')+(slotIndex+1)+L(' очищен',' cleared'));
 }
 function setQueueSlot(slotIndex,skillId){
 state.skillQueue[slotIndex]=skillId;
@@ -1126,7 +1133,7 @@ saveState();
 syncCombatQueue();
 renderSkillsTab();
 closeModal();
-showToast('Слот '+(slotIndex+1)+': '+getActiveSkill(skillId).name);
+showToast(L('Слот ','Slot ')+(slotIndex+1)+': '+tr(getActiveSkill(skillId).name));
 }
 function renderSkillTiles(container,list){
 container.innerHTML='';
@@ -1135,11 +1142,11 @@ const lv=state.skills[sk.id]||0;
 const tile=document.createElement('div');
 tile.className='skill-tile'+(lv===0?' locked':'');
 tile.onclick=function(){openSkillDetail(sk.id)};
-const lvlText=lv===0?'🔒':(lv>=10?'МАКС':lv+'/10');
+const lvlText=lv===0?'🔒':(lv>=10?L('МАКС','MAX'):lv+'/10');
 const lvlClass=lv>=10?' max':'';
 tile.innerHTML=
 '<div class="skill-tile-icon">'+sk.icon+'</div>'+
-'<div class="skill-tile-name">'+sk.name+'</div>'+
+'<div class="skill-tile-name">'+tr(sk.name)+'</div>'+
 '<div class="skill-tile-lvl'+lvlClass+'">'+lvlText+'</div>';
 container.appendChild(tile);
 });
@@ -1152,7 +1159,7 @@ STAT_KEYS.forEach(k=>{
 const def=STAT_DEFS[k];
 const val=tempStats[k];
 html+='<div class="stat-block">'+
-'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\')" title="'+def.perPoint+'">'+def.icon+' '+def.name+' <span class="stat-short">'+def.short+'</span></span>'+
+'<div class="stat-row"><span class="stat-name" onclick="openStatDetail(\''+k+'\')" title="'+tr(def.perPoint)+'">'+def.icon+' '+tr(def.name)+' <span class="stat-short">'+def.short+'</span></span>'+
 '<div class="stat-controls">'+
 '<button class="stat-btn" id="btn-minus-'+k+'" onclick="changeTempStat(\''+k+'\',-1)" '+(val<=state.baseStats[k]?'disabled':'')+'>-</button>'+
 '<strong id="val-'+k+'" class="stat-val">'+val+'</strong>'+
@@ -1173,13 +1180,13 @@ saveBtn.disabled=!hasUnsaved;
 }
 const d=calcDerivedStats(tempStats,state.equipped);
 const classNameEl=document.getElementById('stats-class-name');
-if(classNameEl)classNameEl.textContent=CLASSES[state.classId].name;
+if(classNameEl)classNameEl.textContent=tr(CLASSES[state.classId].name);
 const lvlEl=document.getElementById('stats-level');
 if(lvlEl)lvlEl.textContent=state.level;
 const xpEl=document.getElementById('stats-xp');
 if(xpEl){
 const need=xpNeeded(state.level);
-xpEl.textContent=state.level>=MAX_LEVEL?'МАКС':(state.xp+' / '+need);
+xpEl.textContent=state.level>=MAX_LEVEL?L('МАКС','MAX'):(state.xp+' / '+need);
 }
 renderDerivedStatsList(d);
 renderSkillsTab();
@@ -1199,6 +1206,7 @@ if(!combat){
 renderArenaLobby();
 renderForestLobby();
 }
+if(typeof applyI18n==='function')applyI18n(document.getElementById('screen-'+currentScreen));
 }
 function goToLogin(){
 if(splashTimer){clearTimeout(splashTimer);splashTimer=null}
@@ -1223,22 +1231,22 @@ const userEl=document.getElementById('login-user');
 const passEl=document.getElementById('login-pass');
 const user=(userEl&&userEl.value||'').trim();
 /* Тестовый вход: подходит любой логин и пароль (в том числе пустые) */
-loginUser=user||'Странник';
+loginUser=user||L('Странник','Wanderer');
 state.nick=loginUser;
 saveState();
 renderHeader();
 const hint=document.querySelector('.login-hint');
-if(hint)hint.textContent='Вход выполнен: '+loginUser;
+if(hint)hint.textContent=L('Вход выполнен: ','Signed in: ')+loginUser;
 if(passEl)passEl.value='';
-showToast('Добро пожаловать, '+loginUser+'!','success');
+showToast(L('Добро пожаловать, ','Welcome, ')+loginUser+'!','success');
 enterGameAfterLogin();
 }
 function confirmResetProgress(){
-showModal('Сбросить прогресс?',
-'<div>Весь прогресс персонажа будет удалён без возможности восстановления.<br>Вы вернётесь на экран входа.</div>',
+showModal(L('Сбросить прогресс?','Reset progress?'),
+'<div>'+L('Весь прогресс персонажа будет удалён без возможности восстановления.','All character progress will be deleted permanently.')+L('<br>Вы вернётесь на экран входа.','<br>You will return to the sign-in screen.')+'</div>',
 [
-{label:'Да, сбросить',danger:true,onClick:()=>resetProgress()},
-{label:'Отмена',onClick:()=>{}}
+{label:L('Да, сбросить','Yes, reset'),danger:true,onClick:()=>resetProgress()},
+{label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }
 function resetProgress(){
@@ -1255,11 +1263,11 @@ characterReturnScreen='city';miningCooldownUntil=0;
 creationClass=null;creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
 const hint=document.querySelector('.login-hint');
-if(hint)hint.textContent='Тестовый режим: подойдёт любой логин и пароль';
+if(hint)hint.textContent=L('Тестовый режим: подойдёт любой логин и пароль','Test mode: any login and password will work');
 const lu=document.getElementById('login-user');if(lu)lu.value='';
 const lp=document.getElementById('login-pass');if(lp)lp.value='';
 goToLogin();
-showToast('Прогресс сброшен. Можно войти заново.');
+showToast(L('Прогресс сброшен. Можно войти заново.','Progress reset. You can sign in again.'));
 }
 function startAuthFlow(){
 showScreen('splash');
@@ -1278,4 +1286,6 @@ if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
 }
 if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_MS);
 /* Init */
+refreshLangUI();
 startAuthFlow();
+initLang();

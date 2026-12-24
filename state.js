@@ -20,7 +20,7 @@ function getDefaultBaseStats(){
 }
 function getDefaultState(){
  return {
- version:SAVE_VERSION,created:false,
+ version:SAVE_VERSION,created:false,lang:(typeof uiLang!=='undefined'?uiLang:'ru'),
  credits:50,wins:0,fights:0,
  nick:'Странник',
  classId:'knight',level:1,xp:0,skillPoints:2,
@@ -108,6 +108,7 @@ if(typeof state.wins!=='number')state.wins=0;
 if(typeof state.fights!=='number')state.fights=0;
 if(typeof state.created!=='boolean')state.created=false;
 if(typeof state.nick!=='string'||!state.nick)state.nick='Странник';
+state.lang=(typeof uiLang!=='undefined')?uiLang:(state.lang==='en'?'en':'ru');
 if(!CLASSES[state.classId])state.classId='knight';
 state.version=SAVE_VERSION;
 }

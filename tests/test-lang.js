@@ -1,0 +1,137 @@
+const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path');
+const dir=path.resolve(__dirname,'..');
+const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
+const files=['data.js','i18n.js','state.js','sound.js','combat.js','game.js'];
+function mount(savedLang){
+ const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true,
+  beforeParse(w){if(savedLang)w.localStorage.setItem('old_city_lang',savedLang)}});
+ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
+ for(const f of files){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s)}
+ return {w,errs};
+}
+const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
+const cyr=/[А-Яа-яЁё]/;
+(async()=>{
+ /* 1. RU по умолчанию, переключатель на splash, сохранение выбора */
+ const a=mount();
+ let w=a.w;
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ assert(w.eval('uiLang')==='ru' && w.document.documentElement.lang==='ru','по умолчанию русский язык');
+ assert(cyr.test(q('#screen-splash').textContent) && q('#screen-splash').textContent.includes('Старый Город'),'splash на русском');
+ assert($('lang-fab').textContent==='RU' && $('btn-lang').textContent==='RU','кнопки языка показывают RU');
+ $('lang-fab').click();
+ assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','клик по кнопке включает английский');
+ assert(w.localStorage.getItem('old_city_lang')==='en','выбор языка сохранён в localStorage');
+ assert(w.eval('state.lang')==='en','язык синхронизирован с state.lang');
+ assert($('lang-fab').textContent==='EN' && $('btn-lang').textContent==='EN','кнопки языка показывают EN');
+ assert(q('#screen-splash').textContent.includes('Old City') && q('#screen-splash').textContent.includes('Browser RPG'),'splash переведён на английский');
+ assert(q('#screen-login').textContent.includes('Sign in') && !cyr.test(q('#screen-login').textContent),'экран входа переведён');
+ assert($('login-user').getAttribute('placeholder')==='Any login','placeholder логина переведён');
+ $('btn-lang').click();
+ assert(w.eval('uiLang')==='ru' && w.localStorage.getItem('old_city_lang')==='ru','повторный клик возвращает русский');
+ assert(q('#screen-splash').textContent.includes('Старый Город') && q('#screen-login').textContent.includes('Войти в игру'),'русские тексты восстановлены');
+ assert(a.errs.length===0,'нет ошибок при переключении на splash');
+
+ /* 2. Сохранённый EN применяется сразу при загрузке, проходит по всем экранам */
+ const b=mount('en');
+ w=b.w;
+ assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','сохранённый английский применён при загрузке');
+ assert(q('#screen-splash').textContent.includes('Old City') && !cyr.test(q('#screen-splash').textContent),'splash сразу английский');
+ assert(q('#screen-login').textContent.includes('Sign in'),'login сразу английский');
+ w.goToLogin();
+ assert(w.eval('currentScreen')==='login','переход на экран входа');
+ $('login-user').value='Hero';$('login-pass').value='x';w.submitLogin({preventDefault(){}});
+ assert(w.eval('currentScreen')==='creation','после входа открывается создание персонажа');
+ assert(q('#screen-creation').textContent.includes('Character Creation'),'заголовок создания переведён');
+ assert(q('.cb-name').textContent==='Knight' && q('.cb-desc').textContent==='Tank with sword and shield.','классы и описания переведены');
+ $('btn-create-confirm').disabled=true;
+ w.selectCreationClass('berserker');
+ assert(q('#screen-creation').textContent.includes('Berserker') && q('#screen-creation').textContent.includes('Warrior with a two-handed weapon.'),'выбранный класс переведён');
+ w.confirmCreation();
+ assert(w.eval('currentScreen')==='city','создание завершено');
+ for(const label of ['Town Square','Forest','Tavern','Shop','Workshop','Arena','Mine','Forge']){
+  assert($('screen-city').textContent.includes(label),'карта города: '+label);
+ }
+ assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
+ w.switchTab('tavern');
+ assert(!cyr.test($('screen-tavern').textContent),'таверна без русских строк');
+ for(const s of ['The Drunken Boar Tavern','Search for the Ancient Scroll','Defeat any enemy.']){
+  assert($('screen-tavern').textContent.includes(s),'таверна: '+s);
+ }
+ /* квест ещё не принят: проверим кнопку Accept, затем примем квест */
+ const acceptBtn=q('#tavern-quests .quest-actions .btn');
+ assert(acceptBtn && acceptBtn.textContent==='Accept','кнопка принятия квеста переведена');
+ acceptBtn.click();
+ assert($('tavern-quests').textContent.includes('In progress'),'статус квеста переведён');
+ w.switchTab('shop');
+ assert(!cyr.test($('screen-shop').textContent),'лавка без русских строк');
+ assert(q('#shop-grid .compact-item').textContent.includes("Healer's Tonic"),'товар лавки переведён');
+ q('#shop-grid .compact-item').click();
+ assert($('shop-detail').textContent.includes('Restores 25 HP.') && $('shop-detail').textContent.includes('Buy'),'детали товара переведены');
+ assert($('screen-shop').textContent.includes("Tap a product.") || $('shop-detail').textContent.includes('Price'),'выбранный товар показывает цену');
+ w.openCharacter();w.switchCharTab('stats');
+ assert(!cyr.test($('screen-character').textContent),'персонаж (характеристики) без русских строк');
+ for(const s of ['Class: Berserker','Strength','Dexterity','P. Attack (pAtk)','Crit Chance','Final Stats','Tap a stat to view details.']){
+  assert($('screen-character').textContent.includes(s),'характеристики: '+s);
+ }
+ w.openStatDetail('str');
+ assert($('modal-title').textContent.includes('Strength') && $('modal-body').textContent.includes('+1% P. Attack') && $('modal-body').textContent.includes('Breakpoints'),'модалка характеристики переведена');
+ w.closeModal();
+ w.switchCharTab('skills');
+ assert($('screen-character').textContent.includes('Skill Queue (auto-battle)') && $('skills-info').textContent.includes('Berserker'),'вкладка умений переведена');
+ assert($('active-skills-list').textContent.includes('Cleaving Strike') && $('active-skills-list').textContent.includes('Bloodthirst'),'названия умений переведены');
+ assert($('passive-skills-list').textContent.includes('Might') && $('passive-skills-list').textContent.includes('Thick Skin'),'пассивки переведены');
+ w.openSkillDetail('b_blood');
+ assert($('modal-title').textContent.includes('Bloodthirst') && $('modal-body').textContent.includes('Attack with lifesteal.') && q('#modal-actions').textContent.includes('Unlock (1 point)'),'модалка умения переведена');
+ w.closeModal();
+ w.openQueuePicker(0);
+ assert($('modal-title').textContent==='Skill queue slot 1' && $('modal-body').textContent.includes('Choose a skill for slot 1'),'выбор умений в очередь переведён');
+ w.closeModal();
+ w.eval("state.inventory.push(JSON.parse(JSON.stringify(SHOP_ITEMS[0].item))); saveState(); renderAll();");
+ w.switchCharTab('inventory');
+ const cell=q('#inv-grid .inv-cell');
+ assert(cell,'предмет появился в инвентаре');
+ cell.click();
+ assert($('inv-detail').textContent.includes("Healer's Tonic") && $('inv-detail').textContent.includes('Restores 25 HP.') && $('inv-detail').textContent.includes('Use') && $('inv-detail').textContent.includes('Sell'),'детали предмета в инвентаре переведены');
+ assert(!cyr.test($('inv-detail').textContent) && !cyr.test($('doll-area').textContent),'инвентарь и кукла без русских строк');
+ w.closeCharacter();
+ w.switchTab('craftsman');
+ assert(!cyr.test($('screen-craftsman').textContent) && $('screen-craftsman').textContent.includes("Hunter's Helmet"),'мастерская переведена');
+ w.switchTab('mine');
+ assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:'),'шахта переведена');
+ w.switchTab('blacksmith');
+ assert(!cyr.test($('screen-blacksmith').textContent) && $('screen-blacksmith').textContent.includes('Skill “Blacksmith”:') && $('screen-blacksmith').textContent.includes('Exceptional chance:'),'кузница переведена');
+ /* бой на английском */
+ w.switchTab('forest');
+ assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS'),'лес и босс переведены');
+ w.startCombat('rat','forest');
+ assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'бой начался');
+ assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Wanderer'),'имена в бою переведены');
+ assert(!cyr.test($('screen-combat').textContent),'экран боя без русских строк');
+ assert($('combat-log').textContent.includes('Battle started!') && $('combat-log').textContent.includes('Enemy: Gray Rat.'),'стартовый лог боя переведён');
+ assert($('combat-skillbar').textContent.includes('Cleaving Strike'),'панель умений в бою переведена');
+ assert($('btn-surrender').textContent.includes('Leave Battle') && $('combat-log-toggle').textContent.includes('Battle Log'),'кнопки боя переведены');
+ /* переключение языка прямо в бою не сбрасывает бой и перерисовывает UI */
+ w.eval('combat.enemies[0].hp=17;');
+ w.toggleLang();
+ assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'смена языка в бою не сбрасывает бой');
+ assert(w.eval('combat.enemies[0].hp')===17,'состояние боя сохранено при смене языка');
+ assert($('combat-enemies').textContent.includes('Серая Крыса') && $('combat-skillbar').textContent.includes('Рассекающий') && $('btn-surrender').textContent.includes('Покинуть бой'),'бой перерисован на русский');
+ w.toggleLang();
+ assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-skillbar').textContent.includes('Cleaving Strike'),'бой перерисован обратно на английский');
+ w.surrenderCombat();
+ /* сброс прогресса сохраняет выбранный язык */
+ w.confirmResetProgress();
+ assert($('modal-title').textContent==='Reset progress?' && q('#modal-actions').textContent.includes('Yes, reset'),'модалка сброса переведена');
+ w.resetProgress();
+ assert(w.eval('currentScreen')==='login' && w.eval('state.created')===false,'сброс возвращает на вход');
+ assert(w.localStorage.getItem('old_city_lang')==='en' && w.eval('uiLang')==='en','сброс прогресса не сбрасывает язык');
+ assert(w.localStorage.getItem('SAVE_KEY')===null,'сейв очищен');
+ assert($('screen-login').textContent.includes('Sign in') && q('.login-hint').textContent.includes('Test mode'),'после сброса вход остаётся английским');
+ $('login-user').value='';$('login-pass').value='';w.submitLogin({preventDefault(){}});
+ assert(w.eval('currentScreen')==='creation' && q('#screen-creation').textContent.includes('Character Creation'),'после сброса создание персонажа на английском');
+ assert(b.errs.length===0,'нет ошибок при английском прохождении');
+ process.exit(process.exitCode||0);
+})().catch(e=>{console.error('TEST ERROR',e);process.exit(1)});
