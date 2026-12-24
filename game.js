@@ -1103,14 +1103,27 @@ html+='<button class="queue-picker-item'+(locked?' disabled':'')+'"'+(locked?' d
 html+='</div>';
 const actions=[];
 if(state.skillQueue[slotIndex]){
-actions.push({label:'Очистить слот',onClick:()=>{state.skillQueue[slotIndex]=null;saveState();renderSkillsTab();renderAll()}});
+actions.push({label:'Очистить слот',onClick:()=>{clearQueueSlot(slotIndex)}});
 }
 actions.push({label:'Закрыть',onClick:()=>{}});
 showModal('Очередь умений слот '+(slotIndex+1),html,actions);
 }
+function syncCombatQueue(){
+if(typeof combat!=='undefined'&&combat&&!combat.finished)combat.playerQueue=[...state.skillQueue];
+if(typeof renderCombatSkillbar==='function')renderCombatSkillbar();
+}
+function clearQueueSlot(slotIndex){
+state.skillQueue[slotIndex]=null;
+saveState();
+syncCombatQueue();
+renderSkillsTab();
+closeModal();
+showToast('Слот '+(slotIndex+1)+' очищен');
+}
 function setQueueSlot(slotIndex,skillId){
 state.skillQueue[slotIndex]=skillId;
 saveState();
+syncCombatQueue();
 renderSkillsTab();
 closeModal();
 showToast('Слот '+(slotIndex+1)+': '+getActiveSkill(skillId).name);
