@@ -89,21 +89,23 @@ cleanupFight();
 
 /* 5. Прогрессия с нуля: новая таблица опыта и 2 уровень */
 assert(ev('XP_TABLE.length')===49,'в таблице опыта 49 переходов (1→50)');
-assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===15840000,'1→50 = 15 840 000 XP (≈22 дня при 30 000 XP/ч)');
-assert(ev('XP_TABLE.slice(0,9).reduce((a,b)=>a+b,0)')===15000,'1→10 = 15 000 XP (≈30 мин при 30 000 XP/ч)');
-assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===720000,'1→30 = 720 000 XP (≈24 ч при 30 000 XP/ч)');
-assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===5040000,'30→40 = 5 040 000 XP (≈7 дней при 30 000 XP/ч)');
-assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===10080000,'40→50 = 10 080 000 XP (≈14 дней при 30 000 XP/ч)');
+assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===5111155020,'1→50 = 5 111 155 020 XP с учётом роста XP/ч');
+assert(ev('XP_TABLE.slice(0,9).reduce((a,b)=>a+b,0)')===27820,'1→10 = 27 820 XP');
+assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===12410020,'1→30 = 12 410 020 XP');
+assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===566525000,'30→40 = 566 525 000 XP');
+assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===4532220000,'40→50 = 4 532 220 000 XP');
 assert(ev('XP_TABLE.every((v,i)=>Number.isInteger(v)&&v>0&&(i===0||v>XP_TABLE[i-1]))'),'требования опыта растут монотонно');
-assert(ev('xpNeeded(1)')===660 && ev('xpNeeded(10)')===3800 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
-const ratsToL2=Math.ceil(ev('xpNeeded(1)')/25);
-for(let i=0;i<ratsToL2-1;i++){
- ev('startCombat("rat","forest");stopCombatTick();');
- const evs=runFight();
- assert(evs.enemyLosses.length<=3,'крыса снова умирает за 2–3 удара');
- cleanupFight();
-}
-assert(ev('state.level')===2 && ev('state.xp')===ratsToL2*25-660,'27 крыс дают 2 уровень (660 XP)');
+assert(ev('xpNeeded(1)')===1670 && ev('xpNeeded(10)')===122700 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
+const pace=L=>ev(`XP_PACE_PER_HOUR*Math.pow(XP_PACE_GROWTH_MULT,(${L}-1)/XP_PACE_GROWTH_LEVELS)`);
+const hoursTo=(a,b)=>{let h=0;for(let L=a;L<b;L++)h+=ev(`XP_TABLE[${L-1}]`)/pace(L);return h};
+const nearMs=(a,b,eps)=>Math.abs(a-b)<=eps;
+assert(nearMs(pace(6)/pace(1),2,1e-9)&&nearMs(pace(11)/pace(6),2,1e-9),'XP/ч растёт ×2 каждые 5 уровней');
+assert(nearMs(hoursTo(1,10),0.5,0.01),'1→10 ≈ 30 мин с учётом роста XP/ч');
+assert(nearMs(hoursTo(10,30),23.5,0.1),'10→30 ≈ 23,5 ч (до 30 ≈ сутки)');
+assert(nearMs(hoursTo(30,40),168,2),'30→40 ≈ 7 дней');
+assert(nearMs(hoursTo(40,50),336,4),'40→50 ≈ ещё 14 дней');
+ev('addXp(xpNeeded(state.level)-state.xp)');
+assert(ev('state.level')===2&&ev('state.xp')===0,'накопление 1670 XP даёт 2 уровень');
 assert(ev('state.skillPoints')===4,'на 2 уровне 4 очка умений (2 старт + 2 за уровень)');
 assert(ev('state.freePoints')===1 && ev('state.baseStats.str')===13,'за уровень дано +1 очко характеристик (свободное очко)');
 
