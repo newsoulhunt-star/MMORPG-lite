@@ -33,6 +33,7 @@ skills:getDefaultSkills(),
 miningSkill:{level:1,xp:0},
 blacksmithSkill:{level:1,xp:0},
 bossCooldown:{},
+skillCooldowns:{},
 quests:getDefaultQuests(),
 skillQueue:[null,null,null,null]
 };
@@ -91,6 +92,12 @@ state.skillQueue=state.skillQueue.map(id=>typeof id==='string'?id:null);
 while(state.skillQueue.length<4)state.skillQueue.push(null);
 state.skillQueue=state.skillQueue.slice(0,4);
 if(!state.bossCooldown)state.bossCooldown={};
+if(!state.skillCooldowns||typeof state.skillCooldowns!=='object')state.skillCooldowns={};
+Object.keys(state.skillCooldowns).forEach(id=>{
+ const left=Number(state.skillCooldowns[id]);
+ if(!isFinite(left)||left<=0)delete state.skillCooldowns[id];
+ else state.skillCooldowns[id]=Math.min(left,600000);
+});
 if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
 if(typeof state.xp!=='number'||state.xp<0)state.xp=0;
 if(typeof state.skillPoints!=='number'||state.skillPoints<0)state.skillPoints=0;

@@ -395,7 +395,7 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-cast-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .combat-cast-name{font-size:0.64rem;font-weight:bold;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combat-cast-track{position:relative;height:9px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
-.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);transition:width .2s linear;will-change:width}
+.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:width}
 .combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 /* 4 слота активных умений в бою (настраиваются нажатием) */
 .combat-skillbar{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -457,36 +457,26 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 30%{background-color:rgba(255,80,80,0.35)}
 100%{background-color:transparent}
 }
-/* Единая анимация замаха и удара: тянется ровно время применения умения, без пауз */
-.combat-unit.attacking-right .cu-body{animation:bodySwingRight var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
+/* Анимация удара: персонаж стоит на месте, топор «заряжается» как рогатка (долгая оттяжка),
+   затем коротко и быстро летит во врага. Длительность равна времени применения умения. */
 .combat-unit.attacking-left .cu-body{animation:bodySwingLeft var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
-.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
-@keyframes bodySwingRight{
-0%{transform:translateX(0) rotate(0deg) scale(1)}
-25%{transform:translateX(-2%) rotate(-2deg) scale(.99)}
-58%{transform:translateX(-6%) rotate(-6deg) scale(.97)}
-72%{transform:translateX(-6.5%) rotate(-6.5deg) scale(.96)}
-82%{transform:translateX(1%) rotate(1deg) scale(1.01)}
-91%{transform:translateX(7%) rotate(5deg) scale(1.04)}
-100%{transform:translateX(6%) rotate(4deg) scale(1.03)}
-}
+.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) linear both}
 @keyframes bodySwingLeft{
 0%{transform:translateX(0) rotate(0deg) scale(1)}
-25%{transform:translateX(2%) rotate(2deg) scale(.99)}
-58%{transform:translateX(6%) rotate(5deg) scale(.97)}
-72%{transform:translateX(6.5%) rotate(5.5deg) scale(.96)}
-82%{transform:translateX(-1%) rotate(-1deg) scale(1.01)}
-91%{transform:translateX(-7%) rotate(-4deg) scale(1.04)}
-100%{transform:translateX(-6%) rotate(-3deg) scale(1.03)}
+30%{transform:translateX(2%) rotate(2deg) scale(.99)}
+60%{transform:translateX(6%) rotate(5deg) scale(.97)}
+76%{transform:translateX(6.5%) rotate(5.5deg) scale(.96)}
+88%{transform:translateX(1%) rotate(1deg) scale(1.01)}
+100%{transform:translateX(-7%) rotate(-4deg) scale(1.04)}
 }
 @keyframes weaponSwingRight{
-0%{transform:rotate(-8deg) translate(0,0) scale(1)}
-25%{transform:rotate(-26deg) translate(-2%,-2%) scale(1.02)}
-58%{transform:rotate(-82deg) translate(-7%,-10%) scale(1.08)}
-72%{transform:rotate(-88deg) translate(-8%,-11%) scale(1.1)}
-82%{transform:rotate(-5deg) translate(4%,4%) scale(1.13)}
-91%{transform:rotate(40deg) translate(13%,15%) scale(1.2)}
-100%{transform:rotate(34deg) translate(11%,13%) scale(1.16)}
+0%{transform:translate(0,0) rotate(-8deg) scale(1)}
+22%{transform:translate(-5%,-2%) rotate(-14deg) scale(1.02)}
+50%{transform:translate(-11%,-4%) rotate(-24deg) scale(1.06)}
+74%{transform:translate(-14%,-5%) rotate(-29deg) scale(1.09)}
+88%{transform:translate(-16%,-6%) rotate(-32deg) scale(1.11)}
+94%{transform:translate(2%,3%) rotate(10deg) scale(1.16)}
+100%{transform:translate(20%,16%) rotate(48deg) scale(1.24)}
 }
 /* Импакт в точке контакта */
 .cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}

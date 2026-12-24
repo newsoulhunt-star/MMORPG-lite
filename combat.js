@@ -1,4 +1,6 @@
 /* ============ COMBAT (AUTO-BATTLE REALTIME) ============ */
+function combatNow(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now()}
+let castRafId=null;
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function pickRandomZone(){const keys=Object.keys(ZONES);return keys[Math.floor(Math.random()*keys.length)]}
 function buildCombatantFromTemplate(template,index,overrides){
@@ -136,7 +138,6 @@ drops:cfg.drops||null,
 templateId:cfg.templateId||null,
 isBoss:!!cfg.isBoss,
 playerQueue:[...state.skillQueue],
-playerCooldowns:{},
 playerNextActionAt:0,
 playerPending:null,
 regenAcc:0,
@@ -152,6 +153,7 @@ const firstInterval=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,pla
 const firstAligned=Math.ceil(firstInterval/TICK_MS)*TICK_MS;
 combat.playerNextActionAt=playerUnit?firstInterval:0;
 combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv,startAt:0,duration:firstAligned}:null;
+combat._lastRealTick=combatNow();
 combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
 document.getElementById('btn-surrender').style.display='';
@@ -162,6 +164,7 @@ renderCombatSkillbar();
 const castFillInit=document.getElementById('combat-cast-fill');
 if(castFillInit){castFillInit.style.transition='none';castFillInit.style.width='0%';void castFillInit.offsetWidth;castFillInit.style.transition=''}
 updateCombatCast();
+startCastLoop();
 if(playerUnit&&firstAct)scheduleAttackSwing(playerUnit,true,firstAligned);
 combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackSwing(e,false,Math.ceil(iv/TICK_MS)*TICK_MS)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackSwing(a,true,Math.ceil(iv/TICK_MS)*TICK_MS)});
@@ -190,6 +193,9 @@ if(combat&&combat.tickTimer){clearInterval(combat.tickTimer);combat.tickTimer=nu
 function combatTick(){
 if(!combat||combat.finished)return;
 combat.currentTime+=TICK_MS;
+combat._lastRealTick=combatNow();
+/* КД умений привязаны к персонажу (state.skillCooldowns) и тикают в бою */
+degradeCooldowns();
 const player=combat.allies.find(a=>a.isPlayer);
 /* Регенерация HP: базово 1 HP каждые 2 секунды (с учётом эффективности лечения) */
 if(player&&player.hp>0&&player.hp<player.maxHp&&player.hpRegen>0){
@@ -269,17 +275,27 @@ const isActive=!!slotId&&slotId===pendingId&&!combat.finished;
 slot.classList.toggle('active',isActive);
 const cdEl=slot.querySelector('[data-cd]');
 if(cdEl){
-const cdEnd=slotId?(combat.playerCooldowns[slotId]||0):0;
-const left=Math.max(0,cdEnd-combat.currentTime);
-if(left>0){
+const cdLeft=slotId?Math.max(0,(state.skillCooldowns&&state.skillCooldowns[slotId])||0):0;
+if(cdLeft>0){
 slot.classList.add('cooling');
-cdEl.textContent=(left/1000).toFixed(1);
+cdEl.textContent=(cdLeft/1000).toFixed(1);
 }else{
 slot.classList.remove('cooling');
 cdEl.textContent='';
 }
 }
 });
+}
+function startCastLoop(){
+if(castRafId!=null)return;
+if(typeof requestAnimationFrame!=='function')return;
+const step=()=>{
+castRafId=null;
+if(!combat||combat.finished)return;
+updateCombatCast();
+castRafId=requestAnimationFrame(step);
+};
+castRafId=requestAnimationFrame(step);
 }
 function updateCombatCast(){
 const box=document.getElementById('combat-cast');
@@ -297,16 +313,20 @@ const timeEl=document.getElementById('combat-cast-time');
 if(iconEl)iconEl.textContent=pending.sk.icon;
 if(nameEl)nameEl.textContent=pending.sk.name;
 const dur=Math.max(1,pending.duration||1);
-const elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
 /* Полоска держится на 100% короткую паузу в момент удара, затем плавно стартует следующий каст */
 if(combat.castHold){
 if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
 if(timeEl)timeEl.textContent='0.0с';
 return;
 }
-/* Целимся в прогресс на следующий тик: CSS-transition 200ms linear доводит полоску плавно и ровно до 100% к удару */
-const target=Math.max(0,Math.min(100,((elapsed+TICK_MS)/dur)*100));
-if(fillEl)fillEl.style.width=target.toFixed(1)+'%';
+/* Плавное заполнение в реальном времени: между тиками rAF дорисовывает прогресс */
+let elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
+if(combat.tickTimer){
+const sinceTick=Math.max(0,combatNow()-(combat._lastRealTick||combatNow()));
+elapsed=Math.max(0,Math.min(dur,elapsed+sinceTick));
+}
+const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
+if(fillEl)fillEl.style.width=pct.toFixed(2)+'%';
 if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+'с';
 }
 function markCombatCastCompleted(){
@@ -322,7 +342,7 @@ combat._castHoldTimer=null;
 if(!combat||combat.finished)return;
 combat.castHold=false;
 const f=document.getElementById('combat-cast-fill');
-if(f){f.style.transition='none';f.style.width='0%';void f.offsetWidth;f.style.transition=''}
+if(f){f.style.transition='none';f.style.width='0%'}
 updateCombatCast();
 };
 combat._castHoldTimer=setTimeout(hold,160);
@@ -339,8 +359,8 @@ const sk=cls.active.find(s=>s.id===id);
 if(!sk||sk.isBasic)continue;
 const lv=state.skills[sk.id]||0;
 if(lv<1)continue;
-const cd=combat.playerCooldowns[sk.id]||0;
-if(cd>combat.currentTime)continue;
+const cd=(state.skillCooldowns&&state.skillCooldowns[sk.id])||0;
+if(cd>0)continue;
 return {sk,lv};
 }
 const basic=cls.active.find(s=>s.id===cls.basicAttackId);
@@ -357,7 +377,9 @@ const lv=act.lv;
 executeSkillAction(player,chosen,lv);
 if(chosen.cd&&chosen.cd>0){
 const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
-combat.playerCooldowns[chosen.id]=combat.currentTime+chosen.cd*1000*(1-red);
+if(!state.skillCooldowns)state.skillCooldowns={};
+state.skillCooldowns[chosen.id]=Math.round(chosen.cd*1000*(1-red));
+saveState();
 }
 const nextInterval=getAttackIntervalMs(chosen,player);
 combat.playerNextActionAt=combat.currentTime+nextInterval;
@@ -438,7 +460,16 @@ pMsg+='<span class="log-block">Нет живых противников.</span>'
 }
 addCombatLog(pMsg);
 }
+function degradeCooldowns(){
+if(!state.skillCooldowns)return;
+Object.keys(state.skillCooldowns).forEach(id=>{
+const left=(state.skillCooldowns[id]||0)-TICK_MS;
+if(left>0)state.skillCooldowns[id]=left;
+else delete state.skillCooldowns[id];
+});
+}
 function executeUnitBasicAttack(unit){
+if(!unit||unit.hp<=0)return;
 /* Сторона определяется принадлежностью к списку союзников.
    (Раньше наёмник в 2v2 атаковал СВОИХ — цель бралась из combat.allies.) */
 const isAllySide=combat.allies.indexOf(unit)>=0;
@@ -490,6 +521,7 @@ const defReduction=defender.dmgTakenReduction||0;
 if(defReduction>0)raw*=(1-Math.min(0.8,defReduction));
 const finalDmg=Math.max(1,Math.round(raw));
 defender.hp=Math.max(0,defender.hp-finalDmg);
+if(defender.hp<=0)cancelUnitAnimation(defender);
 let msg;
 if(isCrit)msg='<span class="log-crit">💥 КРИТ! '+attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>!</span>';
 else if(defenderBlocking)msg='<span class="log-block">'+defender.name+' блокировал — '+finalDmg+' HP.</span>';
@@ -525,6 +557,7 @@ return (mat?mat.icon+' '+mat.name:d.matId)+' ×'+d.qty;
 function endCombatVictory(){
 combat.finished=true;
 stopCombatTick();
+clearCombatAnimations();
 state.fights++;
 state.wins++;
 const player=combat.allies.find(a=>a.isPlayer);
@@ -597,6 +630,7 @@ showModal('🏆 Победа!',
 function endCombatDefeat(){
 combat.finished=true;
 stopCombatTick();
+clearCombatAnimations();
 state.fights++;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=0;
@@ -707,6 +741,7 @@ if(!combat)return;
 combat.allies.concat(combat.enemies).forEach(unit=>{
 const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
 if(!el)return;
+if(unit.hp<=0)cancelUnitAnimation(unit);
 el.classList.toggle('dead',unit.hp<=0);
 const hpPct=Math.max(0,Math.min(100,(unit.hp/unit.maxHp)*100));
 const fill=el.querySelector('[data-hp-fill]');

@@ -177,6 +177,19 @@ el.appendChild(fx);
 setTimeout(()=>fx.remove(),480);
 });
 }
+/* Снимает анимацию атаки/получения урона с умершего юнита */
+function cancelUnitAnimation(unit){
+const id=unit&&unit.id?unit.id:unit;
+if(!id)return;
+const el=document.querySelector('[data-combat-id="'+id+'"]');
+if(el)el.classList.remove('attacking-left','attacking-right','hit-shake','hit-flash');
+if(unit&&typeof unit==='object'&&unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
+}
+function clearCombatAnimations(){
+document.querySelectorAll('.combat-unit').forEach(el=>{
+el.classList.remove('attacking-left','attacking-right','hit-shake','hit-flash');
+});
+}
 function animateHit(unitId,isCrit){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
