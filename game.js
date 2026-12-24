@@ -1266,5 +1266,15 @@ showScreen('splash');
 if(splashTimer)clearTimeout(splashTimer);
 splashTimer=setTimeout(()=>{if(currentScreen==='splash')goToLogin()},2200);
 }
+/* КД умений тикают и вне боя (в бою их двигает combatTick) */
+function tickCooldownsOutsideCombat(){
+if(typeof currentScreen!=='undefined'&&currentScreen==='combat'&&typeof combat!=='undefined'&&combat&&!combat.finished)return;
+if(!state||!state.skillCooldowns)return;
+const before=Object.keys(state.skillCooldowns).length;
+if(typeof degradeCooldowns==='function')degradeCooldowns();
+const after=Object.keys(state.skillCooldowns).length;
+if(after!==before)saveState();
+}
+if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_MS);
 /* Init */
 startAuthFlow();

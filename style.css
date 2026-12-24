@@ -375,12 +375,12 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-group>div[id].duo .cu-avatar{font-size:min(19vh,13vw,7rem)}
 .combat-group>div[id].duo .combat-unit.is-player .cu-avatar{font-size:min(56vh,34vw,21rem)}
 .cu-body{display:inline-block;line-height:1;will-change:transform}
-.cu-weapon{position:absolute;right:6%;top:36%;line-height:1;font-size:min(16vh,8vw,6rem);pointer-events:none;transform-origin:65% 78%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
+.cu-weapon{position:absolute;right:6%;top:36%;z-index:15;line-height:1;font-size:min(24vh,12vw,9rem);pointer-events:none;transform-origin:65% 78%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
 /* Зеркалим топор/клинок, чтобы удар наносился лезвием вперёд, а не обухом */
 .cu-weapon-glyph{display:inline-block;line-height:1;transform:scaleX(-1)}
-.combat-unit.is-player .cu-weapon{font-size:min(24vh,12vw,9rem);right:5%;top:34%}
-.combat-group>div[id].duo .cu-weapon{font-size:min(11vh,6.5vw,4.2rem)}
-.combat-group>div[id].duo .combat-unit.is-player .cu-weapon{font-size:min(15vh,8.5vw,5.5rem)}
+.combat-unit.is-player .cu-weapon{font-size:min(36vh,18vw,13.5rem);right:5%;top:34%}
+.combat-group>div[id].duo .cu-weapon{font-size:min(16.5vh,9.75vw,6.3rem)}
+.combat-group>div[id].duo .combat-unit.is-player .cu-weapon{font-size:min(22.5vh,12.75vw,8.25rem)}
 .cu-info{flex:0 0 auto;width:100%;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cu-name-row{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
 .cu-name{font-weight:bold;color:var(--accent);font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -445,20 +445,14 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 40%{transform:translateX(-6px) scale(1.03)}
 100%{transform:translateX(0) scale(1)}
 }
-@keyframes hitShake{
-0%,100%{transform:translateX(0)}
-20%{transform:translateX(-4px)}
-40%{transform:translateX(4px)}
-60%{transform:translateX(-3px)}
-80%{transform:translateX(3px)}
-}
 @keyframes hitFlash{
 0%{background-color:transparent}
 30%{background-color:rgba(255,80,80,0.35)}
 100%{background-color:transparent}
 }
-/* Анимация удара: персонаж стоит на месте, топор «заряжается» как рогатка (долгая оттяжка),
-   затем коротко и быстро летит во врага. Длительность равна времени применения умения. */
+/* Анимация удара: персонаж стоит на месте, топор «заряжается» как рогатка (долгая оттяжка,
+   ~86% времени), затем коротко и быстро летит прямо на иконку врага (последние ~14%).
+   Вектор полёта и разброс задаются из JS (--hit-x/--hit-y/--pull-*), длительность = каст. */
 .combat-unit.attacking-left .cu-body{animation:bodySwingLeft var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
 .combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) linear both}
 @keyframes bodySwingLeft{
@@ -471,12 +465,12 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 }
 @keyframes weaponSwingRight{
 0%{transform:translate(0,0) rotate(-8deg) scale(1)}
-22%{transform:translate(-5%,-2%) rotate(-14deg) scale(1.02)}
-50%{transform:translate(-11%,-4%) rotate(-24deg) scale(1.06)}
-74%{transform:translate(-14%,-5%) rotate(-29deg) scale(1.09)}
-88%{transform:translate(-16%,-6%) rotate(-32deg) scale(1.11)}
-94%{transform:translate(2%,3%) rotate(10deg) scale(1.16)}
-100%{transform:translate(20%,16%) rotate(48deg) scale(1.24)}
+22%{transform:translate(calc(var(--pull-x,-10%) * .35),calc(var(--pull-y,-10%) * .35)) rotate(-16deg) scale(1.04)}
+50%{transform:translate(calc(var(--pull-x,-10%) * .7),calc(var(--pull-y,-10%) * .7)) rotate(calc(var(--pull-rot,-38deg) * .62)) scale(1.09)}
+74%{transform:translate(calc(var(--pull-x,-10%) * .94),calc(var(--pull-y,-10%) * .94)) rotate(calc(var(--pull-rot,-38deg) * .9)) scale(1.13)}
+86%{transform:translate(var(--pull-x,-10%),var(--pull-y,-10%)) rotate(var(--pull-rot,-38deg)) scale(1.16)}
+93%{transform:translate(calc(var(--hit-x,180%) * .55),calc(var(--hit-y,110%) * .55)) rotate(calc(var(--hit-rot,50deg) * .5)) scale(1.2)}
+100%{transform:translate(var(--hit-x,180%),var(--hit-y,110%)) rotate(var(--hit-rot,50deg)) scale(1.26)}
 }
 /* Импакт в точке контакта */
 .cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}
@@ -493,14 +487,15 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 0%{opacity:.95;transform:scale(.3)}
 100%{opacity:0;transform:scale(3.4)}
 }
+/* Бампающая карточка: сила тряски/подскока берётся из --shake/--bump (зависит от % потерянного HP) */
 @keyframes hitShake{
-0%,100%{transform:translateX(0)}
-20%{transform:translateX(-4px)}
-40%{transform:translateX(4px)}
-60%{transform:translateX(-3px)}
-80%{transform:translateX(3px)}
+0%,100%{transform:translateX(0) scale(1)}
+15%{transform:translateX(calc(var(--shake,4px) * -1)) scale(var(--bump,1.03))}
+35%{transform:translateX(var(--shake,4px)) scale(var(--bump,1.03))}
+55%{transform:translateX(calc(var(--shake,4px) * -.62)) scale(1.015)}
+75%{transform:translateX(calc(var(--shake,4px) * .45)) scale(1.008)}
 }
-.combat-unit.hit-shake{animation:hitShake 0.22s ease}
+.combat-unit.hit-shake{animation:hitShake 0.3s cubic-bezier(.36,.07,.19,.97)}
 .combat-unit.hit-flash{animation:hitFlash 0.3s ease}
 /* Damage numbers: летят вверх со случайным отклонением, покачиваются */
 .dmg-float{

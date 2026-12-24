@@ -439,7 +439,7 @@ const res=resolveStrike(player,tgt,false,{mult:multTotal,critBonus:playerCritBon
 pMsg+=res.msg;
 playerDealtDmg+=res.dmg;
 if(res.dmg>0){
-animateHit(tgt.id,res.isCrit);
+animateHit(tgt.id,res.isCrit,res.hpPct);
 spawnDamageNumber(tgt.id,res.dmg,res.isCrit,false,false);
 if(res.isCrit)playSound('crit_accent');
 }else{
@@ -487,7 +487,7 @@ playSound(unit.weaponSound||'blunt_hit');
 const res=resolveStrike(unit,target,targetBlocking,{mult:1,blockReduction:blockRed});
 addCombatLog(res.msg);
 if(res.dmg>0){
-animateHit(target.id,res.isCrit);
+animateHit(target.id,res.isCrit,res.hpPct);
 spawnDamageNumber(target.id,res.dmg,res.isCrit,false,false);
 if(target.isPlayer)playSound('hit_player');
 }else{
@@ -521,12 +521,13 @@ const defReduction=defender.dmgTakenReduction||0;
 if(defReduction>0)raw*=(1-Math.min(0.8,defReduction));
 const finalDmg=Math.max(1,Math.round(raw));
 defender.hp=Math.max(0,defender.hp-finalDmg);
-if(defender.hp<=0)cancelUnitAnimation(defender);
+if(defender.hp<=0)cancelUnitAttackAnimation(defender);
+const hpPct=defender.maxHp>0?finalDmg/defender.maxHp:0;
 let msg;
 if(isCrit)msg='<span class="log-crit">💥 КРИТ! '+attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>!</span>';
 else if(defenderBlocking)msg='<span class="log-block">'+defender.name+' блокировал — '+finalDmg+' HP.</span>';
 else msg=attacker.name+' → '+defender.name+' <strong>-'+finalDmg+' HP</strong>';
-return {msg,dmg:finalDmg,isCrit};
+return {msg,dmg:finalDmg,isCrit,hpPct};
 }
 function rollDrops(drops){
 const results=[];
@@ -728,7 +729,7 @@ const unitEl=document.createElement('div');
 unitEl.className='combat-unit'+(unit.isPlayer?' is-player':'');
 unitEl.setAttribute('data-combat-id',unit.id);
 unitEl.innerHTML=
-'<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span>'+(unit.weaponIcon?'<span class="cu-weapon"><span class="cu-weapon-glyph">'+unit.weaponIcon+'</span></span>':'')+'</div>'+
+'<div class="cu-avatar"><span class="cu-body">'+unit.avatar+'</span></div>'+(unit.weaponIcon?'<span class="cu-weapon"><span class="cu-weapon-glyph">'+unit.weaponIcon+'</span></span>':'')+
 '<div class="cu-info">'+
 '<div class="cu-name-row"><span class="cu-name">'+unit.name+'</span><span class="cu-lvl">Lvl '+unit.level+'</span></div>'+
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+
@@ -741,7 +742,7 @@ if(!combat)return;
 combat.allies.concat(combat.enemies).forEach(unit=>{
 const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
 if(!el)return;
-if(unit.hp<=0)cancelUnitAnimation(unit);
+if(unit.hp<=0)cancelUnitAttackAnimation(unit);
 el.classList.toggle('dead',unit.hp<=0);
 const hpPct=Math.max(0,Math.min(100,(unit.hp/unit.maxHp)*100));
 const fill=el.querySelector('[data-hp-fill]');

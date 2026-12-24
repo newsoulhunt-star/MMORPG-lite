@@ -142,6 +142,41 @@ if(unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
 const dur=Math.max(80,durationMs||0);
 el.style.setProperty('--atk-dur',dur+'ms');
 el.classList.remove('attacking-left','attacking-right');
+/* Случайный разброс оттяжки/полёта топора, чтобы каждый удар ощущался живым */
+const weapon=el.querySelector('.cu-weapon');
+if(weapon){
+const pullX=-(8+Math.random()*6),pullY=-(8+Math.random()*5);
+const pullRot=-(34+Math.random()*12),hitRot=40+Math.random()*22;
+weapon.style.setProperty('--pull-x',pullX.toFixed(1)+'%');
+weapon.style.setProperty('--pull-y',pullY.toFixed(1)+'%');
+weapon.style.setProperty('--pull-rot',pullRot.toFixed(1)+'deg');
+weapon.style.setProperty('--hit-rot',hitRot.toFixed(1)+'deg');
+/* Вектор полёта до иконки врага (с небольшим разбросом точки попадания) */
+let target=null;
+if(typeof combat!=='undefined'&&combat){
+target=isPlayerSide?combat.enemies.find(e=>e.hp>0):(combat.allies.find(a=>a.isPlayer&&a.hp>0)||combat.allies.find(a=>a.hp>0));
+}
+let aimed=false;
+if(target){
+const tEl=document.querySelector('[data-combat-id="'+target.id+'"]');
+const tAv=tEl?tEl.querySelector('.cu-avatar'):null;
+const wr=weapon.getBoundingClientRect(),tr=tAv?tAv.getBoundingClientRect():null;
+if(wr.width>0&&tr&&tr.width>0){
+const jx=(Math.random()*0.3-0.15)*tr.width,jy=(Math.random()*0.3-0.15)*tr.height;
+const tx=(tr.left+tr.width/2+jx)-(wr.left+wr.width/2);
+const ty=(tr.top+tr.height/2+jy)-(wr.top+wr.height/2);
+weapon.style.setProperty('--hit-x',tx.toFixed(1)+'px');
+weapon.style.setProperty('--hit-y',ty.toFixed(1)+'px');
+if(tEl){tEl.dataset.impactX=jx.toFixed(1);tEl.dataset.impactY=jy.toFixed(1)}
+aimed=true;
+}
+}
+if(!aimed){
+weapon.style.removeProperty('--hit-x');
+weapon.style.removeProperty('--hit-y');
+if(target){const tEl=document.querySelector('[data-combat-id="'+target.id+'"]');if(tEl){delete tEl.dataset.impactX;delete tEl.dataset.impactY}}
+}
+}
 void el.offsetWidth;
 if(!combat||!el.isConnected)return;
 el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
@@ -155,19 +190,22 @@ void el.offsetWidth;
 el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
 }
 }
-function unitContactPoint(el){
+function unitContactPoint(el,useAim){
 const av=el.querySelector('.cu-avatar')||el;
 const ur=el.getBoundingClientRect();
 const ar=av.getBoundingClientRect();
 const haveLayout=ur.width>0&&ar.width>0;
 const w=haveLayout?ar.width:120,h=haveLayout?ar.height:120;
 const ox=haveLayout?(ar.left-ur.left):0,oy=haveLayout?(ar.top-ur.top):0;
+if(useAim&&el.dataset&&el.dataset.impactX!=null&&el.dataset.impactY!=null){
+return {x:ox+w/2+Number(el.dataset.impactX),y:oy+h/2+Number(el.dataset.impactY),w,h};
+}
 return {x:ox+w*(0.28+Math.random()*0.44),y:oy+h*(0.3+Math.random()*0.38),w,h};
 }
 function spawnImpact(unitId,isCrit){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
-const p=unitContactPoint(el);
+const p=unitContactPoint(el,true);
 ['cu-impact-ring','cu-impact-core'].forEach(cls=>{
 const fx=document.createElement('span');
 fx.className='cu-impact '+cls+(isCrit?' crit':'');
@@ -176,6 +214,14 @@ fx.style.top=p.y+'px';
 el.appendChild(fx);
 setTimeout(()=>fx.remove(),480);
 });
+}
+/* Снимает только анимацию атаки (чтобы умерший не замахивался, но импакт/шейк успели проиграться) */
+function cancelUnitAttackAnimation(unit){
+const id=unit&&unit.id?unit.id:unit;
+if(!id)return;
+const el=document.querySelector('[data-combat-id="'+id+'"]');
+if(el)el.classList.remove('attacking-left','attacking-right');
+if(unit&&typeof unit==='object'&&unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
 }
 /* Снимает анимацию атаки/получения урона с умершего юнита */
 function cancelUnitAnimation(unit){
@@ -190,13 +236,18 @@ document.querySelectorAll('.combat-unit').forEach(el=>{
 el.classList.remove('attacking-left','attacking-right','hit-shake','hit-flash');
 });
 }
-function animateHit(unitId,isCrit){
+/* Бампающая тряска карточки: сила зависит от доли потерянного HP (слабый удар — лёгкий шейк, мощный — сильный) */
+function animateHit(unitId,isCrit,hpPct){
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
+const pct=Math.max(0,Math.min(1,Number(hpPct)||0));
+const shake=Math.min(18,2+pct*95);
+el.style.setProperty('--shake',shake.toFixed(1)+'px');
+el.style.setProperty('--bump',(1+Math.min(0.09,pct*0.35)).toFixed(3));
 el.classList.remove('hit-shake','hit-flash');
 void el.offsetWidth;
 el.classList.add('hit-shake','hit-flash');
-setTimeout(()=>el.classList.remove('hit-shake','hit-flash'),330);
+setTimeout(()=>el.classList.remove('hit-shake','hit-flash'),360);
 spawnImpact(unitId,isCrit);
 }
 function spawnDamageNumber(unitId,amount,isCrit,isMiss,isHeal){
