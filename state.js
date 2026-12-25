@@ -369,9 +369,10 @@ const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
 const weaponSpeed=getWeaponSpeedMult(equippedObj);
+const weaponCritMult=getWeaponCritMult(equippedObj&&equippedObj.weapon1);
 const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct);
 const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
-const critRate=BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating;
+const critRate=(BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating)*weaponCritMult;
 const critChance=critRate/10;
 const critPower=BASE_PARAMS.critPower+b.critPower;
 const pPen=(str>=50?10:0)+b.pPen;
@@ -393,13 +394,14 @@ const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
 const hpRegen=BASE_PARAMS.hpRegen*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
-return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult};
+return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,weaponCritMult,weaponSpeed};
 }
 function getWeaponSpeedMult(equippedObj){
 const eq=equippedObj||state.equipped;
 const w=eq&&eq.weapon1;
-if(w&&w.speedMult)return w.speedMult;
-return 1.0;
+if(!w)return 1.0;
+const base=typeof w.speedMult==='number'&&isFinite(w.speedMult)&&w.speedMult>0?w.speedMult:1.0;
+return base*getWeaponTypeSpeedMult(w);
 }
 function getAttackIntervalMs(skill,d){
 d=d||calcDerivedStats(state.baseStats,state.equipped);
@@ -503,8 +505,14 @@ function itemBonusLines(stats,lang){
 function describeItemLines(item,lang){
  const l=itemLang(lang);
  const stats=getItemStats(item);
- const lines=itemBonusLines(stats,l);
- if(stats.twoHanded)lines.push(l==='en'?'Two-handed — blocks the Shield / Off-hand slot':'Двуручное — блокирует слот «Щит / левая рука»');
+  const lines=itemBonusLines(stats,l);
+  const wt=getWeaponTypeDef(item);
+  if(wt){
+   const cm=typeof wt.critMult==='number'?wt.critMult:1;
+   lines.push((l==='en'?'Weapon type: ':'Тип оружия: ')+(l==='en'?wt.nameEn:wt.name)+' — '+(l==='en'?'crit chance ×':'шанс крита ×')+cm.toFixed(2));
+   if(typeof wt.speedMult==='number'&&wt.speedMult!==1)lines.push((l==='en'?'Type attack speed: ×':'Скорость атаки типа: ×')+wt.speedMult.toFixed(2));
+  }
+  if(stats.twoHanded)lines.push(l==='en'?'Two-handed — blocks the Shield / Off-hand slot':'Двуручное — блокирует слот «Щит / левая рука»');
  if(item&&item.quality==='exceptional')lines.push(l==='en'?'Exceptional item: stats +20%.':'Исключительный предмет: характеристики +20%.');
  if(item&&item.setId&&SETS[item.setId]){
   const p=getSetProgress(item.setId);
