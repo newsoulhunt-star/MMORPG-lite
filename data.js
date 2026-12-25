@@ -214,6 +214,35 @@ function getWeaponTypeSpeedMult(item){
  if(item&&typeof item==='object'&&item.twoHanded===true&&typeof def.twoHandedSpeedMult==='number')return def.twoHandedSpeedMult;
  return typeof def.speedMult==='number'?def.speedMult:1.0;
 }
+/* Типы доспехов (item.armorType): тяжёлые/лёгкие/магические — задел для пассивок и механик брони */
+const ARMOR_TYPES={
+ heavy:{name:'Тяжёлый',nameEn:'Heavy',icon:'🛡'},
+ light:{name:'Лёгкий',nameEn:'Light',icon:'🥾'},
+ magic:{name:'Магический',nameEn:'Magic',icon:'🔮'}
+};
+const ARMOR_TYPE_ALIASES={
+ heavy:'heavy',plate:'heavy',mail:'heavy',chainmail:'heavy',metal:'heavy',heavy_armor:'heavy','тяжёлый':'heavy','тяжелый':'heavy','лат':'heavy','латная':'heavy',
+ light:'light',leather:'light',hide:'light',studded:'light',light_armor:'light','лёгкий':'light','легкий':'light','кожа':'light','кожаный':'light',
+ magic:'magic',magical:'magic',cloth:'magic',robe:'magic',robes:'magic',silk:'magic',arcane:'magic',magic_armor:'magic','магический':'magic','ткань':'magic','мантия':'magic'
+};
+const ARMOR_SLOTS=['helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders'];
+function getArmorType(item){
+ const raw=typeof item==='string'?item:(item&&item.armorType);
+ if(!raw)return null;
+ const k=String(raw).trim().toLowerCase();
+ return ARMOR_TYPE_ALIASES[k]||k;
+}
+function getArmorTypeDef(item){
+ const k=getArmorType(item);
+ if(!k)return null;
+ const def=ARMOR_TYPES[k];
+ return def?Object.assign({type:k},def):null;
+}
+function isArmorItem(item){
+ if(!item||typeof item!=='object')return false;
+ if(ARMOR_SLOTS.indexOf(item.slot)>=0)return true;
+ return !!(item.shield===true||item.slot==='shield'||item.weaponType==='shield');
+}
 const SETS={};
 const NG_ITEMS=[];
 const NG_CATALOG={};

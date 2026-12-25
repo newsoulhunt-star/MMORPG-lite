@@ -117,6 +117,8 @@ function normalizeItem(item){
  ITEM_STAT_KEYS.forEach(k=>{delete item[k]});
  ITEM_LEGACY_KEYS.forEach(k=>{delete item[k]});
  Object.assign(item,stats);
+ const at=getArmorType(item);
+ if(at)item.armorType=at;
  return item;
 }
 function getItemBaseId(item){return item&&item.id?String(item.baseId||item.id).replace(/_exc$/,''):''}
@@ -559,6 +561,8 @@ function describeItemLines(item,lang){
    lines.push((l==='en'?'Weapon type: ':'Тип оружия: ')+(l==='en'?wt.nameEn:wt.name)+' — '+(l==='en'?'crit chance ×':'шанс крита ×')+cm.toFixed(2)+(l==='en'?', attack speed ×':', скорость атаки ×')+sm.toFixed(2));
   }
   if(stats.twoHanded)lines.push(l==='en'?'Two-handed — blocks the Shield / Off-hand slot':'Двуручное — блокирует слот «Щит / левая рука»');
+  const at=getArmorTypeDef(item);
+  if(at)lines.push((l==='en'?'Armor type: ':'Тип доспеха: ')+(l==='en'?at.nameEn:at.name));
  if(item&&item.quality==='exceptional')lines.push(l==='en'?'Exceptional item: stats +20%.':'Исключительный предмет: характеристики +20%.');
  if(item&&item.setId&&SETS[item.setId]){
   const p=getSetProgress(item.setId);
