@@ -335,14 +335,17 @@ if(combat&&combat.respawnTimer){clearTimeout(combat.respawnTimer);combat.respawn
 }
 function getZoneEliteTrophies(zoneId){
 const z=getHuntZone(zoneId);
-return (z&&Array.isArray(z.eliteTrophies)&&z.eliteTrophies.length)?z.eliteTrophies:ELITE_TROPHIES;
+if(z&&Array.isArray(z.eliteTrophies))return z.eliteTrophies;
+return Array.isArray(ELITE_TROPHIES)?ELITE_TROPHIES:[];
 }
 function pickEliteTrophy(preferred,zoneId){
-const pool=getZoneEliteTrophies(zoneId||'forest');
+const pool=getZoneEliteTrophies(zoneId||'forest').filter(id=>id&&Object.prototype.hasOwnProperty.call(MATERIALS,id));
+if(!pool.length)return null;
 const unowned=pool.filter(id=>(state.materials[id]||0)<=0);
-if(preferred&&(state.materials[preferred]||0)<=0)return preferred;
+if(preferred&&pool.indexOf(preferred)>=0&&(state.materials[preferred]||0)<=0)return preferred;
 if(unowned.length)return unowned[randInt(0,unowned.length-1)];
-return preferred||pool[randInt(0,pool.length-1)];
+if(preferred&&pool.indexOf(preferred)>=0)return preferred;
+return pool[randInt(0,pool.length-1)];
 }
 function startCombat(enemyId,source,isRespawn){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
@@ -382,8 +385,13 @@ const rolls=randInt(2,3);
 const extra=[];
 for(let i=1;i<rolls;i++)enemy.drops.forEach(d=>extra.push(Object.assign({},d)));
 drops=drops.concat(extra);
+}
+}
+if(elite){
 const trophy=pickEliteTrophy(template.trophy||null,source);
-if(trophy)drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
+if(trophy&&Object.prototype.hasOwnProperty.call(MATERIALS,trophy)){
+if(!drops)drops=[];
+drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
 }
 }
 startGeneralCombat({
@@ -866,12 +874,15 @@ const results=[];
 const dropMult=(calcDerivedStats(state.baseStats,state.equipped).dropChanceMult)||1;
 const penalty=dropPenaltyMult!=null?dropPenaltyMult:1;
 drops.forEach(drop=>{
+if(!drop)return;
+const validMat=!!drop.matId&&Object.prototype.hasOwnProperty.call(MATERIALS,drop.matId);
+if(!drop.item&&!validMat)return;
 if(drop.guaranteed||Math.random()<Math.min(1,drop.chance*dropMult*penalty)){
 if(drop.item){
 const item=JSON.parse(JSON.stringify(drop.item));
 state.inventory.push(item);
 results.push({item:item});
-}else if(drop.matId){
+}else if(validMat){
 const qty=randInt(drop.min,drop.max);
 state.materials[drop.matId]=(state.materials[drop.matId]||0)+qty;
 results.push({matId:drop.matId,qty:qty});
@@ -881,11 +892,12 @@ results.push({matId:drop.matId,qty:qty});
 return results;
 }
 function dropResultsToText(dropped){
-return dropped.map(d=>{
-if(d.item)return d.item.icon+' '+itemDisplayName(d.item);
+return (dropped||[]).map(d=>{
+if(!d)return '';
+if(d.item)return (d.item.icon||'')+' '+itemDisplayName(d.item);
 const mat=MATERIALS[d.matId];
-return (mat?mat.icon+' '+tr(mat.name):d.matId)+' ×'+d.qty;
-}).join(', ');
+return (mat?mat.icon+' '+tr(mat.name):String(d.matId||''))+' ×'+(d.qty||0);
+}).filter(Boolean).join(', ');
 }
 function endCombatVictory(){
 combat.finished=true;

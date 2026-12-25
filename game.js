@@ -376,6 +376,21 @@ if(hasDualWieldPassive(state.classId,state.skills)){
 }
 return 'weapon1';
 }
+function slotLockHint(slot){
+const lv=getSlotUnlockLevel(slot);
+if(slot==='shoulders'&&state.level<10)return L('Откроется на '+lv+' уровне после выбора профессии','Unlocks at level '+lv+' after choosing a profession');
+if(slot==='shoulders')return L('Откроется после выбора профессии','Unlocks after choosing a profession');
+return L('Откроется на '+lv+' уровне','Unlocks at level '+lv);
+}
+function slotUnlockedOrToast(slot){
+if(isSlotUnlocked(slot,state.level,state.profession))return true;
+const lv=getSlotUnlockLevel(slot);
+const name=tr(SLOT_NAMES[slot]||slot);
+if(slot==='shoulders'&&state.level>=10)showToast(L('Слот «'+name+'» откроется после выбора профессии','Slot “'+name+'” unlocks after choosing a profession'),'error');
+else if(slot==='shoulders')showToast(L('Слот «'+name+'» откроется на '+lv+' уровне после выбора профессии','Slot “'+name+'” unlocks at level '+lv+' after choosing a profession'),'error');
+else showToast(L('Слот «'+name+'» откроется на '+lv+' уровне','Slot “'+name+'” unlocks at level '+lv),'error');
+return false;
+}
 function enforceDualWieldRequirement(){
 const eq=state.equipped;
 if(!eq||!eq.weapon1||!eq.weapon2)return false;
@@ -403,6 +418,7 @@ if(slot==='earring'||slot==='ring'){
  slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
 }
 if(item.twoHanded){
+if(!slotUnlockedOrToast('weapon1'))return;
 if(state.equipped.weapon2){
 state.inventory.push(state.equipped.weapon2);
 state.equipped.weapon2=null;
@@ -416,7 +432,9 @@ renderAll();
 showToast(L('Двуручное оружие — второй слот заблокирован','Two-handed weapon — off-hand slot blocked'));
 return;
 }
-slot=resolveEquipSlot(item);
+if(isOneHandedWeapon(item))slot=resolveEquipSlot(item);
+if(!ALL_SLOTS.includes(slot)){showToast(L('Нельзя надеть','Cannot equip'));return}
+if(!slotUnlockedOrToast(slot))return;
 if(slot==='weapon2'){
 if(state.equipped.weapon1&&state.equipped.weapon1.twoHanded){
 showToast(L('Сначала снимите двуручное оружие','Unequip the two-handed weapon first'));
@@ -427,7 +445,6 @@ showToast(L('Нужна пассивка «Двойное владение ор�
 return;
 }
 }
-if(!ALL_SLOTS.includes(slot)){showToast(L('Нельзя надеть','Cannot equip'));return}
 if(slot==='bracelet'){
 const cur=state.equipped.bracelet;
 if(cur)state.inventory.push(cur);
@@ -505,6 +522,7 @@ renderInventoryTab();
 }
 function equipSlotClick(slot){
 const item=state.equipped[slot];
+if(!isSlotUnlocked(slot,state.level,state.profession)){slotUnlockedOrToast(slot);return}
 if(!item)return;
 let body='<div class="skill-modal-head">'+itemIconHtml(item,'skill-modal-icon')+'<div><div class="skill-modal-title">'+itemDisplayName(item)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
 body+=itemDescHtml(item);
@@ -577,17 +595,22 @@ const bottomRow=['earring1','earring2','ring1','ring2'];
 function slotHtml(slot){
 const item=state.equipped[slot];
 const isTwoHandedBlocked=(slot==='weapon2'&&state.equipped.weapon1&&state.equipped.weapon1.twoHanded);
+const locked=!isSlotUnlocked(slot,state.level,state.profession);
 let cls='equip-slot';
 if(item)cls+=' filled';
 if(item&&item.quality==='exceptional')cls+=' exceptional';
 if(isTwoHandedBlocked)cls+=' disabled';
+if(locked)cls+=' locked';
 const slotName=tr(SLOT_NAMES[slot]||slot);
 const shortLabel=slotName.split(' ')[0];
-const inner=item
+const inner=locked
+?'<span class="slot-lock-icon">🔒</span><span class="slot-lock-lv">'+getSlotUnlockLevel(slot)+'</span>'
+:(item
 ?itemIconHtml(item,'slot-icon')+
 '<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'
-:'<span class="slot-mini-label">'+shortLabel+'</span>';
-return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+slotName+'">'+inner+'</div>';
+:'<span class="slot-mini-label">'+shortLabel+'</span>');
+const title=locked?slotName+' — '+slotLockHint(slot):slotName;
+return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+title+'">'+inner+'</div>';
 }
 let html='';
 html+='<div class="doll-col">';
@@ -669,7 +692,13 @@ itemDescHtml(item)+
 '<div class="inv-action-buttons">'+actionButtons+'</div>';
 }
 } else if(invSubTab==='materials'){
-Object.keys(MATERIALS).forEach(matId=>{
+const matIds=Object.keys(MATERIALS);
+if(matIds.length===0){
+invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Материалов пока нет.','No materials yet.')+'</div>';
+detail.className='inv-action-panel empty';
+detail.textContent=L('Материалов пока нет.','No materials yet.');
+}
+matIds.forEach(matId=>{
 const count=state.materials[matId]||0;
 const mat=MATERIALS[matId];
 const btn=document.createElement('button');
@@ -1110,7 +1139,12 @@ function renderMaterialsStrip(elId){
 const el=document.getElementById(elId);
 if(!el)return;
 el.innerHTML='';
-Object.keys(MATERIALS).forEach(matId=>{
+const matIds=Object.keys(MATERIALS);
+if(matIds.length===0){
+el.innerHTML='<span class="mat-empty">'+L('Материалов пока нет.','No materials yet.')+'</span>';
+return;
+}
+matIds.forEach(matId=>{
 const count=state.materials[matId]||0;
 const mat=MATERIALS[matId];
 const chip=document.createElement('div');
@@ -1188,7 +1222,9 @@ const canCraft=cost.every(matId=>(state.materials[matId]||0)>=r.cost[matId]);
 const costHtml=cost.map(matId=>{
 const need=r.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
 const cls=have>=need?'have-enough':'not-enough';
-return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+have+'/'+need+'</span>';
+const icon=mat?mat.icon:'❔';
+const name=mat?tr(mat.name):matId;
+return '<span class="recipe-cost-item '+cls+'">'+icon+' '+name+': '+have+'/'+need+'</span>';
 }).join('');
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
@@ -1205,6 +1241,14 @@ const ms=state.miningSkill;
 const need=miningXpNeeded(ms.level);
 info.innerHTML=L('Навык «Добыча руды»: ','Skill “Mining”: ')+'<strong>'+L('ур. ','Lv. ')+ms.level+'</strong> • '+L('Опыт: ','XP: ')+'<strong>'+ms.xp+' / '+(ms.level>=10?L('МАКС','MAX'):need)+'</strong>';
 list.innerHTML='';
+if(!ORES.length){
+const empty=document.createElement('div');
+empty.className='forest-note';
+empty.style.textAlign='center';
+empty.style.padding='6px';
+empty.textContent=L('Руды пока нет.','No ores yet.');
+list.appendChild(empty);
+}
 const cooldown=Date.now()<miningCooldownUntil;
 ORES.forEach(ore=>{
 const canMine=ms.level>=ore.reqLevel&&!cooldown;
@@ -1299,7 +1343,7 @@ btnHtml;
 listEl.appendChild(card);
 });
 const noteEl=document.getElementById('forest-note');
-if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты, больше лута и коллекционный трофей. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits, extra loot and a collectible trophy. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
+if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты и больше лута. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits and extra loot. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
 }
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');

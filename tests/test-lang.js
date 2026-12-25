@@ -99,18 +99,22 @@ const cyr=/[А-Яа-яЁё]/;
  cell.click();
  assert($('inv-detail').textContent.includes("Healer's Tonic") && $('inv-detail').textContent.includes('Restores 25 HP.') && $('inv-detail').textContent.includes('Use') && $('inv-detail').textContent.includes('Sell'),'детали предмета в инвентаре переведены');
  assert(!cyr.test($('inv-detail').textContent) && !cyr.test($('doll-area').textContent),'инвентарь и кукла без русских строк');
+ assert([...w.document.querySelectorAll('#doll-area .equip-slot.locked')].every(el=>!cyr.test(el.title)),'подсказки закрытых слотов куклы без русских строк');
+ w.switchInvSubTab('materials');
+ assert(!cyr.test($('screen-character').textContent) && $('inv-grid').textContent.includes('No materials yet.') && $('inv-detail').textContent.includes('No materials yet.'),'вкладка материалов EN: пустое состояние');
+ w.switchInvSubTab('gear');
  w.closeCharacter();
  w.enterCityLocation('craft');
  assert(!cyr.test($('screen-craft').textContent) && $('screen-craft').textContent.includes('Craft Quarter') && $('screen-craft').textContent.includes('Crafter') && $('screen-craft').textContent.includes('Alchemist') && $('screen-craft').textContent.includes('Jeweler'),'ремесленный квартал переведён');
  for(const [npcId,npcName] of [['crafter','Master Garrett'],['alchemist','Alchemist Vesta'],['jeweler','Jeweler Lyra']]){
   w.openCraftNpc(npcId);
-  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('screen-workshop').textContent.includes('No recipes yet.'),'ремесленник переведён: '+npcId);
+  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('screen-workshop').textContent.includes('No recipes yet.') && $('workshop-materials').textContent.includes('No materials yet.'),'ремесленник переведён: '+npcId);
  }
  w.leaveWorkshop();
  assert(w.eval('currentScreen')==='craft' && !cyr.test($('screen-craft').textContent),'возврат в ремесленный квартал');
  w.switchTab('city');
  w.switchTab('mine');
- assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:'),'шахта переведена');
+ assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:') && $('mine-ore-list').textContent.includes('No ores yet.'),'шахта переведена, пустой список руды');
  w.switchTab('city');
  /* охотничьи угодья и бой на английском */
  w.enterCityLocation('hunt');

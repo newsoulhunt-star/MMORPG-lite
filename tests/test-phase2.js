@@ -48,13 +48,14 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('FOREST_ENEMIES.find(e=>e.id==="rat").xp')===25&&ev('FOREST_ENEMIES.find(e=>e.id==="boar").xp')===42&&ev('FOREST_ENEMIES.find(e=>e.id==="wolf").xp')===44&&ev('FOREST_ENEMIES.find(e=>e.id==="bear").xp')===73&&ev('FOREST_ENEMIES.find(e=>e.id==="alpha_wolf").xp')===1305,'XP мобов леса согласован с архетипами');
  const mech=ev('FOREST_ENEMIES.find(e=>e.id==="alpha_wolf").mechanic');
  assert(mech&&mech.id==='alpha_howl'&&mech.circlesMin===2&&mech.circlesMax===3&&mech.timerMsMin===3000&&mech.timerMsMax===4000&&mech.damageMult===2.4&&mech.bonusPct===0.10,'механика Альфа-волка: 2–3 круга, 3–4 с, урон ×2.4, бонус 10%');
- assert(ev('ELITE_TROPHIES').join(',')==='rat_alpha_fang,boar_trophy_tusk,silver_wolf_pelt,bear_trophy_claw','4 коллекционных трофея элиток');
+ assert(ev('Array.isArray(ELITE_TROPHIES)&&ELITE_TROPHIES.length===0&&getZoneEliteTrophies("forest").length===0&&pickEliteTrophy()===null'),'пул элитных трофеев пуст, pickEliteTrophy безопасно возвращает null');
  assert(ev('ELITE_CHANCE')===0.03&&ev('ELITE_STAT_MULT')===1.5&&ev('ELITE_XP_MULT')===1.5&&ev('ELITE_CREDIT_MULT')===2,'параметры элиток: 3%, статы ×1.5, XP ×1.5, кредиты ×2');
  assert(ev('FARM_PENALTY_MIN_DIFF')===3&&ev('FARM_ZERO_DIFF')===6,'порог штрафа фарма: 3–5 и 6+');
- assert(ev('ELITE_TROPHIES.every(id=>MATERIALS[id])')&&ev('!!MATERIALS.alpha_pelt')&&ev('!MATERIALS.dragon_scale'),'материалы: трофеи элиток и шкура альфа-волка; старой чешуи дракона нет');
+ assert(ev('Object.keys(MATERIALS).length===0&&ORES.length===0&&Object.keys(SHOP_ITEMS).every(k=>SHOP_ITEMS[k].type!=="material")'),'старые материалы, руда и материальные товары удалены');
+ assert(ev('FOREST_ENEMIES.every(e=>!e.drops&&!e.trophy)&&HUNT_ZONES.forest.eliteTrophies.length===0'),'у мобов леса нет старых дропов и трофеев');
  assert(ev('QUESTS.story1.goal.type')==='kill_any'&&ev('QUESTS.story2.goal.enemyId')==='wolf'&&ev('QUESTS.story3.goal.enemyId')==='bear'&&ev('QUESTS.story4.goal.enemyId')==='alpha_wolf'&&ev('QUESTS.story5.goal.type')==='level'&&ev('QUESTS.story5.goal.level')===10,'сюжет 1–5: любая охота → волк → медведь → альфа-волк → 10 ур.');
  assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story4.after')==='story3'&&ev('QUESTS.story5.after')==='story4','сюжетные квесты выстроены в цепочку');
- assert(ev('!!QUESTS.scroll&&!!QUESTS.materials'),'побочные квесты свитка и материалов сохранены');
+ assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===6'),'побочный квест свитка сохранён, квест материалов удалён (всего 6)');
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
  assert(!html.includes('Молодой Дракон')&&!html.includes('young_dragon')&&!html.includes('Драконья чешуя'),'в разметке нет старого дракона');
  assert(html.includes('id="boss-mechanic"'),'в бою есть контейнер кругов босса');
@@ -132,8 +133,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('combat.penaltyKind')==='zero'&&ev('combat.xpReward')===0&&ev('combat.rewardCredits')===2&&!ev('combat.enemies[0].isElite'),'diff 6+: 0 опыта, без элитки и лута, кредиты 2');
  assert(ev('combat.logs.join(" ")').includes('не начисляются'),'в логе отмечен нулевой штраф фарма');
  cleanup();
- /* Элитный моб: статы ×1.5, XP ×1.5, кредиты ×2, 2–3 ролла + гарантированный трофей */
- ev('state.level=1;state.xp=0;state.credits=50;state.currentHp=999;Object.keys(state.materials).forEach(k=>state.materials[k]=0);saveState();');
+ /* Элитный моб: статы ×1.5, XP ×1.5, кредиты ×2; без старых дропов и трофеев бой работает */
+ ev('state.level=1;state.xp=0;state.credits=50;state.currentHp=999;saveState();');
  w.Math.random=()=>0.01;
  start('rat');
  const el=ev('combat.enemies[0]');
@@ -142,24 +143,26 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('formatUnitName(combat.enemies[0])').startsWith('Элитный '),'отображаемое имя «Элитный …»');
  const unitDom=w.document.querySelector('[data-combat-id="rat_0"]');
  assert(unitDom&&unitDom.classList.contains('elite')&&unitDom.querySelector('.cu-elite-star'),'в бою у элитки есть значок/аура');
- assert(ev('combat.drops.length')===3&&ev('combat.drops[0].matId')==='leather'&&ev('combat.drops[1].matId')==='leather'&&ev('combat.drops[2].matId')==='rat_alpha_fang'&&ev('combat.drops[2].guaranteed')===true,'элитка: 2 ролла обычного лута + гарантированный трофей зоны');
+ assert(ev('!combat.drops||combat.drops.length===0'),'элитка без старых дропов не получает пустой/битый лут');
  assert(ev('combat.logs.join(" ")').includes('элитный'),'появление элитки пишется в лог');
  ev('combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
- assert(ev('state.materials.rat_alpha_fang')===1&&ev('state.materials.leather')===2,'трофей гарантированно и обычный лут попали в материалы');
+ assert(ev('Object.keys(state.materials).length===0'),'после победы над элиткой материалы не появились');
  assert(ev('state.xp')===38&&ev('state.credits')===54,'элитная крыса дала 38 XP и 4 кредита');
  cleanup();
- /* Приоритет несобранных трофеев */
- ev('state.materials.rat_alpha_fang=1;state.materials.boar_trophy_tusk=0;state.materials.silver_wolf_pelt=0;state.materials.bear_trophy_claw=0;');
+ /* Пустой пул трофеев и безопасная работа с будущими материалами */
  w.Math.random=()=>0.01;
- assert(ev("pickEliteTrophy('rat_alpha_fang')")==='boar_trophy_tusk','приоритет отдаётся ещё не собранному трофею');
- ev('ELITE_TROPHIES.forEach(id=>state.materials[id]=1);');
- assert(ev("pickEliteTrophy('silver_wolf_pelt')")==='silver_wolf_pelt','когда все собраны — падает трофей зоны (дубль)');
- /* Штраф лута и гарантированный трофей */
- ev('state.materials.leather=0;state.materials.rat_alpha_fang=0;');
+ assert(ev("pickEliteTrophy('rat_alpha_fang')")===null,'при пустом пуле pickEliteTrophy возвращает null даже с preferred');
+ ev("MATERIALS.test_mat={name:'Тестовый материал',icon:'🧪',desc:'Для теста.',sellPrice:5};state.materials.test_mat=0;");
+ assert(ev("pickEliteTrophy('rat_alpha_fang')")===null,'неизвестный preferred не возвращается, если его нет в MATERIALS');
+ /* Штраф лута и гарантированный дроп на тестовом материале */
  w.Math.random=()=>0.6;
- assert(ev("rollDrops([{matId:'leather',chance:0.8,min:1,max:1}],0.5).length")===0,'штраф ×0.5 снижает шанс обычного лута');
- assert(ev("rollDrops([{matId:'leather',chance:0.8,min:1,max:1}],1).length")===1&&ev('state.materials.leather')===1,'без штрафа обычный лут падает');
- assert(ev("rollDrops([{matId:'rat_alpha_fang',chance:1,min:1,max:1,guaranteed:true}],0.5).length")===1&&ev('state.materials.rat_alpha_fang')===1,'гарантированный трофей элитки не теряется при штрафе лута');
+ assert(ev("rollDrops([{matId:'test_mat',chance:0.8,min:1,max:1}],0.5).length")===0,'штраф ×0.5 снижает шанс обычного лута');
+ assert(ev("rollDrops([{matId:'test_mat',chance:0.8,min:1,max:1}],1).length")===1&&ev('state.materials.test_mat')===1,'без штрафа обычный лут падает');
+ assert(ev("rollDrops([{matId:'test_mat',chance:1,min:1,max:1,guaranteed:true}],0.5).length")===1&&ev('state.materials.test_mat')===2,'гарантированный дроп не теряется при штрафе лута');
+ assert(ev("rollDrops([{matId:'missing_mat',chance:1,min:1,max:1}],1).length")===0&&ev('state.materials.missing_mat===undefined'),'неизвестный материал в дропе игнорируется и не создаёт ключ');
+ assert(ev("dropResultsToText([{matId:'missing_mat',qty:2}])")==='missing_mat ×2','dropResultsToText не падает на неизвестном материале');
+ ev("delete MATERIALS.test_mat;delete state.materials.test_mat;state.materials.leather=5;saveState();validateState();");
+ assert(ev('Object.keys(state.materials).length===0'),'validateState вычищает удалённые материалы из сейва');
  assert(errs.length===0,'нет ошибок в штрафах/элитках: '+errs.join(' | '));
  close();
 }
@@ -220,7 +223,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  };
  w.switchTab('tavern');
  const cards=[...w.document.querySelectorAll('#tavern-quests .quest-card')];
- assert(cards.length===7,'в таверне 5 сюжетных + 2 побочных квеста');
+ assert(cards.length===6,'в таверне 5 сюжетных + 1 побочный квест');
  assert(cards[0].textContent.includes('Первая охота')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
  assert(cards[1].classList.contains('locked')&&cards[2].classList.contains('locked')&&cards[3].classList.contains('locked')&&cards[4].classList.contains('locked'),'остальные сюжетные квесты закрыты цепочкой');
  w.acceptQuest('story2');
@@ -234,7 +237,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  w.closeModal();
  w.completeQuest('story1');w.closeModal();
  assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+40&&ev('state.skillPoints')===sp0+1,'квест 1 сдан: +40 кр., +1 очко умений');
- {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];assert(fresh.length===7&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
+ {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];assert(fresh.length===6&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='active','квест 2 принят после квеста 1');
  kill('wolf');
@@ -311,6 +314,93 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  w.openCharacter();w.switchCharTab('inventory');
  assert(!/[А-Яа-яЁё]/.test(w.document.getElementById('doll-area').textContent),'кукла в EN с бейджами грейдов без кириллицы');
  assert(errs.length===0,'нет ошибок в проверке грейдов: '+errs.join(' | '));
+ close();
+}
+/* 7. Постепенное открытие слотов экипировки: уровни, профессия, кукла, блокировка статов/сетов */
+{
+ const {w,errs,close}=mount();const ev=c=>w.eval(c);
+ const cyr=/[А-Яа-яЁё]/;
+ assert(ev('getSlotUnlockLevel("shoulders")')===10&&ev('getSlotUnlockLevel("bracelet")')===15&&ev('getSlotUnlockLevel("belt")')===20&&ev('getSlotUnlockLevel("mask")')===25&&ev('getSlotUnlockLevel("cloak")')===30&&ev('getSlotUnlockLevel("crown")')===40,'уровни открытия слотов: наплечники 10, браслет 15, пояс 20, маска 25, плащ 30, венец 40');
+ assert(ev('ALL_SLOTS.filter(s=>isSlotUnlocked(s,1,null)).length')===12&&ev('["weapon1","weapon2","helmet","armor","pants","boots","gloves","amulet","ring1","ring2","earring1","earring2"].every(s=>isSlotUnlocked(s,1,null))'),'на 1 уровне открыты 12 стартовых слотов, включая щит/левую руку');
+ assert(ev('!isSlotUnlocked("shoulders",9,"knight")&&!isSlotUnlocked("shoulders",10,null)&&isSlotUnlocked("shoulders",10,"knight")'),'наплечники: 10 уровень + выбранная профессия');
+ assert(ev('!isSlotUnlocked("bracelet",14,null)&&isSlotUnlocked("bracelet",15,null)&&!isSlotUnlocked("belt",19,null)&&isSlotUnlocked("belt",20,null)&&!isSlotUnlocked("mask",24,null)&&isSlotUnlocked("mask",25,null)&&!isSlotUnlocked("cloak",29,null)&&isSlotUnlocked("cloak",30,null)&&!isSlotUnlocked("crown",39,null)&&isSlotUnlocked("crown",40,null)'),'пороги открытия браслета/пояса/маски/плаща/венца');
+ newChar(w,{login:'P2_slots',classId:'warrior'});
+ w.openCharacter();w.switchCharTab('inventory');
+ const doll=w.document.getElementById('doll-area');
+ assert(doll.querySelectorAll('.equip-slot.locked').length===6,'в кукле 6 закрытых слотов на старте');
+ const lockedBrace=doll.querySelector('.equip-slot.locked[data-doll-slot="bracelet"]');
+ assert(lockedBrace&&lockedBrace.textContent.includes('🔒')&&lockedBrace.textContent.includes('15')&&lockedBrace.title.includes('15'),'закрытый слот показывает замок и уровень открытия');
+ w.equipSlotClick('bracelet');
+ assert(w.document.getElementById('toast-container').textContent.includes('откроется на 15 уровне'),'клик по закрытому слоту объясняет причину (RU)');
+ ev("state.inventory.push(normalizeItem({id:'t_brace',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'NG',mDef:5,sockets:1}));saveState();renderAll();");
+ w.equipFromInventory('t_brace');
+ assert(ev("!state.equipped.bracelet&&state.inventory.some(i=>i.id==='t_brace')"),'на 1 ур. браслет нельзя надеть');
+ assert(w.document.getElementById('toast-container').textContent.includes('«Браслет»')&&w.document.getElementById('toast-container').textContent.includes('15'),'отказ надеть в закрытый слот содержит название и уровень');
+ ev("state.level=15;saveState();renderAll();");
+ w.equipFromInventory('t_brace');
+ assert(ev("state.equipped.bracelet&&state.equipped.bracelet.id==='t_brace'&&!state.inventory.some(i=>i.id==='t_brace')"),'на 15 ур. браслет надевается');
+ /* validateState снимает предметы из закрытых слотов и чистит гнёзда */
+ ev("state.level=1;state.profession=null;state.equipped.bracelet=null;state.equipped.mask=normalizeItem({id:'t_mask',name:'Маска',nameEn:'Mask',icon:'🎭',slot:'mask',grade:'NG',mDef:5});state.equipped.bracelet=normalizeItem({id:'t_b2',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'NG',mDef:5,sockets:2});state.braceletSockets=['tal1',null];validateState();");
+ assert(ev("state.equipped.mask===null&&state.equipped.bracelet===null&&state.inventory.some(i=>i.id==='t_mask')&&state.inventory.some(i=>i.id==='t_b2')&&state.braceletSockets.length===0"),'validateState снимает предметы из закрытых слотов и очищает braceletSockets');
+ /* Статы и сеты из закрытых слотов игнорируются */
+ const pdef0=ev('calcDerivedStats(state.baseStats,state.equipped).pDef');
+ ev("state.equipped.mask=normalizeItem({id:'t_mask3',name:'Маска',nameEn:'Mask',icon:'🎭',slot:'mask',grade:'NG',pDef:999});");
+ assert(ev('calcDerivedStats(state.baseStats,state.equipped).pDef')===pdef0,'статы предмета в закрытом слоте не учитываются');
+ ev("state.equipped.mask=null;SETS.test={id:'test',name:'Тест',nameEn:'Test',items:['sm1','sm2'],bonuses:{pDefPct:0.5}};state.equipped.mask={id:'sm1',slot:'mask',baseId:'sm1'};state.equipped.helmet={id:'sm2',slot:'helmet',baseId:'sm2'};");
+ assert(ev('getActiveSets(state.equipped).length')===0,'сет не активен, если часть предметов в закрытых слотах');
+ ev('state.level=25;');
+ assert(ev('getActiveSets(state.equipped).length')===1,'на 25 ур. с маской сет активируется');
+ ev("state.equipped.mask=null;state.equipped.helmet=null;delete SETS.test;state.level=10;state.profession=null;");
+ /* Наплечники требуют профессию */
+ ev("validateState();state.inventory.push(normalizeItem({id:'t_sh',name:'Наплечники',nameEn:'Shoulders',icon:'🛡',slot:'shoulders',grade:'NG',pDef:5}));saveState();renderAll();");
+ w.equipFromInventory('t_sh');
+ assert(ev("!state.equipped.shoulders&&state.inventory.some(i=>i.id==='t_sh')"),'наплечники не надеваются на 10 ур. без профессии');
+ assert(w.document.getElementById('toast-container').textContent.includes('после выбора профессии'),'отказ для наплечников упоминает профессию');
+ assert(w.chooseProfession('knight')===true,'профессия выбрана на 10 ур.');
+ w.equipFromInventory('t_sh');
+ assert(ev("state.equipped.shoulders&&state.equipped.shoulders.id==='t_sh'"),'после выбора профессии наплечники надеваются');
+ /* EN-подсказки и отказы без кириллицы */
+ w.setLang('en');
+ ev('state.level=1;state.profession=null;validateState();renderAll();');
+ w.openCharacter();w.switchCharTab('inventory');
+ const dollEn=w.document.getElementById('doll-area');
+ assert(!cyr.test(dollEn.textContent),'кукла с закрытыми слотами в EN без кириллицы');
+ const enBrace=dollEn.querySelector('.equip-slot.locked[data-doll-slot="bracelet"]');
+ assert(enBrace&&enBrace.title.includes('Unlocks at level 15')&&!cyr.test(enBrace.title),'подсказка закрытого слота EN');
+ w.document.getElementById('toast-container').innerHTML='';
+ w.equipSlotClick('bracelet');
+ const toastEn=w.document.getElementById('toast-container').textContent;
+ assert(toastEn.includes('Slot “Bracelet” unlocks at level 15')&&!cyr.test(toastEn),'отказ по закрытому слоту EN без кириллицы');
+ assert(errs.length===0,'нет ошибок в слотах экипировки: '+errs.join(' | '));
+ close();
+}
+
+/* 8. Пустые состояния материалов, шахты и мастерской после очистки */
+{
+ const {w,errs,close}=mount();const ev=c=>w.eval(c);
+ const cyr=/[А-Яа-яЁё]/;
+ newChar(w,{login:'P2_empty',classId:'warrior'});
+ assert(ev('Object.keys(getDefaultState().materials).length===0'),'стартовые материалы пусты');
+ w.openCharacter();w.switchInvSubTab('materials');
+ assert(w.document.getElementById('inv-grid').textContent.includes('Материалов пока нет.')&&w.document.getElementById('inv-detail').textContent.includes('Материалов пока нет.'),'вкладка материалов показывает пустое состояние (RU)');
+ assert(w.document.getElementById('inv-grid').querySelectorAll('.inv-cell').length===0,'во вкладке материалов нет ячеек старых материалов');
+ w.closeCharacter();
+ w.switchTab('mine');
+ assert(w.document.getElementById('mine-skill-info').textContent.includes('Навык «Добыча руды»')&&w.document.getElementById('mine-ore-list').textContent.includes('Руды пока нет.'),'шахта: навык сохранён, список руды показывает пустое состояние (RU)');
+ w.enterCityLocation('craft');w.openCraftNpc('crafter');
+ assert(w.document.getElementById('workshop-recipe-grid').children.length===0&&w.document.getElementById('workshop-detail').textContent.includes('Рецептов пока нет.')&&w.document.getElementById('workshop-materials').textContent.includes('Материалов пока нет.'),'мастерская: пустые рецепты и материалы (RU)');
+ ev("CRAFTER_RECIPES.push({id:'test_r',name:'Тест',nameEn:'Test',icon:'⚙',desc:'Тест',descEn:'Test',cost:{future_mat:2},result:{id:'test_res',name:'Кольцо',nameEn:'Ring',icon:'💍',slot:'ring',grade:'NG'}});craftRecipeSelected='test_r';renderWorkshop();");
+ assert(w.document.getElementById('workshop-detail').textContent.includes('future_mat')&&w.document.getElementById('workshop-detail').textContent.includes('0/2'),'рецепт с будущим материалом рендерится без падения');
+ ev("CRAFTER_RECIPES.pop();craftRecipeSelected=null;renderWorkshop();");
+ w.setLang('en');
+ w.openCharacter();w.switchInvSubTab('materials');
+ assert(w.document.getElementById('inv-grid').textContent.includes('No materials yet.')&&!cyr.test(w.document.getElementById('screen-character').textContent),'вкладка материалов EN без кириллицы');
+ w.closeCharacter();
+ w.switchTab('mine');
+ assert(w.document.getElementById('mine-ore-list').textContent.includes('No ores yet.')&&!cyr.test(w.document.getElementById('screen-mine').textContent),'шахта EN без кириллицы');
+ w.enterCityLocation('craft');w.openCraftNpc('crafter');
+ assert(w.document.getElementById('workshop-materials').textContent.includes('No materials yet.')&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская EN без кириллицы');
+ assert(errs.length===0,'нет ошибок в пустых состояниях: '+errs.join(' | '));
  close();
 }
 process.exit(process.exitCode||0);

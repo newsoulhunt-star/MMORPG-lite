@@ -75,6 +75,16 @@ const ALL_SLOTS=[
 'helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders',
 'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet'
 ];
+/* Постепенное открытие слотов: с 1 ур. открыты 12 слотов, остальные — по уровню (наплечники ещё и после профессии) */
+const SLOT_UNLOCK_LEVELS={shoulders:10,bracelet:15,belt:20,mask:25,cloak:30,crown:40};
+function getSlotUnlockLevel(slot){return SLOT_UNLOCK_LEVELS[slot]||1}
+function isSlotUnlocked(slot,level,profession){
+const lv=typeof level==='number'?level:(typeof state!=='undefined'&&state?state.level:1);
+const prof=profession!==undefined?profession:(typeof state!=='undefined'&&state?state.profession:null);
+if(lv<getSlotUnlockLevel(slot))return false;
+if(slot==='shoulders'&&!prof)return false;
+return true;
+}
 const CITY_LOCATIONS=[
 {id:'hunt',short:'Охотничьи угодья',name:'🏹 Охотничьи угодья',icon:'🏹',x:50,y:12,target:'hunt'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},
@@ -273,24 +283,17 @@ forest:{
  id:'forest',icon:'🌲',nameRu:'Тёмный лес',nameEn:'Dark Forest',minLevel:1,maxLevel:10,
  descRu:'Логово лесных зверей: от серых крыс до вожака стаи.',
  descEn:'Lair of forest beasts: from gray rats to the pack leader.',
- eliteTrophies:['rat_alpha_fang','boar_trophy_tusk','silver_wolf_pelt','bear_trophy_claw'],
+ eliteTrophies:[],
  enemies:[
- {id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:2,archetype:'normal',trophy:'rat_alpha_fang',avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
- drops:[{matId:'leather',chance:0.3,min:1,max:1}],
+ {id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:2,archetype:'normal',avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
  xp:25,rewardCredits:2},
- {id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:4,archetype:'tank',trophy:'boar_trophy_tusk',avatar:'🐗',attackIntervalMs:2200,weaponSound:'beast_bite',hp:76,pAtk:8,pDef:16,critChance:5,critResist:0,
- drops:[{matId:'boar_tusk',chance:0.75,min:1,max:2},{matId:'leather',chance:0.6,min:1,max:2}],
+ {id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:4,archetype:'tank',avatar:'🐗',attackIntervalMs:2200,weaponSound:'beast_bite',hp:76,pAtk:8,pDef:16,critChance:5,critResist:0,
  xp:42,rewardCredits:5},
- {id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:6,archetype:'fast',trophy:'silver_wolf_pelt',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:100,pAtk:9,pDef:14,critChance:8,critResist:0,
- drops:[{matId:'wolf_pelt',chance:0.7,min:1,max:2},{matId:'leather',chance:0.5,min:1,max:2}],
+ {id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:6,archetype:'fast',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:100,pAtk:9,pDef:14,critChance:8,critResist:0,
  xp:44,rewardCredits:10},
- {id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:8,archetype:'tank',trophy:'bear_trophy_claw',avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:129,pAtk:18,pDef:20,critChance:8,critResist:0,
- drops:[{matId:'bear_claw',chance:0.7,min:1,max:2},{matId:'leather',chance:0.6,min:2,max:3}],
+ {id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:8,archetype:'tank',avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:129,pAtk:18,pDef:20,critChance:8,critResist:0,
  xp:73,rewardCredits:20},
  {id:'alpha_wolf',name:'Альфа-волк',classLabel:'Вожак стаи',level:10,archetype:'boss',avatar:'🐺',attackIntervalMs:2500,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:560,pAtk:22,pDef:26,critChance:12,critResist:0,
- drops:[
- {matId:'alpha_pelt',chance:0.8,min:2,max:4}
- ],
  xp:1305,rewardCredits:250,
  mechanic:{id:'alpha_howl',name:'Яростный вой',icon:'🐺',firstDelayMs:3500,intervalMs:9000,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.4,bonusPct:0.10}}
  ]
@@ -305,25 +308,10 @@ function findHuntEnemy(enemyId,zoneId){
  for(const zid of Object.keys(HUNT_ZONES)){const e=HUNT_ZONES[zid].enemies.find(x=>x.id===enemyId);if(e)return e}
  return null;
 }
-const MATERIALS={
-boar_tusk:{name:'Кабаний клык',icon:'🦷',desc:'Острый клык.',sellPrice:25},
-wolf_pelt:{name:'Волчья шкура',icon:'🐺',desc:'Прочная шкура.',sellPrice:35},
-bear_claw:{name:'Медвежий коготь',icon:'🐾',desc:'Крепкий коготь.',sellPrice:55},
-leather:{name:'Кожа',icon:'🟫',desc:'Выделанная кожа.',sellPrice:15},
-alpha_pelt:{name:'Шкура альфа-волка',icon:'🐺',desc:'Шкура вожака стаи.',sellPrice:120},
-rat_alpha_fang:{name:'Крысиный альфа-клык',icon:'🦷',desc:'Коллекционный трофей элитной крысы.',sellPrice:40},
-boar_trophy_tusk:{name:'Трофейный кабаний клык',icon:'🐗',desc:'Коллекционный трофей элитного кабана.',sellPrice:60},
-silver_wolf_pelt:{name:'Серебряная шкура волка',icon:'🌕',desc:'Коллекционный трофей элитного волка.',sellPrice:80},
-bear_trophy_claw:{name:'Медвежий коготь-трофей',icon:'🐻',desc:'Коллекционный трофей элитного медведя.',sellPrice:120},
-copper_ore:{name:'Медная руда',icon:'🟤',desc:'Простая руда.',sellPrice:10},
-iron_ore:{name:'Железная руда',icon:'⚙️',desc:'Прочная руда.',sellPrice:25},
-mithril_ore:{name:'Мифриловая руда',icon:'💎',desc:'Редкая руда.',sellPrice:60}
-};
-const ORES=[
-{id:'copper_ore',name:'Медная руда',icon:'🟤',reqLevel:1,xp:15},
-{id:'iron_ore',name:'Железная руда',icon:'⚙️',reqLevel:3,xp:25},
-{id:'mithril_ore',name:'Мифриловая руда',icon:'💎',reqLevel:5,xp:40}
-];
+/* Старые материалы и руда удалены; новые материалы/ресурсы вводятся постепенно.
+   Инфраструктура (дроп, шахта, крафт) остаётся и безопасно работает с пустыми таблицами. */
+const MATERIALS={};
+const ORES=[];
 /* Ремесленный квартал: три НПС, ассортимент рецептов наполняется вручную */
 const CRAFTER_RECIPES=[]; /* крафтер: оружие и доспехи */
 const ALCHEMIST_RECIPES=[]; /* алхимик: зелья усиления и улучшенные зелья лечения */
@@ -348,11 +336,7 @@ armor:{id:'armor',icon:'🛡',nameRu:'Продавец доспехов',nameEn:
 const SHOP_ITEMS=[
 {id:'buy_potion',name:'Настойка лекаря',icon:'🧪',price:20,type:'item',
 item:{id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25}},
-...NG_ITEMS.map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it),type:'item',item:it})),
-{id:'buy_boar_tusk',name:'Кабаний клык',icon:'🦷',price:25,type:'material',matId:'boar_tusk',desc:'Материал.'},
-{id:'buy_wolf_pelt',name:'Волчья шкура',icon:'🐺',price:35,type:'material',matId:'wolf_pelt',desc:'Материал.'},
-{id:'buy_bear_claw',name:'Медвежий коготь',icon:'🐾',price:55,type:'material',matId:'bear_claw',desc:'Материал.'},
-{id:'buy_leather',name:'Кожа',icon:'🟫',price:15,type:'material',matId:'leather',desc:'Материал.'}
+...NG_ITEMS.map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it),type:'item',item:it}))
 ];
 const ALLY_TEMPLATE={
 id:'ally_merc',name:'Наёмник',classLabel:'Наёмник',level:1,avatar:'🧑‍🌾',attackIntervalMs:2000,weaponSound:'sword_swish',
@@ -364,6 +348,5 @@ story2:{id:'story2',name:'🐾 Следы в лесу',desc:'Победи Сер
 story3:{id:'story3',name:'🐻 Медвежья тропа',desc:'Победи Бурого Медведя в Тёмном лесу.',after:'story2',goal:{type:'kill',enemyId:'bear'},reward:{credits:90,skillPoints:1}},
 story4:{id:'story4',name:'🐺 Покоритель Альфа-волка',desc:'Победи Альфа-волка в Тёмном лесу.',after:'story3',goal:{type:'kill',enemyId:'alpha_wolf'},reward:{credits:300,statPoints:5}},
 story5:{id:'story5',name:'✉️ Письмо мастера',desc:'Достигните 10 уровня и прочтите письмо мастера.',after:'story4',goal:{type:'level',level:10},reward:{credits:100,skillPoints:2}},
-scroll:{id:'scroll',name:'📜 Поиски Древнего свитка',desc:'Победи любого противника.',reward:{credits:100,statPoints:3}},
-materials:{id:'materials',name:'🦷 Поставка материалов',desc:'Принеси 5 клыков и 3 шкуры.',reward:{credits:150,skillPoints:2},cost:{boar_tusk:5,wolf_pelt:3}}
+scroll:{id:'scroll',name:'📜 Поиски Древнего свитка',desc:'Победи любого противника.',reward:{credits:100,statPoints:3}}
 };

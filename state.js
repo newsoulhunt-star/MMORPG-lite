@@ -185,7 +185,17 @@ STAT_KEYS.forEach(k=>{
  /* миграция старых сохранений: недостающие характеристики получают базовое значение 3 */
  if(typeof state.baseStats[k]!=='number'||state.baseStats[k]<1)state.baseStats[k]=3;
 });
-if(!state.materials)state.materials={};
+/* Нормализуем класс/уровень/профессию до проверки слотов и грейдов */
+if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
+if(!GENDERS[state.gender])state.gender='male';
+if(!CLASSES[state.classId])state.classId='warrior';
+if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
+if(state.profession){
+ const prof=PROFESSIONS[state.profession];
+ if(!prof||prof.baseClass!==state.classId||state.level<10)state.profession=null;
+}else state.profession=null;
+if(!state.materials||typeof state.materials!=='object')state.materials={};
+Object.keys(state.materials).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(MATERIALS,k))delete state.materials[k]});
 Object.keys(MATERIALS).forEach(k=>{if(typeof state.materials[k]!=='number')state.materials[k]=0});
 if(!state.equipped)state.equipped=getDefaultEquipped();
 ALL_SLOTS.forEach(s=>{if(typeof state.equipped[s]==='undefined')state.equipped[s]=null});
@@ -195,10 +205,10 @@ ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
  if(it){const m=migrateLegacyItem(it);state.equipped[s]=m?normalizeItem(m):null}
 });
-/* Слишком высокий грейд для текущего уровня снимается в инвентарь */
+/* Слишком высокий грейд или закрытый слот: предмет снимается в инвентарь */
 ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
- if(it&&isItemGradeLocked(it,state.level)){
+ if(it&&(isItemGradeLocked(it,state.level)||!isSlotUnlocked(s,state.level,state.profession))){
   state.inventory.push(it);
   state.equipped[s]=null;
   if(s==='bracelet')state.braceletSockets=[];
@@ -215,14 +225,6 @@ Object.keys(dq).forEach(k=>{if(!state.quests[k]||typeof state.quests[k].status!=
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
-if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
-if(!GENDERS[state.gender])state.gender='male';
-if(!CLASSES[state.classId])state.classId='warrior';
-if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
-if(state.profession){
- const prof=PROFESSIONS[state.profession];
- if(!prof||prof.baseClass!==state.classId||state.level<10)state.profession=null;
-}else state.profession=null;
 const classDef=getClassDef(state.classId);
 const activeIds=classDef.active.map(x=>x.id);
 if(!Array.isArray(state.skillQueue))state.skillQueue=[null,null,null,null];
@@ -295,15 +297,23 @@ const FOREST_RESPAWN_DELAY_MS=800;
 function getPlayerLevel(){return state.level||1}
 function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return XP_TABLE[level-1]||0}
 function miningXpNeeded(level){return level*20}
-function getActiveSets(equippedObj){
+function getUnlockedEquipped(equippedObj){
  const eq=equippedObj||((typeof state!=='undefined'&&state)?state.equipped:null)||{};
+ const lv=(typeof state!=='undefined'&&state)?state.level:1;
+ const prof=(typeof state!=='undefined'&&state)?state.profession:null;
+ const out={};
+ Object.keys(eq).forEach(sl=>{if(eq[sl]&&isSlotUnlocked(sl,lv,prof))out[sl]=eq[sl]});
+ return out;
+}
+function getActiveSets(equippedObj){
+ const eq=getUnlockedEquipped(equippedObj);
  const owned={};
  Object.keys(eq).forEach(sl=>{const it=eq[sl];if(it)owned[getItemBaseId(it)]=true});
  return Object.keys(SETS).map(id=>SETS[id]).filter(set=>set.items.length&&set.items.every(id=>owned[id]));
 }
 function getSetProgress(setId,equippedObj){
  const set=SETS[setId];if(!set)return null;
- const eq=equippedObj||((typeof state!=='undefined'&&state)?state.equipped:null)||{};
+ const eq=getUnlockedEquipped(equippedObj);
  const owned={};
  Object.keys(eq).forEach(sl=>{const it=eq[sl];if(it)owned[getItemBaseId(it)]=true});
  const have=set.items.filter(id=>owned[id]).length;
@@ -358,9 +368,10 @@ function applyItem(it){
 const cls=getClassDef(classId);
 const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
 /* Двуручное владение: два одноручных оружия работают только при активной пассивке dualWield */
+const unlockedEq=getUnlockedEquipped(equippedObj);
 const dualWield=isDualWieldActive(equippedObj,classId,skills);
 if(equippedObj){
-Object.entries(equippedObj).forEach(([slot,item])=>{
+Object.entries(unlockedEq).forEach(([slot,item])=>{
  if(!item)return;
  if(dualWield&&(slot==='weapon1'||slot==='weapon2'))return;
  if(slot==='bracelet'&&item.sockets){
@@ -374,7 +385,7 @@ Object.entries(equippedObj).forEach(([slot,item])=>{
 });
 /* При двух одноручных оружиях все статы оружий усредняются (а не складываются) */
 if(dualWield){
- const s1=getItemStats(equippedObj.weapon1),s2=getItemStats(equippedObj.weapon2);
+ const s1=getItemStats(unlockedEq.weapon1),s2=getItemStats(unlockedEq.weapon2);
  const keys={};
  Object.keys(s1).forEach(k=>{keys[k]=1});Object.keys(s2).forEach(k=>{keys[k]=1});
  const avg={};
@@ -445,7 +456,7 @@ const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
 const weaponSpeed=getWeaponSpeedMult(equippedObj,classId,skills,dualWield);
-const w1=equippedObj&&equippedObj.weapon1,w2=equippedObj&&equippedObj.weapon2;
+const w1=unlockedEq.weapon1,w2=unlockedEq.weapon2;
 const weaponCritMult=dualWield&&w1&&w2?(getWeaponCritMult(w1)+getWeaponCritMult(w2))/2:getWeaponCritMult(w1);
 const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct);
 const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
@@ -489,7 +500,7 @@ function isOneHandedWeapon(item){
  return !!getWeaponTypeDef(item)||typeof item.pAtk==='number'||typeof item.mAtk==='number';
 }
 function isDualWieldActive(equippedObj,classId,skills){
-const eq=equippedObj||{};
+const eq=getUnlockedEquipped(equippedObj||{});
 if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return false;
 return hasDualWieldPassive(classId,skills);
 }
@@ -499,10 +510,11 @@ const base=typeof item.speedMult==='number'&&isFinite(item.speedMult)&&item.spee
 return base*getWeaponTypeSpeedMult(item);
 }
 function getWeaponSpeedMult(equippedObj,classId,skills,dualOverride){
-const eq=equippedObj||state.equipped;
-if(!eq)return 1.0;
+const raw=equippedObj||state.equipped;
+if(!raw)return 1.0;
+const eq=getUnlockedEquipped(raw);
 const w1=eq.weapon1,w2=eq.weapon2;
-const dual=dualOverride!==undefined?dualOverride:isDualWieldActive(eq,classId,skills);
+const dual=dualOverride!==undefined?dualOverride:isDualWieldActive(raw,classId,skills);
 if(dual&&w1&&w2)return (getSingleWeaponSpeed(w1)+getSingleWeaponSpeed(w2))/2;
 return getSingleWeaponSpeed(w1);
 }

@@ -66,12 +66,11 @@ const RU_EN={
 /* оружие и стартовая экипировка */
 /* противники */
 "Тренировочное Чучело":"Training Scarecrow","Чучело":"Scarecrow","Новобранец Стражи":"Guard Recruit","Стражник":"Guard","Ловкий Головорез":"Agile Cutthroat","Головорез":"Cutthroat","Серая Крыса":"Gray Rat","Стражник-1":"Guard-1","Стражник-2":"Guard-2","Зверь":"Beast","Дикий Кабан":"Wild Boar","Серый Волк":"Gray Wolf","Бурый Медведь":"Brown Bear",
-/* материалы и руда */
-"Кабаний клык":"Boar Tusk","Острый клык.":"Sharp tusk.","Волчья шкура":"Wolf Pelt","Прочная шкура.":"Sturdy pelt.","Медвежий коготь":"Bear Claw","Крепкий коготь.":"Strong claw.","Кожа":"Leather","Выделанная кожа.":"Tanned leather.","Медная руда":"Copper Ore","Простая руда.":"Simple ore.","Железная руда":"Iron Ore","Прочная руда.":"Sturdy ore.","Мифриловая руда":"Mithril Ore","Редкая руда.":"Rare ore.",
+/* материалы и руда: новые материалы добавляются по мере ввода */
 /* кузница */
 /* рецепты */
 /* лавка, квесты, наёмник */
-"Настойка лекаря":"Healer's Tonic","Восстанавливает 25 HP.":"Restores 25 HP.","Материал.":"Material.","Наёмник":"Mercenary","📜 Поиски Древнего свитка":"📜 Search for the Ancient Scroll","Победи любого противника.":"Defeat any enemy.","🦷 Поставка материалов":"🦷 Material Delivery","Принеси 5 клыков и 3 шкуры.":"Bring 5 tusks and 3 pelts.",
+"Настойка лекаря":"Healer's Tonic","Восстанавливает 25 HP.":"Restores 25 HP.","Наёмник":"Mercenary","📜 Поиски Древнего свитка":"📜 Search for the Ancient Scroll","Победи любого противника.":"Defeat any enemy.",
 /* статический интерфейс */
 "Старый Город":"Old City","Браузерная РПГ":"Browser RPG",
 "Браузерная РПГ • Вход в игру":"Browser RPG • Sign in","Вход в игру":"Sign in to play","Логин":"Login","Пароль":"Password","Войти в игру":"Sign in","Тестовый режим: подойдёт любой логин и пароль":"Test mode: any login and password will work","Установить приложение":"Install app","Странник":"Wanderer",
@@ -188,16 +187,6 @@ Object.assign(RU_EN,{
 "Альфа-волк":"Alpha Wolf",
 "Вожак стаи":"Pack Leader",
 "Яростный вой":"Fierce Howl",
-"Шкура альфа-волка":"Alpha Wolf Pelt",
-"Шкура вожака стаи.":"Pelt of the pack leader.",
-"Крысиный альфа-клык":"Alpha Rat Fang",
-"Коллекционный трофей элитной крысы.":"Collectible trophy of an elite rat.",
-"Трофейный кабаний клык":"Trophy Boar Tusk",
-"Коллекционный трофей элитного кабана.":"Collectible trophy of an elite boar.",
-"Серебряная шкура волка":"Silver Wolf Pelt",
-"Коллекционный трофей элитного волка.":"Collectible trophy of an elite wolf.",
-"Медвежий коготь-трофей":"Bear Trophy Claw",
-"Коллекционный трофей элитного медведя.":"Collectible trophy of an elite bear.",
 "🏹 Первая охота":"🏹 First Hunt",
 "Победи любого зверя в Тёмном лесу.":"Defeat any beast in the Dark Forest.",
 "🐾 Следы в лесу":"🐾 Forest Tracks",
@@ -232,6 +221,8 @@ Object.assign(RU_EN,{
 "Умения ветки":"Branch skills",
 
 "Профессия":"Profession",
+"Материалов пока нет.":"No materials yet.",
+"Руды пока нет.":"No ores yet.",
 "Нажмите, чтобы отразить вой":"Tap to reflect the howl",
 "🐺 БОСС":"🐺 BOSS",
 });
