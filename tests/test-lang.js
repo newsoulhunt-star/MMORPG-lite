@@ -50,7 +50,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(q('#screen-creation').textContent.includes('Humans') && q('#screen-creation').textContent.includes('Male') && q('#screen-creation').textContent.includes('Base Class'),'раса, пол и класс переведены');
  w.confirmCreation();
  assert(w.eval('currentScreen')==='city','создание завершено');
- for(const label of ['Town Square','Forest','Tavern','Shop','Workshop','Arena','Mine','Forge']){
+ for(const label of ['Town Square','Forest','Tavern','Trade Quarter','Workshop','Arena','Mine','Forge']){
   assert($('screen-city').textContent.includes(label),'карта города: '+label);
  }
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
@@ -64,8 +64,12 @@ const cyr=/[А-Яа-яЁё]/;
  assert(acceptBtn && acceptBtn.textContent==='Accept','кнопка принятия квеста переведена');
  acceptBtn.click();
  assert($('tavern-quests').textContent.includes('In progress'),'статус квеста переведён');
- w.switchTab('shop');
- assert(!cyr.test($('screen-shop').textContent),'лавка без русских строк');
+ w.enterCityLocation('trade');
+ assert(!cyr.test($('screen-trade').textContent),'торговый квартал без русских строк');
+ assert($('screen-trade').textContent.includes('Trade Quarter') && $('screen-trade').textContent.includes('Wonder Shop') && $('screen-trade').textContent.includes('Weapon Seller') && $('screen-trade').textContent.includes('Armor Seller'),'продавцы торгового квартала переведены');
+ w.openShopVendor('wonder');
+ assert(!cyr.test($('screen-shop').textContent),'лавка чудес без русских строк');
+ assert($('shop-tabs').textContent.includes('Consumables') && $('shop-tabs').textContent.includes('Jewelry'),'вкладки лавки чудес переведены');
  assert(q('#shop-grid .compact-item').textContent.includes("Healer's Tonic"),'товар лавки переведён');
  q('#shop-grid .compact-item').click();
  assert($('shop-detail').textContent.includes('Restores 25 HP.') && $('shop-detail').textContent.includes('Buy'),'детали товара переведены');

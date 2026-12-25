@@ -77,13 +77,13 @@ const ALL_SLOTS=[
 'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet'
 ];
 const SCREEN_LOCATION_NAMES={
-city:'🏰 Город',tavern:'🍺 Таверна',shop:'🛒 Лавка',forest:'🌲 Лес',
+city:'🏰 Город',tavern:'🍺 Таверна',trade:'🏪 Торговый квартал',shop:'🛒 Лавка чудес',forest:'🌲 Лес',
 arena:'⚔ Арена',craftsman:'🔨 Мастерская',mine:'⛏ Шахта',blacksmith:'🔥 Кузница'
 };
 const CITY_LOCATIONS=[
 {id:'forest',short:'Лес',name:'🌲 Тёмный Лес',icon:'🌲',x:50,y:12,target:'forest'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},
-{id:'shop',short:'Лавка',name:'🛒 Лавка',icon:'🛒',x:78,y:30,target:'shop'},
+{id:'trade',short:'Торговый квартал',name:'🏪 Торговый квартал',icon:'🏪',x:78,y:30,target:'trade'},
 {id:'craftsman',short:'Мастерская',name:'🔨 Мастерская',icon:'🔨',x:20,y:64,target:'craftsman'},
 {id:'arena',short:'Арена',name:'⚔ Арена',icon:'⚔',x:80,y:60,target:'arena'},
 {id:'mine',short:'Шахта',name:'⛏ Шахта',icon:'⛏',x:34,y:86,target:'mine'},
@@ -105,7 +105,6 @@ const GENDERS={
 function getGenderAvatar(gender){const g=GENDERS[gender];return g?g.avatar:'👨'}
 /* D3-стиль: большой пул пассивок, но в бою работают только выбранные слоты */
 const PASSIVE_SLOT_COUNT=3;
-const AUTO_POTION_FIGHT_LIMIT=5;
 /* Базовые классы до 1-й профессии: только базовая атака, один атакующий скилл и 2 пассивки (оружие/броня).
    Остальные умения открываются ветками профессий на 10 уровне. */
 const CLASSES={
@@ -278,6 +277,14 @@ function ngShopPrice(it){
  let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
  return Math.max(20,Math.round(sum));
 }
+const SHOP_VENDORS={
+wonder:{id:'wonder',icon:'🛒',nameRu:'Лавка чудес',nameEn:'Wonder Shop',npcIcon:'🧑‍💼',npcRu:'Купец Ганс',npcEn:'Merchant Hans',descRu:'«Чудеса на любой вкус: настойки и украшения.»',descEn:'“Wonders for every taste: tonics and jewelry.”',
+ tabs:[{id:'consumables',ru:'Расходники',en:'Consumables'},{id:'jewelry',ru:'Украшения',en:'Jewelry'}]},
+weapon:{id:'weapon',icon:'⚔',nameRu:'Продавец оружия',nameEn:'Weapon Seller',npcIcon:'🧔‍♂️',npcRu:'Оружейник Торвальд',npcEn:'Weaponsmith Torvald',descRu:'«Клинки, луки и посохи — всё для победы.»',descEn:'“Blades, bows and staves — everything for victory.”',
+ tabs:[{id:'sword',ru:'Мечи',en:'Swords'},{id:'mace',ru:'Дубины',en:'Maces'},{id:'dagger',ru:'Кинжалы',en:'Daggers'},{id:'bow',ru:'Луки',en:'Bows'},{id:'fist',ru:'Кастеты',en:'Knuckles'},{id:'spear',ru:'Копья',en:'Spears'},{id:'magic',ru:'Магическое оружие',en:'Magic Weapons'}]},
+armor:{id:'armor',icon:'🛡',nameRu:'Продавец доспехов',nameEn:'Armor Seller',npcIcon:'👩‍🔧',npcRu:'Бронник Хельга',npcEn:'Armorer Helga',descRu:'«Крепкая броня и надёжные щиты.»',descEn:'“Sturdy armor and reliable shields.”',
+ tabs:[{id:'helmet',ru:'Шлемы',en:'Helmets'},{id:'armor',ru:'Нагрудники',en:'Chest Armor'},{id:'pants',ru:'Штаны',en:'Leg Armor'},{id:'boots',ru:'Ботинки',en:'Boots'},{id:'gloves',ru:'Перчатки',en:'Gloves'},{id:'belt',ru:'Пояса',en:'Belts'},{id:'cloak',ru:'Плащи',en:'Cloaks'},{id:'shoulders',ru:'Наплечники',en:'Shoulders'},{id:'shield',ru:'Щиты',en:'Shields'}]}
+};
 const SHOP_ITEMS=[
 {id:'buy_potion',name:'Настойка лекаря',icon:'🧪',price:20,type:'item',
 item:{id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25}},

@@ -961,28 +961,135 @@ card.innerHTML='<div class="quest-title">'+tr(q.name)+'</div>'+
 container.appendChild(card);
 });
 }
+function shopTxt(ru,en){return (typeof uiLang!=='undefined'&&uiLang==='en')?en:ru}
+function isJewelryShopItem(it){
+ if(!it||typeof it!=='object')return false;
+ return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','talisman'].indexOf(it.slot)>=0;
+}
+function isShieldShopItem(it){
+ if(!it||typeof it!=='object')return false;
+ if(isShieldItem(it))return true;
+ return it.slot==='weapon2'&&!it.weaponType&&!isOneHandedWeapon(it);
+}
+function getShopOfferVendor(offer){
+ if(!offer)return null;
+ if(offer.vendor&&SHOP_VENDORS[offer.vendor])return offer.vendor;
+ const it=offer.type==='item'?offer.item:null;
+ if(offer.type==='material'||!it)return 'wonder';
+ if(it.slot==='consumable'||isJewelryShopItem(it))return 'wonder';
+ if(isShieldShopItem(it))return 'armor';
+ if(it.weaponType||it.slot==='weapon1'||it.slot==='weapon2'||isOneHandedWeapon(it))return 'weapon';
+ return 'armor';
+}
+function getShopOfferTab(offer){
+ if(!offer)return null;
+ if(offer.tab)return offer.tab;
+ const it=offer.type==='item'?offer.item:null;
+ if(offer.type==='material'||!it)return 'consumables';
+ if(it.slot==='consumable')return 'consumables';
+ if(isJewelryShopItem(it))return 'jewelry';
+ if(isShieldShopItem(it))return 'shield';
+ if(it.weaponType||it.slot==='weapon1'||it.slot==='weapon2'||isOneHandedWeapon(it)){
+  const t=getWeaponType(it);
+  return t&&SHOP_VENDORS.weapon.tabs.some(tab=>tab.id===t)?t:'sword';
+ }
+ const slot=it.slot;
+ if(slot==='helmet'||slot==='mask'||slot==='crown')return 'helmet';
+ if(slot==='armor')return 'armor';
+ if(slot==='pants')return 'pants';
+ if(slot==='boots')return 'boots';
+ if(slot==='gloves')return 'gloves';
+ if(slot==='belt')return 'belt';
+ if(slot==='cloak')return 'cloak';
+ if(slot==='shoulders')return 'shoulders';
+ if(slot==='weapon2'||slot==='shield')return 'shield';
+ return 'armor';
+}
+function getShopOffers(vendorId,tabId){
+ return SHOP_ITEMS.filter(o=>getShopOfferVendor(o)===vendorId&&getShopOfferTab(o)===tabId);
+}
+function getShopVendorDef(id){return SHOP_VENDORS[id]||SHOP_VENDORS.wonder}
+function openShopVendor(vendorId){
+ const v=SHOP_VENDORS[vendorId]?vendorId:'wonder';
+ shopVendor=v;shopSelectedOffer=null;
+ const def=SHOP_VENDORS[v];
+ shopTab=def&&def.tabs&&def.tabs[0]?def.tabs[0].id:'';
+ showScreen('shop');
+ renderShop();
+}
+function leaveShop(){
+ shopSelectedOffer=null;
+ enterCityLocation('trade');
+}
+function switchShopTab(tabId){
+ const def=getShopVendorDef(shopVendor);
+ if(!def.tabs.some(t=>t.id===tabId))return;
+ shopTab=tabId;shopSelectedOffer=null;
+ renderShop();
+}
+function renderTrade(){
+ const title=document.getElementById('trade-title');
+ if(title)title.textContent='🏪 '+L('Торговый квартал','Trade Quarter');
+ const wrap=document.getElementById('trade-vendors');
+ if(!wrap)return;
+ wrap.innerHTML='';
+ Object.keys(SHOP_VENDORS).forEach(vid=>{
+  const v=SHOP_VENDORS[vid];
+  const card=document.createElement('div');
+  card.className='compact-card';
+  card.innerHTML='<div class="compact-card-head"><span class="compact-card-icon">'+v.icon+'</span><span class="compact-card-name">'+L(v.nameRu,v.nameEn)+'</span></div>'+
+   '<div style="font-size:0.66rem;color:var(--muted);margin:2px 0 4px">'+L(v.descRu,v.descEn)+'</div>'+
+   '<button class="btn" data-vendor="'+vid+'">'+L('Войти','Enter')+'</button>';
+  card.querySelector('[data-vendor]').onclick=function(){openShopVendor(vid)};
+  wrap.appendChild(card);
+ });
+}
 function renderShop(){
-const grid=document.getElementById('shop-grid');
-if(!grid)return;
-grid.innerHTML='';
-SHOP_ITEMS.forEach(offer=>{
-const btn=document.createElement('button');
-btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
-btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
-btn.innerHTML='<span class="ci-icon">'+offer.icon+'</span><span class="ci-name">'+tr(offer.name)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
-grid.appendChild(btn);
-});
-const detail=document.getElementById('shop-detail');
-if(!detail)return;
-const offer=SHOP_ITEMS.find(o=>o.id===shopSelectedOffer);
-if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
-const canBuy=state.credits>=offer.price;
-detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+tr(offer.name)+'</span></div>'+
-(offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
-'<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
-if(typeof applyI18n==='function')applyI18n(grid.parentElement||grid);
+ const def=getShopVendorDef(shopVendor);
+ if(!def.tabs.some(t=>t.id===shopTab)&&def.tabs.length)shopTab=def.tabs[0].id;
+ const title=document.getElementById('shop-title');
+ if(title)title.textContent=def.icon+' '+L(def.nameRu,def.nameEn);
+ const back=document.getElementById('shop-back-btn');
+ if(back)back.textContent='← '+L('Торговый квартал','Trade Quarter');
+ const vIcon=document.getElementById('shop-vendor-icon');
+ if(vIcon)vIcon.textContent=def.npcIcon;
+ const vName=document.getElementById('shop-vendor-name');
+ if(vName)vName.textContent=L(def.npcRu,def.npcEn);
+ const viName=document.getElementById('shop-vendor-info-name');
+ if(viName)viName.textContent=def.npcIcon+' '+L(def.npcRu,def.npcEn);
+ const viDesc=document.getElementById('shop-vendor-info-desc');
+ if(viDesc)viDesc.textContent=L(def.descRu,def.descEn);
+ const tabsEl=document.getElementById('shop-tabs');
+ if(tabsEl){
+  tabsEl.innerHTML='';
+  def.tabs.forEach(t=>{
+   const btn=document.createElement('button');
+   btn.className='inv-subtab'+(shopTab===t.id?' active':'');
+   btn.textContent=L(t.ru,t.en);
+   btn.onclick=function(){switchShopTab(t.id)};
+   tabsEl.appendChild(btn);
+  });
+ }
+ const grid=document.getElementById('shop-grid');
+ if(!grid)return;
+ grid.innerHTML='';
+ getShopOffers(def.id,shopTab).forEach(offer=>{
+  const btn=document.createElement('button');
+  btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
+  btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
+  btn.innerHTML='<span class="ci-icon">'+offer.icon+'</span><span class="ci-name">'+tr(offer.name)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
+  grid.appendChild(btn);
+ });
+ const detail=document.getElementById('shop-detail');
+ if(!detail)return;
+ const offer=SHOP_ITEMS.find(o=>o.id===shopSelectedOffer&&getShopOfferVendor(o)===def.id&&getShopOfferTab(o)===shopTab);
+ if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
+ const canBuy=state.credits>=offer.price;
+ detail.className='inv-action-panel';
+ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+tr(offer.name)+'</span></div>'+
+ (offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
+ '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
+ '<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
 }
 function renderMaterialsStrip(elId){
 const el=document.getElementById(elId);
@@ -1496,6 +1603,7 @@ renderHeader();
 updateHud();
 renderCity();
 renderTavern();
+renderTrade();
 renderShop();
 renderCharacter();
 renderCraftsman();
@@ -1560,7 +1668,7 @@ state=getDefaultState();
 validateState();
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
-invSelected=null;shopSelectedOffer=null;recipeSelected=null;blacksmithSelected=null;invSubTab='gear';charTab='inventory';
+invSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';recipeSelected=null;blacksmithSelected=null;invSubTab='gear';charTab='inventory';
 characterReturnScreen='city';miningCooldownUntil=0;
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();

@@ -219,8 +219,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  w.eval("state.inventory=state.inventory.filter(i=>i.slot!=='consumable');state.autoPotion={enabled:true,threshold:95};combat.autoPotionUsed=0;for(let i=0;i<7;i++)state.inventory.push(JSON.parse(JSON.stringify(SHOP_ITEMS.find(o=>o.type==='item'&&o.item.slot==='consumable').item)));");
  let autoUsed=0;
  for(let i=0;i<7;i++){w.eval('combat.allies[0].hp=1;');if(w.eval('tryAutoPotion(combat.allies[0])'))autoUsed++;}
- assert(autoUsed===5,'автозелья ограничены 5 применениями за бой (сейчас '+autoUsed+')');
- assert(w.eval("state.inventory.filter(i=>i.slot==='consumable'&&i.heal>0).length")===2,'лишние зелья не тратятся сверх лимита');
+ assert(autoUsed===7,'автозелья без лимита за бой (сейчас '+autoUsed+')');
+ assert(w.eval("state.inventory.filter(i=>i.slot==='consumable'&&i.heal>0).length")===0,'все зелья израсходованы без лимита');
  w.eval("state.inventory=state.inventory.filter(i=>i.slot!=='consumable');state.autoPotion.enabled=false;");
  assert(errs.length===0,'нет ошибок в ветке Воина: '+errs.join(' | '));
  close();

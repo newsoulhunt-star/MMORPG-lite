@@ -17,8 +17,8 @@ const RU_EN={
 "Голова":"Head","Грудь":"Chest","Живот":"Belly","Ноги":"Legs",
 "Шлем":"Helmet","Маска":"Mask","Венец":"Crown","Нагрудник":"Chestplate","Нижние доспехи":"Leg Armor","Перчатки":"Gloves","Ботинки":"Boots","Пояс":"Belt","Плащ":"Cloak","Наплечники":"Shoulders","Оружие I":"Weapon I","Оружие II":"Weapon II","Амулет":"Amulet","Серьга I":"Earring I","Серьга II":"Earring II","Кольцо I":"Ring I","Кольцо II":"Ring II","Браслет":"Bracelet","Расходник":"Consumable","Талисман":"Talisman",
 /* локации */
-"🏰 Город":"🏰 City","🍺 Таверна":"🍺 Tavern","🛒 Лавка":"🛒 Shop","🌲 Лес":"🌲 Forest","⚔ Арена":"⚔ Arena","🔨 Мастерская":"🔨 Workshop","⛏ Шахта":"⛏ Mine","🔥 Кузница":"🔥 Forge",
-"Лес":"Forest","🌲 Тёмный Лес":"🌲 Dark Forest","Таверна":"Tavern","Лавка":"Shop","Мастерская":"Workshop","Арена":"Arena","Шахта":"Mine","Кузница":"Forge",
+"🏰 Город":"🏰 City","🍺 Таверна":"🍺 Tavern","🏪 Торговый квартал":"🏪 Trade Quarter","🛒 Лавка чудес":"🛒 Wonder Shop","🛒 Лавка":"🛒 Shop","🌲 Лес":"🌲 Forest","⚔ Арена":"⚔ Arena","🔨 Мастерская":"🔨 Workshop","⛏ Шахта":"⛏ Mine","🔥 Кузница":"🔥 Forge",
+"Лес":"Forest","🌲 Тёмный Лес":"🌲 Dark Forest","Таверна":"Tavern","Торговый квартал":"Trade Quarter","Лавка":"Shop","Лавка чудес":"Wonder Shop","Мастерская":"Workshop","Арена":"Arena","Шахта":"Mine","Кузница":"Forge",
 /* классы, расы, умения и создание персонажа */
 "Люди":"Humans",
 "Универсальная раса: доступны Воин и Мистик.":"Versatile race: Warrior and Mystic available.",

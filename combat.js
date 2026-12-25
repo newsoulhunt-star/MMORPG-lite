@@ -216,7 +216,6 @@ if(player.hp>=player.maxHp)return false;
 const th=Math.max(5,Math.min(95,state.autoPotion.threshold||35));
 if((player.hp/player.maxHp)*100>th)return false;
 if(!Array.isArray(state.inventory))return false;
-if(!combat||(combat.autoPotionUsed||0)>=AUTO_POTION_FIGHT_LIMIT)return false;
 const idx=state.inventory.findIndex(it=>it&&it.slot==='consumable'&&(it.heal||0)>0);
 if(idx<0)return false;
 const item=state.inventory[idx];
