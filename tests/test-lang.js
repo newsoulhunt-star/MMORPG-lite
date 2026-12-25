@@ -113,7 +113,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'бой начался');
  assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Hero'),'имена в бою переведены');
  assert(!cyr.test($('screen-combat').textContent),'экран боя без русских строк');
- assert($('combat-log').textContent.includes('Battle started!') && $('combat-log').textContent.includes('Enemy: Gray Rat.'),'стартовый лог боя переведён');
+ assert($('combat-log').textContent.includes('Battle started!') && /Enemy: (Elite )?Gray Rat\./.test($('combat-log').textContent),'стартовый лог боя переведён');
  assert($('combat-skillbar').textContent.includes('Cleaving Slash'),'панель умений в бою переведена');
  assert($('btn-surrender').textContent.includes('Leave Battle') && $('combat-log-toggle').textContent.includes('Battle Log'),'кнопки боя переведены');
  /* переключение языка прямо в бою не сбрасывает бой и перерисовывает UI */

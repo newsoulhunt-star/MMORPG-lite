@@ -2,7 +2,6 @@
 function combatNow(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now()}
 let castRafId=null;
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
-function pickRandomZone(){const keys=Object.keys(ZONES);return keys[Math.floor(Math.random()*keys.length)]}
 function buildCombatantFromTemplate(template,index,overrides){
 /* Профиль моба: hp/pAtk — базовые до множителей архетипа (ARCHETYPES); элитный моб усиливается ×1.5 */
 const stats=template.stats||{};
@@ -190,7 +189,9 @@ for(let i=0;i<enemies.length;i++)tickUnitEffects(enemies[i],now);
 function tickUnitEffects(unit,now){
  if(unit.hp<=0){unit.dots=[];unit.debuffs=[];return}
  if(Array.isArray(unit.debuffs)&&unit.debuffs.length){
-  unit.debuffs=unit.debuffs.filter(d=>d.expiresAt>now);
+  let expired=false;
+  for(let j=0;j<unit.debuffs.length;j++){if(unit.debuffs[j].expiresAt<=now){expired=true;break}}
+  if(expired)unit.debuffs=unit.debuffs.filter(d=>d.expiresAt>now);
  }
  if(Array.isArray(unit.dots)&&unit.dots.length){
   const active=[];
@@ -1040,7 +1041,11 @@ combat.logs.push(html);
 if(combat.logs.length>60)combat.logs.shift();
 const logBox=document.getElementById('combat-log');
 if(logBox){
-logBox.innerHTML=combat.logs.map(line=>'<div class="log-entry">'+line+'</div>').join('');
+const entry=document.createElement('div');
+entry.className='log-entry';
+entry.innerHTML=html;
+logBox.appendChild(entry);
+while(logBox.children.length>60)logBox.removeChild(logBox.firstChild);
 logBox.scrollTop=logBox.scrollHeight;
 }
 const logCount=document.getElementById('combat-log-count');
@@ -1094,22 +1099,18 @@ renderBossMechanicUI();
 return;
 }
 if(bm.wave){
-let changed=false;
 bm.wave.circles.forEach(c=>{
 if(c.resolved)return;
 if(now>=c.expiresAt){
 c.resolved='miss';
-changed=true;
 applyBossMiss(enemy,bm.def||{});
 }
 });
 if(bm.wave.circles.every(c=>c.resolved)){
 bm.wave=null;
 bm.nextAt=now+(bm.intervalMs||9000);
-changed=true;
 }
-if(changed)renderBossMechanicUI();
-else renderBossMechanicUI();
+renderBossMechanicUI();
 }
 }
 function clickBossCircle(circleId){

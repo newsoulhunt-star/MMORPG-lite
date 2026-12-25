@@ -12,23 +12,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<!--
-  ИСПРАВЛЕННЫЕ БАГИ:
-  1) HUD: перестроен на div вместо button (Safari ломал flex внутри button),
-     полоски с фиксированной высотой и текстом, который физически не может
-     наложиться на соседние строки; шапка аккуратно переносится на узких экранах.
-  2) Лес: авто-респавн после победы не срабатывал из-за условия !combat.finished
-     (finished уже был true). Условие исправлено, добавлен таймер респавна,
-     серия охоты (счётчик убийств/наград) и тост с добычей.
-  3) «Покинуть бой»: кнопка игнорировала завершённый бой (окно между смертью
-     зверя и респавном / после модалки). Теперь выход работает всегда,
-     таймер респавна отменяется, HP не «воскрешается» читерски после смерти.
-  ДОПОЛНИТЕЛЬНО: наёмник в 2v2 бил своих (перепутана сторона цели) — исправлено;
-     очередь умений с базовой атакой в слоте 1 блокировала все остальные умения —
-     теперь приоритет у готовых небазовых; анимации удара/цифры урона больше не
-     уничтожаются перерисовкой каждый тик; починены отсутствовавшие стили
-     материалов/деталей предметов; валидация сейва; стилизованные скроллбары.
--->
 <link rel="stylesheet" href="./style.css">
 </head>
 <body class="in-auth">
@@ -129,7 +112,7 @@
 <path d="M50 50 L66 86"></path>
 </svg>
 <div class="map-center"><span>📍</span>Площадь</div>
-<div id="city-map-nodes"><button class="map-node" style="left: 50%; top: 12%;"><span class="node-icon">🌲</span><span class="node-label">Лес</span></button><button class="map-node" style="left: 22%; top: 30%;"><span class="node-icon">🍺</span><span class="node-label">Таверна</span></button><button class="map-node" style="left: 78%; top: 30%;"><span class="node-icon">🏪</span><span class="node-label">Торговый квартал</span></button><button class="map-node" style="left: 20%; top: 64%;"><span class="node-icon">🔨</span><span class="node-label">Мастерская</span></button><button class="map-node" style="left: 80%; top: 60%;"><span class="node-icon">⚔</span><span class="node-label">Арена</span></button><button class="map-node" style="left: 34%; top: 86%;"><span class="node-icon">⛏</span><span class="node-label">Шахта</span></button><button class="map-node" style="left: 66%; top: 86%;"><span class="node-icon">🔥</span><span class="node-label">Кузница</span></button></div>
+<div id="city-map-nodes"></div>
 </div>
 </section>
 <section id="screen-tavern" class="screen">
@@ -197,7 +180,7 @@
 <div><strong>⚔ Тестовый бой 2 на 2</strong><small>Вы и наёмник против двух стражников</small></div>
 <button class="btn" onclick="start2v2Combat()">⚔ 2 на 2</button>
 </div>
-<div class="compact-cards cols-3" id="bot-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🌾</span><span class="compact-card-name">Тренировочное Чучело</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('scarecrow','arena')">⚔ Напасть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">💂</span><span class="compact-card-name">Новобранец Стражи</span><span class="compact-card-lvl">Lvl 1</span></div><button class="btn" onclick="startCombat('novice_guard','arena')">⚔ Напасть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🥷</span><span class="compact-card-name">Ловкий Головорез</span><span class="compact-card-lvl">Lvl 2</span></div><button class="btn" onclick="startCombat('shadow_cutthroat','arena')">⚔ Напасть</button></div></div>
+<div class="compact-cards cols-3" id="bot-list"></div>
 </div>
 </div>
 </section>
@@ -223,7 +206,7 @@
 <div class="card-header"><span class="card-title">⛏ Шахта</span></div>
 <div class="card-body">
 <div class="skills-info" id="mine-skill-info">Навык «Добыча руды»: <strong>ур. 10</strong> • Опыт: <strong>0 / МАКС</strong></div>
-<div class="compact-cards cols-3" id="mine-ore-list"><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">🟤</span><span class="compact-card-name">Медная руда</span></div><button class="btn" onclick="mineOre('copper_ore')">⛏ Добыть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">⚙️</span><span class="compact-card-name">Железная руда</span></div><button class="btn" onclick="mineOre('iron_ore')">⛏ Добыть</button></div><div class="compact-card"><div class="compact-card-head"><span class="compact-card-icon">💎</span><span class="compact-card-name">Мифриловая руда</span></div><button class="btn" onclick="mineOre('mithril_ore')">⛏ Добыть</button></div></div>
+<div class="compact-cards cols-3" id="mine-ore-list"></div>
 </div>
 </div>
 </section>
@@ -252,7 +235,7 @@
 <button class="char-tab" id="char-tab-btn-skills" onclick="switchCharTab('skills')"><span class="tab-icon">✨</span><span>Умения</span></button>
 </div>
 <div id="char-pane-inventory" class="char-tab-pane active">
-<div class="doll-area" id="doll-area"><div class="doll-col"><div class="equip-slot" data-doll-slot="mask" onclick="equipSlotClick('mask')" title="Маска"><span class="slot-mini-label">Маска</span></div><div class="equip-slot filled exceptional" data-doll-slot="armor" onclick="equipSlotClick('armor')" title="Нагрудник"><span class="slot-icon">🛡</span><span class="slot-mini-label">✦</span></div><div class="equip-slot" data-doll-slot="gloves" onclick="equipSlotClick('gloves')" title="Перчатки"><span class="slot-mini-label">Перчатки</span></div><div class="equip-slot" data-doll-slot="weapon1" onclick="equipSlotClick('weapon1')" title="Оружие I"><span class="slot-mini-label">Оружие</span></div><div class="equip-slot" data-doll-slot="pants" onclick="equipSlotClick('pants')" title="Нижние доспехи"><span class="slot-mini-label">Нижние</span></div><div class="equip-slot filled" data-doll-slot="boots" onclick="equipSlotClick('boots')" title="Ботинки"><span class="slot-icon">👢</span><span class="slot-mini-label"></span></div></div><div class="doll-center"><div class="equip-slot" data-doll-slot="crown" onclick="equipSlotClick('crown')" title="Венец"><span class="slot-mini-label">Венец</span></div><div class="doll-emoji">🧍</div><div class="doll-hp-wrap"><div class="hud-bar hud-hp-bar"><span class="hud-hp-fill" style="width:100%"></span><span class="hud-bar-text">60/60</span></div></div><div class="doll-bottom-row"><div class="equip-slot" data-doll-slot="earring1" onclick="equipSlotClick('earring1')" title="Серьга I"><span class="slot-mini-label">Серьга</span></div><div class="equip-slot" data-doll-slot="earring2" onclick="equipSlotClick('earring2')" title="Серьга II"><span class="slot-mini-label">Серьга</span></div><div class="equip-slot" data-doll-slot="ring1" onclick="equipSlotClick('ring1')" title="Кольцо I"><span class="slot-mini-label">Кольцо</span></div><div class="equip-slot" data-doll-slot="ring2" onclick="equipSlotClick('ring2')" title="Кольцо II"><span class="slot-mini-label">Кольцо</span></div></div></div><div class="doll-col"><div class="equip-slot filled" data-doll-slot="helmet" onclick="equipSlotClick('helmet')" title="Шлем"><span class="slot-icon">🪖</span><span class="slot-mini-label"></span></div><div class="equip-slot" data-doll-slot="amulet" onclick="equipSlotClick('amulet')" title="Амулет"><span class="slot-mini-label">Амулет</span></div><div class="equip-slot filled exceptional" data-doll-slot="shoulders" onclick="equipSlotClick('shoulders')" title="Наплечники"><span class="slot-icon">✨</span><span class="slot-mini-label">✦</span></div><div class="equip-slot" data-doll-slot="cloak" onclick="equipSlotClick('cloak')" title="Плащ"><span class="slot-mini-label">Плащ</span></div><div class="equip-slot" data-doll-slot="belt" onclick="equipSlotClick('belt')" title="Пояс"><span class="slot-mini-label">Пояс</span></div><div class="equip-slot" data-doll-slot="weapon2" onclick="equipSlotClick('weapon2')" title="Щит / Оружие II"><span class="slot-mini-label">Щит</span></div><div class="equip-slot" data-doll-slot="bracelet" onclick="equipSlotClick('bracelet')" title="Браслет"><span class="slot-mini-label">Браслет</span></div></div></div>
+<div class="doll-area" id="doll-area"></div>
 <div class="inv-right">
 <div class="inv-subtabs">
 <button class="inv-subtab active" id="inv-subtab-gear" onclick="switchInvSubTab('gear')">Снаряж.</button>

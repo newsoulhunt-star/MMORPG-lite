@@ -173,7 +173,6 @@ if(n.includes('shield')||n.includes('щит'))return 'blunt_hit';
 return 'sword_swish';
 }
 /* ============ ANIMATION HELPERS ============ */
-const ATTACK_STRIKE_MS=240;
 /* Единая анимация замаха-удара: длится ровно время применения умения и стартует в момент начала каста.
    При запуске следующего каста класс перезапускается без паузы, поэтому анимация не замирает. */
 function scheduleAttackSwing(unit,isPlayerSide,durationMs){
@@ -222,15 +221,6 @@ if(target){const tEl=document.querySelector('[data-combat-id="'+target.id+'"]');
 void el.offsetWidth;
 if(!combat||!el.isConnected)return;
 el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
-}
-function animateAttack(unitId,isPlayerSide){
-/* Обратная совместимость: анимация теперь запускается на старте каста через scheduleAttackSwing */
-const el=document.querySelector('[data-combat-id="'+unitId+'"]');
-if(!el)return;
-if(!el.classList.contains(isPlayerSide?'attacking-right':'attacking-left')){
-void el.offsetWidth;
-el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
-}
 }
 function unitContactPoint(el,useAim){
 const av=el.querySelector('.cu-avatar')||el;
@@ -317,11 +307,12 @@ el.appendChild(num);
 setTimeout(()=>num.remove(),dur+160);
 }
 /* ============ NOTIFICATIONS ============ */
-function showToast(message,duration){
+function showToast(message,duration,type){
 const container=document.getElementById('toast-container');
 if(!container)return;
+if(typeof duration==='string'){type=duration;duration=0}
 const toast=document.createElement('div');
-toast.className='toast';
+toast.className='toast'+(type?' toast-'+type:'');
 toast.textContent=message;
 if(typeof applyI18n==='function')applyI18n(toast);
 container.appendChild(toast);

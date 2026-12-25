@@ -62,7 +62,6 @@ const STAT_DEFS={
 };
 const SAVE_KEY='old_city_rpg_v5';
 const SAVE_VERSION=10;
-const ZONES={head:'Голова',chest:'Грудь',belly:'Живот',legs:'Ноги'};
 const SLOT_NAMES={
 helmet:'Шлем',mask:'Маска',crown:'Венец',
 armor:'Нагрудник',pants:'Нижние доспехи',gloves:'Перчатки',
@@ -76,10 +75,6 @@ const ALL_SLOTS=[
 'helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders',
 'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet'
 ];
-const SCREEN_LOCATION_NAMES={
-city:'🏰 Город',tavern:'🍺 Таверна',trade:'🏪 Торговый квартал',shop:'🛒 Лавка чудес',forest:'🌲 Лес',
-arena:'⚔ Арена',craftsman:'🔨 Мастерская',mine:'⛏ Шахта',blacksmith:'🔥 Кузница'
-};
 const CITY_LOCATIONS=[
 {id:'forest',short:'Лес',name:'🌲 Тёмный Лес',icon:'🌲',x:50,y:12,target:'forest'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},
@@ -102,7 +97,6 @@ const GENDERS={
  male:{id:'male',name:'Мужчина',icon:'♂',avatar:'👨'},
  female:{id:'female',name:'Женщина',icon:'♀',avatar:'👩'}
 };
-function getGenderAvatar(gender){const g=GENDERS[gender];return g?g.avatar:'👨'}
 /* D3-стиль: большой пул пассивок, но в бою работают только выбранные слоты */
 const PASSIVE_SLOT_COUNT=3;
 /* Базовые классы до 1-й профессии: только базовая атака, один атакующий скилл и 2 пассивки (оружие/броня).

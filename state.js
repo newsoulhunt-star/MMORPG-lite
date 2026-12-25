@@ -121,10 +121,6 @@ function getItemGrade(item){
  if(typeof item==='string')return normalizeGrade(item);
  return normalizeGrade(item.grade);
 }
-function getGradeReqLevel(grade){
- const g=normalizeGrade(grade);
- return g?GRADE_LEVELS[g]:0;
-}
 function isItemGradeLocked(item,level){
  const g=getItemGrade(item);
  if(!g)return false;
@@ -257,7 +253,6 @@ Object.keys(state.skillCooldowns).forEach(id=>{
  if(!isFinite(left)||left<=0)delete state.skillCooldowns[id];
  else state.skillCooldowns[id]=Math.min(left,600000);
 });
-if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
 if(typeof state.xp!=='number'||state.xp<0)state.xp=0;
 if(typeof state.skillPoints!=='number'||state.skillPoints<0)state.skillPoints=0;
 if(typeof state.freePoints!=='number'||state.freePoints<0)state.freePoints=0;
@@ -645,7 +640,6 @@ function describeItemLines(item,lang){
  }
  return lines;
 }
-function describeItem(item,lang){return describeItemLines(item,lang).join('\n')}
 function itemDescHtml(item,lang){
  const l=itemLang(lang);
  return describeItemLines(item,lang).map(line=>'<div>'+line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>').join('');

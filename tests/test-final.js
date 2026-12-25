@@ -61,6 +61,10 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(ev('state.currentHp')===d.maxHp,'tavern heals to full');
  assert(ev('state.credits')===0,'tavern heal costs 0 credits');
  assert([...qa('#toast-container .toast')].some(t=>t.textContent.includes('бесплатно')),'free heal toast');
+ const healToast=[...qa('#toast-container .toast')].find(t=>t.textContent.includes('бесплатно'));
+ assert(healToast&&healToast.classList.contains('toast-success'),'success toast gets toast-success class');
+ w.showToast('test error','error');
+ assert([...qa('#toast-container .toast')].some(t=>t.classList.contains('toast-error')),'error toast gets toast-error class');
  // forest rat
  w.switchTab('forest');
  const firstCard=q('#forest-enemy-list .compact-card');

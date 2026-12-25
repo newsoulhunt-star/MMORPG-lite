@@ -229,7 +229,6 @@ body.in-auth .container{max-width:none}
 .compact-card.boss .compact-card-lvl{color:#ff9999}
 .compact-card-boss-tag{font-size:0.58rem;color:#ff6b6b;font-weight:bold;letter-spacing:.5px;text-align:center;background:#4a1a1a;border-radius:3px;padding:1px 3px}
 .compact-card .btn,.compact-card .btn-secondary{padding:3px 6px;font-size:0.68rem;margin-top:auto}
-.compact-card-cd{color:#e0b468;font-size:0.66rem;text-align:center;padding:2px}
 /* Character tabs */
 .char-tabs{flex-shrink:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
 .char-tab{background:var(--panel-light);color:var(--text);border:1px solid var(--border);padding:3px 2px;border-radius:5px;cursor:pointer;font-weight:600;font-size:0.66rem;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;text-align:center;-webkit-tap-highlight-color:transparent;white-space:nowrap}
@@ -272,7 +271,6 @@ position:absolute;bottom:0;left:0;right:0;
 font-size:0.48rem;color:var(--muted);background:rgba(0,0,0,0.55);
 text-align:center;padding:1px 0;line-height:1;
 }
-.equip-slot.socketed-hint{box-shadow:0 0 0 1px var(--blue) inset}
 @media (max-width:360px){
 .equip-slot{width:32px;height:32px}
 .equip-slot .slot-icon{font-size:1.2rem}
@@ -468,7 +466,6 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .log-entry{padding:2px 0;border-bottom:1px solid #221f1c}
 .log-entry:last-child{border-bottom:none}
 .log-crit{color:#ff6b6b;font-weight:bold}
-.log-dodge{color:#63b3ed;font-style:italic}
 .log-block{color:#a0aec0}
 .log-sys{color:#68d391;font-weight:bold}
 .log-drop{color:#e0b468}
@@ -476,16 +473,6 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-footer{flex-shrink:0;display:flex;gap:5px}
 .combat-footer .btn,.combat-footer .btn-secondary{flex:1 1 auto;padding:5px 8px;font-size:0.7rem}
 /* Attack animations */
-@keyframes attackLungeRight{
-0%{transform:translateX(0)}
-40%{transform:translateX(6px) scale(1.03)}
-100%{transform:translateX(0) scale(1)}
-}
-@keyframes attackLungeLeft{
-0%{transform:translateX(0)}
-40%{transform:translateX(-6px) scale(1.03)}
-100%{transform:translateX(0) scale(1)}
-}
 @keyframes hitFlash{
 0%{box-shadow:inset 0 0 0 0 rgba(255,80,80,0)}
 30%{box-shadow:inset 0 0 0 999px rgba(255,90,70,.3)}

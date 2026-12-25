@@ -721,7 +721,7 @@ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'
 }
 }
 }
-if(typeof applyI18n==='function'){applyI18n(document.getElementById('doll-area'));applyI18n(invGrid);applyI18n(detail)}
+if(typeof applyI18n==='function'){const pane=document.getElementById('char-pane-inventory');if(pane)applyI18n(pane)}
 }
 function socketTalismanFromInv(itemId){
 const br=state.equipped.bracelet;
@@ -979,7 +979,6 @@ card.innerHTML='<div class="quest-title">'+tr(q.name)+'</div>'+
 container.appendChild(card);
 });
 }
-function shopTxt(ru,en){return (typeof uiLang!=='undefined'&&uiLang==='en')?en:ru}
 function isJewelryShopItem(it){
  if(!it||typeof it!=='object')return false;
  return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','talisman'].indexOf(it.slot)>=0;
@@ -1455,7 +1454,6 @@ for(let i=0;i<state.passiveSlots.length;i++){
 }
 state.passiveSlots[slotIndex]=skillId;
 const dualLost=enforceDualWieldRequirement();
-saveState();
 closeModal();
 const p=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp>p.maxHp)state.currentHp=p.maxHp;
