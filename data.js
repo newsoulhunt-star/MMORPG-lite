@@ -243,6 +243,9 @@ function isArmorItem(item){
  if(ARMOR_SLOTS.indexOf(item.slot)>=0)return true;
  return !!(item.shield===true||item.slot==='shield'||item.weaponType==='shield');
 }
+/* Грейды предметов: NG без ограничений по уровню, D/C/B/A/S — с 10/25/40/50/60 ур. */
+const ITEM_GRADES=['NG','D','C','B','A','S'];
+const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60};
 const SETS={};
 const NG_ITEMS=[];
 const NG_CATALOG={};

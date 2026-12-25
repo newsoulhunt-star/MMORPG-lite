@@ -111,6 +111,57 @@ function getItemStats(item){
  if(item.twoHanded===true)s.twoHanded=true;
  return s;
 }
+function normalizeGrade(grade){
+ if(typeof grade!=='string'||!grade.trim())return null;
+ const k=grade.trim().toUpperCase();
+ return Object.prototype.hasOwnProperty.call(GRADE_LEVELS,k)?k:null;
+}
+function getItemGrade(item){
+ if(!item)return null;
+ if(typeof item==='string')return normalizeGrade(item);
+ return normalizeGrade(item.grade);
+}
+function getGradeReqLevel(grade){
+ const g=normalizeGrade(grade);
+ return g?GRADE_LEVELS[g]:0;
+}
+function isItemGradeLocked(item,level){
+ const g=getItemGrade(item);
+ if(!g)return false;
+ const req=GRADE_LEVELS[g]||0;
+ if(req<=0)return false;
+ const lv=typeof level==='number'?level:(typeof getPlayerLevel==='function'?getPlayerLevel():(state&&state.level)||1);
+ return lv<req;
+}
+function itemGradePrefix(item){
+ const g=getItemGrade(item);
+ return g?'['+g+'] ':'';
+}
+function itemDisplayName(item){
+ if(!item)return '';
+ return itemGradePrefix(item)+tr(item.name||'');
+}
+function getOfferGrade(offer){
+ if(!offer)return null;
+ return getItemGrade(offer.item||offer);
+}
+function offerDisplayName(offer){
+ if(!offer)return '';
+ const g=getOfferGrade(offer);
+ return (g?'['+g+'] ':'')+tr(offer.name||'');
+}
+function itemGradeBadgeHtml(grade){
+ const g=normalizeGrade(grade);
+ return g?'<span class="grade-badge grade-'+g.toLowerCase()+'">'+g+'</span>':'';
+}
+function iconWithGradeHtml(icon,grade,iconClass){
+ const inner='<span'+(iconClass?' class="'+iconClass+'"':'')+'>'+(icon||'')+'</span>';
+ const badge=itemGradeBadgeHtml(grade);
+ return badge?'<span class="icon-grade-wrap">'+inner+badge+'</span>':inner;
+}
+function itemIconHtml(item,iconClass){
+ return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass);
+}
 function normalizeItem(item){
  if(!item||typeof item!=='object')return item;
  const stats=getItemStats(item);
@@ -119,6 +170,8 @@ function normalizeItem(item){
  Object.assign(item,stats);
  const at=getArmorType(item);
  if(at)item.armorType=at;
+ const gr=normalizeGrade(item.grade);
+ if(gr)item.grade=gr;
  return item;
 }
 function getItemBaseId(item){return item&&item.id?String(item.baseId||item.id).replace(/_exc$/,''):''}
@@ -146,6 +199,15 @@ else state.inventory=state.inventory.map(migrateLegacyItem).filter(Boolean).map(
 ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
  if(it){const m=migrateLegacyItem(it);state.equipped[s]=m?normalizeItem(m):null}
+});
+/* Слишком высокий грейд для текущего уровня снимается в инвентарь */
+ALL_SLOTS.forEach(s=>{
+ const it=state.equipped[s];
+ if(it&&isItemGradeLocked(it,state.level)){
+  state.inventory.push(it);
+  state.equipped[s]=null;
+  if(s==='bracelet')state.braceletSockets=[];
+ }
 });
 if(!Array.isArray(state.braceletSockets))state.braceletSockets=[];
 const br=state.equipped.bracelet;
@@ -554,6 +616,11 @@ function describeItemLines(item,lang){
  const l=itemLang(lang);
  const stats=getItemStats(item);
   const lines=itemBonusLines(stats,l);
+  const grade=getItemGrade(item);
+  if(grade){
+   const req=GRADE_LEVELS[grade]||0;
+   lines.push(l==='en'?'Grade: '+grade+(req>0?' (requires level '+req+')':' (no level requirement)'):'Грейд: '+grade+(req>0?' (требуется уровень '+req+')':' (без ограничения по уровню)'));
+  }
   const wt=getWeaponTypeDef(item);
   if(wt){
    const cm=typeof wt.critMult==='number'?wt.critMult:1;

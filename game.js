@@ -219,7 +219,7 @@ getStarterItems(creationClass).forEach(it=>{
   const pair=slot==='earring'?['earring1','earring2']:['ring1','ring2'];
   slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
  }
- if(slot&&ALL_SLOTS.includes(slot)){
+ if(slot&&ALL_SLOTS.includes(slot)&&!isItemGradeLocked(copy,1)){
   if(state.equipped[slot])state.inventory.push(state.equipped[slot]);
   state.equipped[slot]=copy;
  } else state.inventory.push(copy);
@@ -364,7 +364,7 @@ state.currentHp=Math.min(maxHp,state.currentHp+heal);
 state.inventory.splice(idx,1);
 saveState();
 renderAll();
-showToast(L('Использовано: ','Used: ')+tr(item.name)+' (+'+heal+' HP)','success');
+showToast(L('Использовано: ','Used: ')+itemDisplayName(item)+' (+'+heal+' HP)','success');
 }
 function resolveEquipSlot(item){
 if(!isOneHandedWeapon(item))return item.slot;
@@ -390,6 +390,11 @@ function equipFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
 const item=state.inventory[idx];
+if(isItemGradeLocked(item,state.level)){
+ const grade=getItemGrade(item);const req=GRADE_LEVELS[grade]||0;
+ showToast(L('Нельзя надеть: грейд '+grade+' требует '+req+' ур.','Cannot equip: grade '+grade+' requires Lv. '+req),'error');
+ return;
+}
 if(item.slot==='consumable'){useConsumable(itemId);return}
 if(item.slot==='talisman'){showToast(L('Талисман вставляется в браслет','Talismans are inserted into a bracelet'));return}
 let slot=item.slot;
@@ -468,7 +473,7 @@ state.credits+=price;
 invSelected=null;
 saveState();
 renderAll();
-showToast(L('Продано: ','Sold: ')+tr(item.name)+' (+'+price+' '+L('кр.','cr.')+')','success');
+showToast(L('Продано: ','Sold: ')+itemDisplayName(item)+' (+'+price+' '+L('кр.','cr.')+')','success');
 }
 function discardFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
@@ -479,7 +484,7 @@ showToast(L('Талисман в браслете — сначала извле�
 return;
 }
 showModal(L('Выбросить предмет?','Discard item?'),
-'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+tr(item.name)+'</strong>?'+L('<br>Предмет исчезнет безвозвратно.','<br>The item will disappear permanently.')+'</div>',
+'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+itemDisplayName(item)+'</strong>?'+L('<br>Предмет исчезнет безвозвратно.','<br>The item will disappear permanently.')+'</div>',
 [
 {label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{
 if(state.braceletSockets.includes(itemId)){showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');return}
@@ -488,7 +493,7 @@ if(i>=0)state.inventory.splice(i,1);
 invSelected=null;
 saveState();
 renderAll();
-showToast(L('Выброшено: ','Discarded: ')+tr(item.name));
+showToast(L('Выброшено: ','Discarded: ')+itemDisplayName(item));
 }},
 {label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
@@ -501,7 +506,7 @@ renderInventoryTab();
 function equipSlotClick(slot){
 const item=state.equipped[slot];
 if(!item)return;
-let body='<div class="skill-modal-head"><span class="skill-modal-icon">'+item.icon+'</span><div><div class="skill-modal-title">'+tr(item.name)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
+let body='<div class="skill-modal-head">'+itemIconHtml(item,'skill-modal-icon')+'<div><div class="skill-modal-title">'+itemDisplayName(item)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
 body+=itemDescHtml(item);
 const actions=[];
 if(slot==='bracelet'&&item.sockets){
@@ -520,7 +525,7 @@ html+='<div class="bracelet-sockets">';
 for(let i=0;i<br.sockets;i++){
 const tid=sockets[i];
 const t=tid?state.inventory.find(it=>it.id===tid):null;
-html+='<div class="bracelet-socket'+(t?' filled':'')+'" onclick="braceletSocketClick('+i+')">'+(t?t.icon:'+')+'</div>';
+html+='<div class="bracelet-socket'+(t?' filled':'')+'" onclick="braceletSocketClick('+i+')">'+(t?itemIconHtml(t,''):'+')+'</div>';
 }
 html+='</div>';
 showModal(L('🔮 Браслет','🔮 Bracelet'),html,[{label:L('Закрыть','Close'),onClick:()=>{}}]);
@@ -542,8 +547,8 @@ if(talismans.length===0){showToast(L('Нет свободных талисман
 let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">'+L('Выберите талисман:','Choose a talisman:')+'</div><div class="queue-picker-list">';
 talismans.forEach(t=>{
 html+='<button class="queue-picker-item" onclick="insertTalismanIntoSlot(\''+t.id+'\','+index+')">'+
-'<span class="qp-icon">'+t.icon+'</span>'+
-'<div><div class="qp-name">'+tr(t.name)+'</div><div class="qp-desc">'+itemDescHtml(t)+'</div></div>'+
+itemIconHtml(t,'qp-icon')+
+'<div><div class="qp-name">'+itemDisplayName(t)+'</div><div class="qp-desc">'+itemDescHtml(t)+'</div></div>'+
 '</button>';
 });
 html+='</div>';
@@ -579,7 +584,7 @@ if(isTwoHandedBlocked)cls+=' disabled';
 const slotName=tr(SLOT_NAMES[slot]||slot);
 const shortLabel=slotName.split(' ')[0];
 const inner=item
-?'<span class="slot-icon">'+item.icon+'</span>'+
+?itemIconHtml(item,'slot-icon')+
 '<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'
 :'<span class="slot-mini-label">'+shortLabel+'</span>';
 return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+slotName+'">'+inner+'</div>';
@@ -630,7 +635,7 @@ btn.className='inv-cell'+(invSelected&&invSelected.type==='gear'&&invSelected.id
 if(g.item.quality==='exceptional')btn.classList.add('exceptional');
 if(state.braceletSockets.includes(id))btn.classList.add('socketed');
 btn.onclick=function(){invSelected={type:'gear',id:id};renderInventoryTab()};
-btn.innerHTML='<span>'+g.item.icon+'</span>'+
+btn.innerHTML=itemIconHtml(g.item,'')+
 (g.item.quality==='exceptional'?'<span class="cell-star">✦</span>':'')+
 (g.count>1?'<span class="cell-count">'+g.count+'</span>':'');
 invGrid.appendChild(btn);
@@ -656,7 +661,7 @@ actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+ite
 actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">'+L('Выбросить','Discard')+'</button>';
 detail.className='inv-action-panel';
 detail.innerHTML=
-'<div class="item-detail-head"><span class="item-detail-icon">'+item.icon+'</span><span class="item-detail-title">'+tr(item.name)+'</span></div>'+
+'<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>'+
 '<div style="color:var(--muted);font-size:0.68rem">'+tr(SLOT_NAMES[item.slot]||item.slot)+(g.count>1?' • ×'+g.count:'')+'</div>'+
 itemDescHtml(item)+
 
@@ -722,6 +727,12 @@ function socketTalismanFromInv(itemId){
 const br=state.equipped.bracelet;
 if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
 if(state.braceletSockets.includes(itemId)){showToast(L('Уже вставлен','Already inserted'));return}
+const talisman=state.inventory.find(it=>it.id===itemId);
+if(talisman&&isItemGradeLocked(talisman,state.level)){
+ const grade=getItemGrade(talisman);const req=GRADE_LEVELS[grade]||0;
+ showToast(L('Нельзя вставить: грейд '+grade+' требует '+req+' ур.','Cannot insert: grade '+grade+' requires Lv. '+req),'error');
+ return;
+}
 const idx=state.braceletSockets.indexOf(null);
 if(idx<0){showToast(L('Браслет полон','Bracelet is full'),'error');return}
 state.braceletSockets[idx]=itemId;
@@ -838,7 +849,7 @@ if(offer.type==='material')state.materials[offer.matId]=(state.materials[offer.m
 else if(offer.type==='item')state.inventory.push(JSON.parse(JSON.stringify(offer.item)));
 saveState();
 renderAll();
-showToast(L('Куплено: ','Purchased: ')+tr(offer.name),'success');
+showToast(L('Куплено: ','Purchased: ')+offerDisplayName(offer),'success');
 }
 function mineOre(oreId){
 const ore=ORES.find(o=>o.id===oreId);
@@ -871,10 +882,10 @@ saveState();
 renderAll();
 if(isExc){
 showModal(L('✨ Исключительный предмет!','✨ Exceptional Item!'),
-'<div>'+L('Вы выковали ','You forged ')+'<strong>'+tr(item.name)+'</strong>!'+L('<br>Характеристики улучшены на 20%.','<br>Stats improved by 20%.')+'</div>',
+'<div>'+L('Вы выковали ','You forged ')+'<strong>'+itemDisplayName(item)+'</strong>!'+L('<br>Характеристики улучшены на 20%.','<br>Stats improved by 20%.')+'</div>',
 [{label:'OK',primary:true,onClick:()=>{}}]);
 } else {
-showToast(L('Создано: ','Created: ')+tr(item.name),'success');
+showToast(L('Создано: ','Created: ')+itemDisplayName(item),'success');
 }
 }
 function craftRecipe(recipeId){
@@ -1084,7 +1095,7 @@ function renderShop(){
   const btn=document.createElement('button');
   btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
-  btn.innerHTML='<span class="ci-icon">'+offer.icon+'</span><span class="ci-name">'+tr(offer.name)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
+  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
   grid.appendChild(btn);
  });
  const detail=document.getElementById('shop-detail');
@@ -1093,7 +1104,7 @@ function renderShop(){
  if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
  const canBuy=state.credits>=offer.price;
  detail.className='inv-action-panel';
- detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+tr(offer.name)+'</span></div>'+
+ detail.innerHTML='<div class="item-detail-head">'+iconWithGradeHtml(offer.icon,getOfferGrade(offer),'item-detail-icon')+'<span class="item-detail-title">'+offerDisplayName(offer)+'</span></div>'+
  (offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
  '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
  '<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';

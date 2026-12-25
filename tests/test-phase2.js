@@ -274,4 +274,41 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(errs.length===0,'нет ошибок в сюжетной цепочке: '+errs.join(' | '));
  close();
 }
+/* 6. Грейды предметов: уровни доступа NG→S и отображение в иконках/названиях */
+{
+ const {w,errs,close}=mount();const ev=c=>w.eval(c);
+ assert(ev('ITEM_GRADES.join(",")')==='NG,D,C,B,A,S','грейды предметов: NG, D, C, B, A, S');
+ assert(ev('GRADE_LEVELS.NG')===0&&ev('GRADE_LEVELS.D')===10&&ev('GRADE_LEVELS.C')===25&&ev('GRADE_LEVELS.B')===40&&ev('GRADE_LEVELS.A')===50&&ev('GRADE_LEVELS.S')===60,'уровни доступа грейдов: NG без ограничений, D 10, C 25, B 40, A 50, S 60');
+ assert(ev('normalizeGrade("d")')==='D'&&ev('normalizeGrade(" s ")')==='S'&&ev('normalizeGrade("x")')===null&&ev('getItemGrade({grade:"c"})')==='C'&&ev('getItemGrade({})')===null,'грейд нормализуется, отсутствие грейда допустимо');
+ assert(ev('!isItemGradeLocked({grade:"NG"},1)&&isItemGradeLocked({grade:"D"},9)&&!isItemGradeLocked({grade:"D"},10)&&isItemGradeLocked({grade:"C"},24)&&!isItemGradeLocked({grade:"C"},25)&&isItemGradeLocked({grade:"B"},39)&&!isItemGradeLocked({grade:"B"},40)&&isItemGradeLocked({grade:"A"},49)&&!isItemGradeLocked({grade:"A"},50)&&isItemGradeLocked({grade:"S"},59)&&!isItemGradeLocked({grade:"S"},60)'),'проверка уровня по грейду на всех порогах');
+ assert(ev('STARTER_ITEMS.length')===11&&ev('STARTER_ITEMS.every(it=>it.grade==="NG")')&&ev('normalizeItem({id:"g1",grade:"d",slot:"helmet",pDef:1}).grade')==='D','стартовые вещи — NG, normalizeItem нормализует грейд');
+ assert(ev("iconWithGradeHtml('🗡','NG','ci-icon')")==='<span class="icon-grade-wrap"><span class="ci-icon">🗡</span><span class="grade-badge grade-ng">NG</span></span>'&&ev("iconWithGradeHtml('🧪',null,'ci-icon')")==='<span class="ci-icon">🧪</span>','бейдж грейда выводится в левом верхнем углу иконки; без грейда разметка прежняя');
+ newChar(w,{login:'P2_grade',classId:'warrior'});
+ ev("state.inventory.push(normalizeItem({id:'d_helm',name:'Шлем',nameEn:'Helmet',icon:'⛑',slot:'helmet',grade:'D',pDef:20}));saveState();renderAll();");
+ assert(ev('isItemGradeLocked(state.inventory[0],state.level)')===true,'D-предмет заблокирован на 1 уровне');
+ w.openCharacter();w.switchCharTab('inventory');
+ const dCell=w.document.querySelector('#inv-grid .inv-cell');
+ assert(dCell&&dCell.querySelector('.grade-badge')&&dCell.querySelector('.grade-badge').textContent==='D','на иконке предмета в инвентаре — бейдж грейда D');
+ dCell.click();
+ assert(w.document.getElementById('inv-detail').textContent.includes('[D] Шлем'),'в названии предмета перед именем стоит [D]');
+ ev("equipFromInventory('d_helm')");
+ assert(ev("state.equipped.helmet.id")==='st_hood'&&ev("state.inventory.some(i=>i.id==='d_helm')"),'D-шлем нельзя надеть ниже 10 уровня');
+ ev('state.level=10;saveState();renderAll();');
+ ev("equipFromInventory('d_helm')");
+ assert(ev("state.equipped.helmet.id")==='d_helm'&&ev("state.equipped.helmet.grade")==='D'&&!ev("state.inventory.some(i=>i.id==='d_helm')"),'на 10 уровне D-шлем надевается');
+ const badges=[...w.document.querySelectorAll('#doll-area .equip-slot .grade-badge')];
+ assert(badges.length===11&&badges.filter(b=>b.textContent==='NG').length===10&&badges.some(b=>b.textContent==='D'),'бейджи грейдов показаны на всех 11 надетых предметах в кукле');
+ w.eval("equipSlotClick('helmet')");
+ assert(w.document.getElementById('modal-body').textContent.includes('[D] Шлем')&&w.document.querySelector('#modal-body .skill-modal-head .grade-badge').textContent==='D','в модалке надетого предмета — [D] в названии и бейдж на иконке');
+ w.closeModal();
+ assert(ev("describeItemLines(state.equipped.helmet,'ru').some(l=>l.includes('Грейд: D')&&l.includes('требуется уровень 10'))")&&ev("describeItemLines(state.equipped.helmet,'en').some(l=>l.includes('Grade: D')&&l.includes('requires level 10'))")&&ev("describeItemLines(state.equipped.weapon1,'ru').some(l=>l.includes('Грейд: NG')&&l.includes('без ограничения по уровню'))"),'описание предмета показывает грейд и требование RU/EN');
+ ev('state.level=9;validateState();');
+ assert(ev("state.equipped.helmet===null&&state.inventory.some(i=>i.id==='d_helm')&&state.inventory.some(i=>i.id==='st_hood')"),'validateState снимает слишком высокий грейд в инвентарь');
+ ev("setLang('en');renderAll();");
+ assert(ev("itemDisplayName(state.equipped.weapon1)")==='[NG] Short Sword'&&ev("itemDisplayName(state.equipped.armor)")==='[NG] Shirt'&&ev("offerDisplayName({name:'Кольцо',item:{grade:'C',name:'Кольцо'}})")==='[C] Ring','в EN название предмета тоже с префиксом [Грейд]');
+ w.openCharacter();w.switchCharTab('inventory');
+ assert(!/[А-Яа-яЁё]/.test(w.document.getElementById('doll-area').textContent),'кукла в EN с бейджами грейдов без кириллицы');
+ assert(errs.length===0,'нет ошибок в проверке грейдов: '+errs.join(' | '));
+ close();
+}
 process.exit(process.exitCode||0);

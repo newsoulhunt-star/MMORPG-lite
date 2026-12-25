@@ -223,7 +223,7 @@ const heal=Math.max(1,Math.round((item.heal||20)*(player.healingEff||1)));
 player.hp=Math.min(player.maxHp,player.hp+heal);
 state.inventory.splice(idx,1);
 combat.autoPotionUsed=(combat.autoPotionUsed||0)+1;
-addCombatLog('<span class="log-heal">🧪 '+L('Автозелье: ','Auto-potion: ')+tr(item.name)+' +'+heal+' HP</span>');
+addCombatLog('<span class="log-heal">🧪 '+L('Автозелье: ','Auto-potion: ')+itemDisplayName(item)+' +'+heal+' HP</span>');
 if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
 saveState();
 if(typeof renderCharacter==='function'&&currentScreen==='character')renderCharacter();
@@ -875,7 +875,7 @@ return results;
 }
 function dropResultsToText(dropped){
 return dropped.map(d=>{
-if(d.item)return d.item.icon+' '+tr(d.item.name);
+if(d.item)return d.item.icon+' '+itemDisplayName(d.item);
 const mat=MATERIALS[d.matId];
 return (mat?mat.icon+' '+tr(mat.name):d.matId)+' ×'+d.qty;
 }).join(', ');
