@@ -490,7 +490,7 @@ state.credits+=price;
 invSelected=null;
 saveState();
 renderAll();
-showToast(L('Продано: ','Sold: ')+itemDisplayName(item)+' (+'+price+' '+L('кр.','cr.')+')','success');
+showToast(L('Продано: ','Sold: ')+itemDisplayName(item)+' (+'+price+' '+L('золота','gold')+')','success');
 }
 function discardFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
@@ -680,7 +680,7 @@ actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')
 }else{
 actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')">'+L('Надеть','Equip')+'</button>';
 }
-actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+L('💰 Продать','💰 Sell')+' ('+getItemSellPrice(item)+' '+L('кр.','cr.')+')</button>';
+actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+L('💰 Продать','💰 Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
 actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">'+L('Выбросить','Discard')+'</button>';
 detail.className='inv-action-panel';
 detail.innerHTML=
@@ -717,8 +717,8 @@ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'
 '<div>'+tr(mat.desc)+'</div>'+
 '<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
 '<div class="inv-action-buttons">'+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+L('💰 Продать 1','💰 Sell 1')+' ('+price+' '+L('кр.','cr.')+')</button>':'')+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+L('💰 Продать всё','💰 Sell all')+' ('+price*count+' '+L('кр.','cr.')+')</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+L('💰 Продать 1','💰 Sell 1')+' ('+price+' '+L('золота','gold')+')</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+L('💰 Продать всё','💰 Sell all')+' ('+price*count+' '+L('золота','gold')+')</button>':'')+
 (count>0?'<button class="btn-danger" onclick="discardMaterial(\''+invSelected.id+'\')">'+L('Выбросить всё','Discard all')+'</button>':'')+
 '</div>';
 }
@@ -780,7 +780,7 @@ state.materials[matId]-=sellCount;
 state.credits+=price;
 saveState();
 renderAll();
-showToast(L('Продано: ','Sold: ')+tr(mat.name)+' ×'+sellCount+' (+'+price+' '+L('кр.','cr.')+')','success');
+showToast(L('Продано: ','Sold: ')+tr(mat.name)+' ×'+sellCount+' (+'+price+' '+L('золота','gold')+')','success');
 }
 function discardMaterial(matId){
 const mat=MATERIALS[matId];
@@ -875,7 +875,7 @@ const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 saveState();
 renderAll();
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('кр.','cr.')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
@@ -890,7 +890,7 @@ showToast(L('Вылечено ','Healed ')+missing+' HP '+L('бесплатно'
 function buyShopItem(id){
 const offer=SHOP_ITEMS.find(x=>x.id===id);
 if(!offer)return;
-if(state.credits<offer.price){showToast(L('Недостаточно кредитов','Not enough credits'),'error');return}
+if(state.credits<offer.price){showToast(L('Недостаточно золота','Not enough gold'),'error');return}
 state.credits-=offer.price;
 if(offer.type==='material')state.materials[offer.matId]=(state.materials[offer.matId]||0)+1;
 else if(offer.type==='item')state.inventory.push(JSON.parse(JSON.stringify(offer.item)));
@@ -919,14 +919,32 @@ if(r)return r;
 }
 return null;
 }
+function getRecipeGold(recipe){return recipe?Math.max(0,Number(recipe.gold!=null?recipe.gold:recipe.goldCost)||0):0}
+function countRecipeSource(recipe){
+ if(!recipe||!recipe.sourceItemId)return 0;
+ return (state.inventory||[]).filter(it=>it&&getItemBaseId(it)===recipe.sourceItemId).length;
+}
+function canCraftRecipe(recipe){
+ if(!recipe)return false;
+ if(recipe.sourceItemId&&countRecipeSource(recipe)<1)return false;
+ if((state.credits||0)<getRecipeGold(recipe))return false;
+ const cost=recipe.cost||{};
+ return Object.keys(cost).every(matId=>(state.materials[matId]||0)>=cost[matId]);
+}
 function craftRecipe(recipeId){
 const recipe=findCraftRecipe(recipeId);
 if(!recipe)return;
+if(recipe.sourceItemId&&countRecipeSource(recipe)<1){showToast(L('Нужен исходный предмет','Source item required'),'error');return}
+if((state.credits||0)<getRecipeGold(recipe)){showToast(L('Недостаточно золота','Not enough gold'),'error');return}
 const cost=recipe.cost||{};
-const canCraft=Object.keys(cost).every(matId=>(state.materials[matId]||0)>=cost[matId]);
-if(!canCraft){showToast(L('Недостаточно материалов','Not enough materials'),'error');return}
+if(!Object.keys(cost).every(matId=>(state.materials[matId]||0)>=cost[matId])){showToast(L('Недостаточно материалов','Not enough materials'),'error');return}
+if(recipe.sourceItemId){
+ const si=state.inventory.findIndex(it=>it&&getItemBaseId(it)===recipe.sourceItemId);
+ if(si>=0)state.inventory.splice(si,1);
+}
+state.credits-=getRecipeGold(recipe);
 Object.keys(cost).forEach(matId=>{state.materials[matId]-=cost[matId]});
-let item=JSON.parse(JSON.stringify(recipe.result));
+let item=typeof recipe.result==='string'?JSON.parse(JSON.stringify(NG_CATALOG[recipe.result])):JSON.parse(JSON.stringify(recipe.result));
 if(typeof recipe.exceptionalChance==='number'&&recipe.exceptionalChance>0&&Math.random()*100<recipe.exceptionalChance)item=makeExceptionalItem(item);
 state.inventory.push(item);
 saveState();
@@ -1041,7 +1059,7 @@ if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Гото
 else{statusText='<strong>'+L('В процессе','In progress')+'</strong>. <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>'}
 }else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
 const rewardText=[];
-if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('кр.','cr.'));
+if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('золота','gold'));
 if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
 if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
 if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' '+L('умений','skills'));
@@ -1169,7 +1187,7 @@ function renderShop(){
   const btn=document.createElement('button');
   btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
-  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('кр.','cr.')+'</span>';
+  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
   grid.appendChild(btn);
  });
  const detail=document.getElementById('shop-detail');
@@ -1180,7 +1198,7 @@ function renderShop(){
  detail.className='inv-action-panel';
  detail.innerHTML='<div class="item-detail-head">'+iconWithGradeHtml(offer.icon,getOfferGrade(offer),'item-detail-icon')+'<span class="item-detail-title">'+offerDisplayName(offer)+'</span></div>'+
  (offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
- '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
+ '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('золота','gold')+'</strong></div>'+
  '<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
 }
 function renderMaterialsStrip(elId){
@@ -1250,7 +1268,7 @@ if(!grid)return;
 grid.innerHTML='';
 const recipes=Array.isArray(n.recipes)?n.recipes:[];
 recipes.forEach(recipe=>{
-const canCraft=Object.keys(recipe.cost||{}).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]);
+const canCraft=canCraftRecipe(recipe);
 const btn=document.createElement('button');
 btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
 btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop()};
@@ -1266,7 +1284,7 @@ detail.innerHTML=recipes.length?L('Нажмите на рецепт.','Tap a rec
 return;
 }
 const cost=Object.keys(r.cost||{});
-const canCraft=cost.every(matId=>(state.materials[matId]||0)>=r.cost[matId]);
+const canCraft=canCraftRecipe(r);
 const costHtml=cost.map(matId=>{
 const need=r.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
 const cls=have>=need?'have-enough':'not-enough';
@@ -1274,11 +1292,19 @@ const icon=mat?mat.icon:'❔';
 const name=mat?tr(mat.name):matId;
 return '<span class="recipe-cost-item '+cls+'">'+icon+' '+name+': '+have+'/'+need+'</span>';
 }).join('');
+let sourceHtml='';
+if(r.sourceItemId){
+const src=NG_CATALOG[r.sourceItemId];const have=countRecipeSource(r);
+sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?src.icon+' '+itemDisplayName(src):r.sourceItemId)+': '+have+'/1</span>';
+}
+const goldCost=getRecipeGold(r);
+const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">💰 '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
+const resultItem=typeof r.result==='string'?NG_CATALOG[r.result]:r.result;
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
 '<div>'+tr(r.desc)+'</div>'+
-'<div style="color:var(--accent)">'+itemDescHtml(r.result)+'</div>'+
-'<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
+'<div style="color:var(--accent)">'+itemDescHtml(resultItem)+'</div>'+
+'<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+sourceHtml+costHtml+goldHtml+'</div>'+
 '<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('Создать','Craft')+'</button></div>';
 }
 function renderMine(){
@@ -1391,7 +1417,7 @@ btnHtml;
 listEl.appendChild(card);
 });
 const noteEl=document.getElementById('forest-note');
-if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты и опыт ×1.5. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits and ×1.5 XP. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
+if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойное золото и опыт ×1.5. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double gold and ×1.5 XP. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
 }
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');

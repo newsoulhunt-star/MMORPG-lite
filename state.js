@@ -83,13 +83,15 @@ try{state.version=SAVE_VERSION;localStorage.setItem(SAVE_KEY,JSON.stringify(stat
 }
 const LEGACY_WEAPON_MAP={
 sword_rusty:'ng_1',copper_sword:'ng_1',dagger_common:'ng_1',boar_fang_blade:'ng_1',
-iron_sword:'ng_2',greataxe_common:'ng_2',mithril_blade:'ng_68',dragon_flame_blade:'ng_68',
-ng_sword_low:'ng_1',ng_sword_mid:'ng_2',ng_sword_top:'ng_68',
-ng_staff_low:'ng_6',ng_staff_mid:'ng_7',ng_staff_top:'ng_9',
-helmet_leather:'ng_41',armor_tunic:'ng_21',boots_simple:'ng_35'
+iron_sword:'ng_2',greataxe_common:'ng_2',mithril_blade:'ng_3',dragon_flame_blade:'ng_3',
+ng_sword_low:'ng_1',ng_sword_mid:'ng_2',ng_sword_top:'ng_3',
+ng_staff_low:'ng_1',ng_staff_mid:'ng_2',ng_staff_top:'ng_3',
+helmet_leather:'ng_16',armor_tunic:'ng_17',boots_simple:'ng_20'
 };
 const LEGACY_REMOVED_IDS=['shield_wood','steel_shield','bear_shield'];
-const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets'];
+const ITEM_PRIMARY_KEYS=['str','agi','end','int','wis','spr','luk'];
+const ITEM_PCT_KEYS=['pAtkPct','mAtkPct','pDefPct','atkSpdPct','castSpdPct','critPowerPct'];
+const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets']);
 const ITEM_LEGACY_KEYS=['desc','armHead','armChest','armBelly','armLegs','dmgMin','dmgMax','crit','critRate','acrit','dodge','adodge'];
 function itemRound(v){return Math.round(v*100)/100}
 /* Единый расчёт фактических статов предмета (понимает и legacy-поля старых сейвов) */
@@ -103,9 +105,13 @@ function getItemStats(item){
  put('pDef',n('pDef')+n('armHead')+n('armChest')+n('armBelly')+n('armLegs'));
  put('mDef',n('mDef'));
  put('hp',n('hp'));
+ ITEM_PRIMARY_KEYS.forEach(k=>put(k,n(k)));
  put('critRating',n('critRating')+n('critRate')+n('crit')*10);
  put('critResist',n('critResist')+n('acrit'));
- ['critPower','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','heal','sockets'].forEach(k=>put(k,n(k)));
+ ITEM_STAT_KEYS.forEach(k=>{
+  if(k==='pAtk'||k==='mAtk'||k==='pDef'||k==='mDef'||k==='hp'||k==='critRating'||k==='critResist'||k==='speedMult'||k==='twoHanded'||ITEM_PRIMARY_KEYS.indexOf(k)>=0)return;
+  put(k,n(k));
+ });
  if(n('speedMult'))s.speedMult=n('speedMult');
  if(item.twoHanded===true)s.twoHanded=true;
  return s;
@@ -331,13 +337,15 @@ skills=skills||state.skills||getDefaultSkills();
 const st={};
 STAT_KEYS.forEach(k=>{st[k]=(statsObj&&typeof statsObj[k]==='number')?statsObj[k]:3});
 /* Плоские бонусы складываются, процентные — перемножаются (каждый источник даёт свой множитель) */
-const b={hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
+const b={str:0,agi:0,end:0,int:0,wis:0,spr:0,luk:0,
+ hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
  dmgTakenReduction:0,lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
  physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
- doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,
- pDefPct:0,mAtkPct:0,atkSpdPct:0,castSpdPct:0};
+ doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,critPowerMult:1,
+ pAtkPct:0,pDefPct:0,mAtkPct:0,atkSpdPct:0,castSpdPct:0};
 function applyStats(s){
  if(!s)return;
+ ITEM_PRIMARY_KEYS.forEach(k=>{b[k]+=s[k]||0});
  b.hp+=s.hp||0;
  b.atkFlat+=s.pAtk||0;b.mAtkFlat+=s.mAtk||0;
  b.pDefFlat+=s.pDef||0;b.mDefFlat+=s.mDef||0;
@@ -360,6 +368,12 @@ function applyStats(s){
  b.doubleCastChance+=s.doubleCastChance||0;
  b.dotPower*=1+(s.dotPower||0);
  b.gaugeGainMult*=1+(s.gaugeGainMult||0);
+ b.critPowerMult*=1+(s.critPowerPct||0);
+ b.pAtkPct+=s.pAtkPct||0;
+ b.pDefPct+=s.pDefPct||0;
+ b.mAtkPct+=s.mAtkPct||0;
+ b.atkSpdPct+=s.atkSpdPct||0;
+ b.castSpdPct+=s.castSpdPct||0;
 }
 function applyItem(it){
  if(!it)return;
@@ -397,16 +411,8 @@ if(dualWield){
  });
  applyStats(avg);
 }
-/* Бонусы активных NG-сетов (только полный сет) */
-getActiveSets(equippedObj).forEach(set=>{
- const bn=set.bonuses||{};
- b.hp+=bn.hp||0;
- b.critRating+=bn.critRating||0;
- b.pDefPct+=bn.pDefPct||0;
- b.mAtkPct+=bn.mAtkPct||0;
- b.atkSpdPct+=bn.atkSpdPct||0;
- b.castSpdPct+=bn.castSpdPct||0;
-});
+/* Бонусы активных сетов (только полный сет): любые статы через общий applyStats */
+getActiveSets(equippedObj).forEach(set=>applyStats(set.bonuses||{}));
 }
 if(cls&&cls.bonuses){
  const bn=cls.bonuses;
@@ -448,9 +454,11 @@ if(cls&&skills&&slots.length){
   if(p.gaugeGainPerLvl)b.gaugeGainMult*=1+p.gaugeGainPerLvl*lv;
  });
 }
+/* Бонусы основных характеристик из предметов и сетов считаются как реальные характеристики */
+ITEM_PRIMARY_KEYS.forEach(k=>{st[k]+=b[k]||0});
 const str=st.str,agi=st.agi,end=st.end,int_=st.int,wis=st.wis,spr=st.spr,luk=st.luk;
 /* Формула: Итог = (База + плоские бонусы вещей/пассивок + Стат × плоская прибавка) × (1 + Стат/100) × (1 + бонус порога). Каждый процентный бонус — отдельный множитель */
-const pAtk=(BASE_PARAMS.pAtk+b.atkFlat+str*STAT_FLAT.pAtk)*(1+str/100)*(str>=30?1.10:1);
+const pAtk=(BASE_PARAMS.pAtk+b.atkFlat+str*STAT_FLAT.pAtk)*(1+str/100)*(str>=30?1.10:1)*(1+b.pAtkPct);
 const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>=30?1.10:1)*(1+b.mAtkPct);
 const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1)*(1+b.pDefPct);
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
@@ -462,7 +470,7 @@ const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(
 const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
 const critRate=(BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating)*weaponCritMult;
 const critChance=critRate/10;
-const critPower=BASE_PARAMS.critPower+b.critPower;
+const critPower=(BASE_PARAMS.critPower+b.critPower)*b.critPowerMult;
 const pPen=(str>=50?10:0)+b.pPen;
 const mPen=(int_>=50?10:0)+b.mPen;
 const physSkillPower=(str>=40?1.10:1)*b.physSkillPower;
@@ -482,7 +490,7 @@ const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
 const hpRegen=BASE_PARAMS.hpRegen*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
-return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,weaponCritMult,weaponSpeed};
+return {stats:st,maxHp,hpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,weaponCritMult,weaponSpeed};
 }
 function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
 function hasDualWieldPassive(classId,skills){
@@ -571,8 +579,16 @@ function itemStatLine(key,v,lang){
  case 'pDef':return (en?'P. Defense: +':'Ф. защита: +')+itemNum(v);
  case 'mDef':return (en?'M. Defense: +':'М. защита: +')+itemNum(v);
  case 'hp':return 'HP: +'+itemNum(v);
+ case 'str':return (en?'STR: +':'СИЛ: +')+itemNum(v);
+ case 'agi':return (en?'AGI: +':'ЛВК: +')+itemNum(v);
+ case 'end':return (en?'END: +':'ВЫН: +')+itemNum(v);
+ case 'int':return (en?'INT: +':'ИНТ: +')+itemNum(v);
+ case 'wis':return (en?'WIS: +':'МДР: +')+itemNum(v);
+ case 'spr':return (en?'SPR: +':'ДУХ: +')+itemNum(v);
+ case 'luk':return (en?'LUK: +':'УДЧ: +')+itemNum(v);
  case 'critRating':return (en?'Crit Rating: +':'Рейтинг крита: +')+itemNum(v)+' (+'+itemNum(v/10)+'%)';
  case 'critPower':return (en?'Crit Power: +':'Сила крита: +')+itemNum(v);
+ case 'critPowerPct':return (en?'Crit Power: +':'Сила крита: +')+itemPct(v);
  case 'critResist':return (en?'Crit Resist: +':'Сопротивление криту: +')+itemNum(v)+'%';
  case 'pPen':return (en?'P. Penetration: +':'Ф. пробивание: +')+itemNum(v)+'%';
  case 'mPen':return (en?'M. Penetration: +':'М. пробивание: +')+itemNum(v)+'%';
@@ -595,6 +611,7 @@ function itemStatLine(key,v,lang){
  case 'speedMult':return (en?'Weapon speed: ×':'Скорость оружия: ×')+v.toFixed(2);
  case 'heal':return en?('Restores '+itemNum(v)+' HP.'):('Восстанавливает '+itemNum(v)+' HP.');
  case 'sockets':return (en?'Talisman sockets: ':'Гнёзд под талисманы: ')+itemNum(v);
+ case 'pAtkPct':return (en?'P. Attack: +':'Ф. атака: +')+itemPct(v);
  case 'pDefPct':return (en?'P. Defense: +':'Ф. защита: +')+itemPct(v);
  case 'mAtkPct':return (en?'M. Attack: +':'М. атака: +')+itemPct(v);
  case 'atkSpdPct':return (en?'Attack Speed: +':'Скорость атаки: +')+itemPct(v);
@@ -602,7 +619,7 @@ function itemStatLine(key,v,lang){
  }
  return '';
 }
-const ITEM_DESC_ORDER=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','heal','sockets','pDefPct','mAtkPct','atkSpdPct','castSpdPct'];
+const ITEM_DESC_ORDER=['pAtk','mAtk','pDef','mDef','hp','str','agi','end','int','wis','spr','luk','critRating','critPower','critPowerPct','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','heal','sockets','pAtkPct','pDefPct','mAtkPct','atkSpdPct','castSpdPct'];
 function itemBonusLines(stats,lang){
  const out=[];
  ITEM_DESC_ORDER.forEach(k=>{if(typeof stats[k]==='number'&&stats[k]){const line=itemStatLine(k,stats[k],lang);if(line)out.push(line)}});
@@ -656,7 +673,7 @@ function makeExceptionalItem(item){
  const out=JSON.parse(JSON.stringify(item));
  const stats=getItemStats(out);
  const baseId=getItemBaseId(out);
- const scaleKeys=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult'];
+ const scaleKeys=['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult']);
  ITEM_STAT_KEYS.forEach(k=>{delete out[k]});
  ITEM_LEGACY_KEYS.forEach(k=>{delete out[k]});
  scaleKeys.forEach(k=>{if(typeof stats[k]==='number'&&stats[k])stats[k]=Math.max(0.01,Math.round(stats[k]*1.2*100)/100)});

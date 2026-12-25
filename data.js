@@ -183,7 +183,7 @@ const ELITE_XP_MULT=1.5;
 const ELITE_CREDIT_MULT=2;
 const FARM_PENALTY_MIN_DIFF=3;
 const FARM_ZERO_DIFF=6;
-/* Снаряжение удалено: каталог, сеты и стартовые наборы пусты (наполняются вручную). */
+/* Каталог NG–A: кинжалы, сеты лёгкой кожаной брони и бижутерия (135 предметов, 15 сетов). */
 /* Глобальные множители оружия по типу (item.weaponType): шанс крита и скорость атаки для кастетов */
 const WEAPON_TYPES={
  sword:{name:'Меч',nameEn:'Sword',critMult:1.0,speedMult:1.0,twoHandedSpeedMult:0.85},
@@ -249,10 +249,98 @@ function isArmorItem(item){
 /* Грейды предметов: NG без ограничений по уровню, D/C/B/A/S — с 10/25/40/50/60 ур. */
 const ITEM_GRADES=['NG','D','C','B','A','S'];
 const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60};
+/* Каталог NG–A: 15 кинжалов, 15 кожаных сетов по 5 частей, 15 наборов бижутерии по 3 предмета.
+   ID присваиваются последовательно ng_1…ng_135, иконки — по типу слота/оружия. */
+const ITEM_ICONS={dagger:'🗡',helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',ring:'💍',earring:'💎',amulet:'📿'};
+const CATALOG_GRADES=['NG','D','C','B','A'];
+const CATALOG_TIERS=['low','mid','top'];
+const WEAPON_CATALOG=[
+['NG','low','Кинжал','Dagger',6],['NG','mid','Кинжал Скелета','Skeleton Dagger',16],['NG','top','Мечелом','Sword Breaker',27],
+['D','low','Кованый Кинжал','Crafted Dagger',35],['D','mid','Кукри','Kukuri',56],['D','top','Мифриловый Кинжал','Mithril Dagger',80],
+['C','low','Кинжал Тёмных Эльфов','Dark Elven Dagger',96],['C','mid','Стилет','Stiletto',115],['C','top','Кристальный Кинжал','Crystal Dagger',136],
+['B','low','Кинжал Мертвеца',"Deadman's Dagger",154],['B','mid','Крис','Kris',170],['B','top','Кинжал Демона',"Demon's Dagger",188],
+['A','low','Кровавая Орхидея','Bloody Orchid',206],['A','mid','Секач Наги','Naga Storm',225],['A','top','Кинжал Монарха Льда',"Frost Lord's Dagger",245]
+];
+const ARMOR_SET_CATALOG=[
+{grade:'NG',tier:'low',name:'Кожаный Комплект',nameEn:'Leather Set',bonuses:{pDefPct:0.02,hp:30},pieces:[
+ ['helmet','Кожаная Шляпа','Leather Cap',13],['armor','Рубаха Ученика',"Apprentice's Shirt",35],['pants','Бриджи Ученика',"Apprentice's Breeches",22],['gloves','Короткие Перчатки','Short Gloves',9],['boots','Ботинки Ученика',"Apprentice's Shoes",9]]},
+{grade:'NG',tier:'mid',name:'Деревянный Комплект',nameEn:'Wooden Set',bonuses:{pDefPct:0.03,hp:50,atkSpdPct:0.01},pieces:[
+ ['helmet','Деревянный Шлем','Wooden Helmet',18],['armor','Деревянный Доспех','Wooden Armor',49],['pants','Деревянные Набедренники','Wooden Gaiters',30],['gloves','Простые Перчатки','Simple Gloves',12],['boots','Кожаные Ботинки','Leather Shoes',12]]},
+{grade:'NG',tier:'top',name:'Комплект Оруженосца',nameEn:"Squire's Set",bonuses:{agi:1,pDefPct:0.04,hp:80,atkSpdPct:0.02},pieces:[
+ ['helmet','Шлем из Толстой Кожи','Hard Leather Helmet',26],['armor','Рубаха Оруженосца',"Squire's Shirt",68],['pants','Бриджи Оруженосца',"Squire's Pants",43],['gloves','Наручи Оруженосца',"Squire's Bracers",17],['boots','Сапоги Оруженосца',"Squire's Boots",17]]},
+{grade:'D',tier:'low',name:'Комплект Звериной Шкуры',nameEn:'Puma Skin Set',bonuses:{str:1,atkSpdPct:0.02,pDefPct:0.045,hp:110},pieces:[
+ ['helmet','Шлем из Звериной Шкуры','Puma Skin Helmet',27],['armor','Куртка из Звериной Шкуры','Puma Skin Jacket',73],['pants','Набедренники из Звериной Шкуры','Puma Skin Gaiters',46],['gloves','Перчатки из Звериной Шкуры','Puma Skin Gloves',18],['boots','Сапоги из Звериной Шкуры','Puma Skin Boots',18]]},
+{grade:'D',tier:'mid',name:'Укреплённый Кожаный Комплект',nameEn:'Reinforced Leather Set',bonuses:{str:1,agi:1,atkSpdPct:0.03,pDefPct:0.05,hp:140},pieces:[
+ ['helmet','Укреплённый Кожаный Шлем','Reinforced Leather Helmet',30],['armor','Укреплённая Кожаная Рубаха','Reinforced Leather Shirt',80],['pants','Укреплённые Кожаные Набедренники','Reinforced Leather Gaiters',50],['gloves','Укреплённые Кожаные Перчатки','Reinforced Leather Gloves',20],['boots','Укреплённые Кожаные Сапоги','Reinforced Leather Boots',20]]},
+{grade:'D',tier:'top',name:'Мифриловый Комплект',nameEn:'Mithril Set',bonuses:{str:2,agi:1,atkSpdPct:0.05,pDefPct:0.055,hp:180},pieces:[
+ ['helmet','Мифриловый Шлем','Mithril Helmet',33],['armor','Мифриловая Рубаха','Mithril Shirt',88],['pants','Мифриловые Набедренники','Mithril Gaiters',55],['gloves','Мифриловые Перчатки','Mithril Gloves',22],['boots','Мифриловые Сапоги','Mithril Boots',22]]},
+{grade:'C',tier:'low',name:'Комплект Пластинчатой Кожи',nameEn:'Studded Leather Set',bonuses:{str:2,agi:1,atkSpdPct:0.05,pAtkPct:0.02,pDefPct:0.06,hp:220},pieces:[
+ ['helmet','Шлем из Пластинчатой Кожи','Studded Leather Helmet',37],['armor','Доспех из Пластинчатой Кожи','Studded Leather Armor',98],['pants','Набедренники из Пластинчатой Кожи','Studded Leather Gaiters',62],['gloves','Перчатки из Пластинчатой Кожи','Studded Leather Gloves',25],['boots','Сапоги из Пластинчатой Кожи','Studded Leather Boots',25]]},
+{grade:'C',tier:'mid',name:'Комплект Тека',nameEn:'Theca Leather Set',bonuses:{str:2,agi:2,atkSpdPct:0.06,pAtkPct:0.03,pDefPct:0.065,hp:260},pieces:[
+ ['helmet','Шлем Тека','Theca Leather Helmet',40],['armor','Доспех Тека','Theca Leather Armor',105],['pants','Набедренники Тека','Theca Leather Gaiters',67],['gloves','Перчатки Тека','Theca Leather Gloves',27],['boots','Сапоги Тека','Theca Leather Boots',27]]},
+{grade:'C',tier:'top',name:'Комплект Дрейка',nameEn:'Drake Leather Set',bonuses:{str:3,agi:2,atkSpdPct:0.07,pAtkPct:0.04,critRating:15,pDefPct:0.07,hp:310},pieces:[
+ ['helmet','Шлем Дрейка','Drake Leather Helmet',43],['armor','Доспех Дрейка','Drake Leather Armor',113],['pants','Набедренники Дрейка','Drake Leather Gaiters',72],['gloves','Перчатки Дрейка','Drake Leather Gloves',29],['boots','Сапоги Дрейка','Drake Leather Boots',29]]},
+{grade:'B',tier:'low',name:'Комплект Зубея',nameEn:"Zubei's Leather Set",bonuses:{str:3,agi:2,atkSpdPct:0.08,pAtkPct:0.05,pDefPct:0.075,hp:370},pieces:[
+ ['helmet','Шлем Зубея',"Zubei's Helmet",46],['armor','Кожаный Доспех Зубея',"Zubei's Leather Armor",121],['pants','Набедренники Зубея',"Zubei's Leather Gaiters",76],['gloves','Перчатки Зубея',"Zubei's Gloves",31],['boots','Сапоги Зубея',"Zubei's Boots",31]]},
+{grade:'B',tier:'mid',name:'Комплект Синего Волка',nameEn:'Blue Wolf Leather Set',bonuses:{str:3,agi:3,atkSpdPct:0.09,pAtkPct:0.06,critRating:20,pDefPct:0.08,hp:440},pieces:[
+ ['helmet','Шлем Синего Волка','Blue Wolf Helmet',49],['armor','Кожаный Доспех Синего Волка','Blue Wolf Leather Armor',129],['pants','Набедренники Синего Волка','Blue Wolf Leather Gaiters',82],['gloves','Перчатки Синего Волка','Blue Wolf Gloves',33],['boots','Сапоги Синего Волка','Blue Wolf Boots',33]]},
+{grade:'B',tier:'top',name:'Комплект Рока',nameEn:'Doom Leather Set',bonuses:{str:4,agi:3,atkSpdPct:0.10,pAtkPct:0.08,critPowerPct:0.05,pDefPct:0.09,hp:520},pieces:[
+ ['helmet','Шлем Рока','Doom Helmet',52],['armor','Кожаный Доспех Рока','Leather Armor of Doom',139],['pants','Набедренники Рока','Leather Gaiters of Doom',87],['gloves','Перчатки Рока','Doom Gloves',35],['boots','Сапоги Рока','Doom Boots',35]]},
+{grade:'A',tier:'low',name:'Комплект Кристалла Тьмы',nameEn:'Dark Crystal Leather Set',bonuses:{str:4,agi:3,atkSpdPct:0.11,pAtkPct:0.09,critPowerPct:0.07,pDefPct:0.10,hp:620},pieces:[
+ ['helmet','Шлем Кристалла Тьмы','Dark Crystal Helmet',56],['armor','Кожаный Доспех Кристалла Тьмы','Dark Crystal Leather Armor',149],['pants','Поножи Кристалла Тьмы','Dark Crystal Leggings',93],['gloves','Перчатки Кристалла Тьмы','Dark Crystal Gloves',37],['boots','Сапоги Кристалла Тьмы','Dark Crystal Boots',37]]},
+{grade:'A',tier:'mid',name:'Комплект Молнии',nameEn:'Lightning Leather Set',bonuses:{str:4,agi:4,atkSpdPct:0.13,pAtkPct:0.11,critRating:30,pDefPct:0.12,hp:750},pieces:[
+ ['helmet','Диадема Величия','Majestic Circlet',64],['armor','Кожаный Доспех Молнии','Leather Armor of Lightning',170],['pants','Поножи Молнии','Leather Leggings of Lightning',106],['gloves','Рукавицы Величия','Majestic Gauntlets',42],['boots','Сапоги Величия','Majestic Boots',42]]},
+{grade:'A',tier:'top',name:'Комплект Защиты',nameEn:'Protection Leather Set',bonuses:{str:5,agi:4,atkSpdPct:0.15,pAtkPct:0.14,critPowerPct:0.12,lifesteal:0.03,pDefPct:0.15,hp:900},pieces:[
+ ['helmet','Шлем Кошмара','Helmet of Nightmare',72],['armor','Кожаный Доспех Защиты','Leather Armor of Protection',190],['pants','Поножи Защиты','Leather Leggings of Protection',119],['gloves','Рукавицы Кошмара','Gauntlets of Nightmare',48],['boots','Сапоги Кошмара','Boots of Nightmare',48]]}
+];
+const JEWELRY_CATALOG=[
+{grade:'NG',tier:'low',name:'Набор Ученика',nameEn:'Apprentice Set',items:[['ring','Магическое Кольцо','Magic Ring',7,0],['earring','Серьга Ученика',"Apprentice's Earring",11,0],['amulet','Ожерелье Магии','Necklace of Magic',15,0]]},
+{grade:'NG',tier:'mid',name:'Набор Светлячка',nameEn:'Firefly Set',items:[['ring','Кольцо Светлячка','Ring of Firefly',11,0],['earring','Серьга Мудрости','Earring of Wisdom',16,0],['amulet','Ожерелье Доблести','Necklace of Valor',21,0]]},
+{grade:'NG',tier:'top',name:'Коралловый Набор',nameEn:'Coral Set',items:[['ring','Синее Коралловое Кольцо','Blue Coral Ring',14,0],['earring','Коралловая Серьга','Coral Earring',21,0],['amulet','Ожерелье с Синим Алмазом','Blue Diamond Necklace',28,0]]},
+{grade:'D',tier:'low',name:'Набор Преданности',nameEn:'Devotion Set',items:[['ring','Кольцо Преданности','Ring of Devotion',16,0],['earring','Серьга Красного Полумесяца','Red Crescent Earring',24,0],['amulet','Ожерелье Преданности','Necklace of Devotion',32,0]]},
+{grade:'D',tier:'mid',name:'Набор Черного Жемчуга',nameEn:'Black Pearl Set',items:[['ring','Кольцо Черного Жемчуга','Black Pearl Ring',20,0],['earring','Серьга Тигровый Глаз',"Tiger's Eye Earring",30,0],['amulet','Ожерелье Ближнего Леса','Near Forest Necklace',40,0]]},
+{grade:'D',tier:'top',name:'Эльфийский Набор',nameEn:'Elven Set',items:[['ring','Мифриловое Кольцо','Mithril Ring',24,0],['earring','Серьга Зверя Знамения',"Omen Beast's Eye Earring",36,0],['amulet','Ожерелье Тьмы','Necklace of Darkness',48,0]]},
+{grade:'C',tier:'low',name:'Бирюзовый Набор',nameEn:'Aquastone Set',items:[['ring','Бирюзовое Кольцо','Aquastone Ring',26,0],['earring','Серьга Лунного Камня','Moonstone Earring',39,0],['amulet','Бирюзовое Ожерелье','Aquastone Necklace',53,0]]},
+{grade:'C',tier:'mid',name:'Набор Защиты',nameEn:'Protection Jewelry Set',items:[['ring','Кольцо Защиты','Ring of Protection',29,0],['earring','Серьга Защиты','Earring of Protection',44,0],['amulet','Ожерелье Защиты','Necklace of Protection',59,0]]},
+{grade:'C',tier:'top',name:'Благословенный Набор',nameEn:'Blessed Set',items:[['ring','Благословенное Кольцо','Blessed Ring',33,0],['earring','Благословенная Серьга','Blessed Earring',49,0],['amulet','Благословенное Ожерелье','Blessed Necklace',66,0]]},
+{grade:'B',tier:'low',name:'Адамантитовый Набор',nameEn:'Adamantite Set',items:[['ring','Адамантитовое Кольцо','Adamantite Ring',36,27],['earring','Адамантитовая Серьга','Adamantite Earring',54,42],['amulet','Адамантитовое Ожерелье','Adamantite Necklace',72,57]]},
+{grade:'B',tier:'mid',name:'Набор Благословения',nameEn:'Blessing Set',items:[['ring','Кольцо Благословения','Ring of Blessing',39,27],['earring','Серьга Благословения','Earring of Blessing',59,42],['amulet','Ожерелье Грации','Necklace of Grace',79,57]]},
+{grade:'B',tier:'top',name:'Черный Набор',nameEn:'Black Ore Set',items:[['ring','Черное Кольцо','Ring of Black Ore',43,39],['earring','Черная Серьга','Earring of Black Ore',64,60],['amulet','Черное Ожерелье','Necklace of Black Ore',86,78]]},
+{grade:'A',tier:'low',name:'Набор Феникса',nameEn:'Phoenix Set',items:[['ring','Кольцо Феникса','Phoenix Ring',47,39],['earring','Серьга Феникса','Phoenix Earring',70,60],['amulet','Ожерелье Феникса','Phoenix Necklace',94,78]]},
+{grade:'A',tier:'mid',name:'Набор Величия',nameEn:'Majestic Set',items:[['ring','Кольцо Величия','Majestic Ring',52,51],['earring','Серьга Величия','Majestic Earring',77,75],['amulet','Ожерелье Величия','Majestic Necklace',103,99]]},
+{grade:'A',tier:'top',name:'Усиленный Набор Величия',nameEn:'Enhanced Majestic Set',items:[['ring','Усиленное Кольцо Величия','Enhanced Majestic Ring',57,66],['earring','Усиленная Серьга Величия','Enhanced Majestic Earring',85,96],['amulet','Усиленное Ожерелье Величия','Enhanced Majestic Necklace',113,126]]}
+];
 const SETS={};
 const NG_ITEMS=[];
 const NG_CATALOG={};
-NG_ITEMS.forEach(it=>{NG_CATALOG[it.id]=it});
+let catalogSeq=0;
+function addCatalogItem(def){
+ const id='ng_'+(++catalogSeq);
+ const item={id:id,name:def.name,nameEn:def.nameEn,icon:def.icon,slot:def.slot,grade:def.grade,tier:def.tier};
+ if(def.weaponType)item.weaponType=def.weaponType;
+ if(def.armorType)item.armorType=def.armorType;
+ if(def.setId)item.setId=def.setId;
+ Object.assign(item,def.stats||{});
+ NG_ITEMS.push(item);NG_CATALOG[id]=item;
+ return item;
+}
+WEAPON_CATALOG.forEach(w=>addCatalogItem({name:w[2],nameEn:w[3],icon:ITEM_ICONS.dagger,slot:'weapon1',weaponType:'dagger',grade:w[0],tier:w[1],stats:{pAtk:w[4]}}));
+ARMOR_SET_CATALOG.forEach(s=>{
+ const setId='set_'+s.grade.toLowerCase()+'_'+s.tier;
+ const set={id:setId,name:s.name,nameEn:s.nameEn,grade:s.grade,tier:s.tier,items:[],bonuses:s.bonuses};
+ SETS[setId]=set;
+ s.pieces.forEach(p=>{
+  const it=addCatalogItem({name:p[1],nameEn:p[2],icon:ITEM_ICONS[p[0]],slot:p[0],armorType:'light',grade:s.grade,tier:s.tier,setId:setId,stats:{pDef:p[3]}});
+  set.items.push(it.id);
+ });
+});
+JEWELRY_CATALOG.forEach(g=>{
+ g.items.forEach(p=>{
+  const stats={mDef:p[3]};
+  if(p[4])stats.hp=p[4];
+  addCatalogItem({name:p[1],nameEn:p[2],icon:ITEM_ICONS[p[0]],slot:p[0],grade:g.grade,tier:g.tier,stats:stats});
+ });
+});
 const STARTER_ITEMS=[
 {id:'st_short_sword',name:'Короткий меч',nameEn:'Short Sword',icon:'🗡',slot:'weapon1',weaponType:'sword',grade:'NG',pAtk:8},
 {id:'st_shirt',name:'Рубаха',nameEn:'Shirt',icon:'👕',slot:'armor',armorType:'light',grade:'NG',pDef:36},
@@ -459,7 +547,7 @@ armor:{id:'armor',icon:'🛡',nameRu:'Продавец доспехов',nameEn:
 const SHOP_ITEMS=[
 {id:'buy_potion',name:'Настойка лекаря',icon:'🧪',price:20,type:'item',
 item:{id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25}},
-...NG_ITEMS.map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it),type:'item',item:it}))
+...NG_ITEMS.filter(it=>it.tier==='low').map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it),type:'item',item:it}))
 ];
 const ALLY_TEMPLATE={
 id:'ally_merc',name:'Наёмник',classLabel:'Наёмник',level:1,avatar:'🧑‍🌾',attackIntervalMs:2000,weaponSound:'sword_swish',

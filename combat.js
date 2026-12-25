@@ -909,7 +909,7 @@ state.wins++;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=Math.max(1,player.hp);
 const reward=combat.rewardCredits||0;
-if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">'+L('🏆 Победа! +','🏆 Victory! +')+reward+L(' кр.',' cr.')+'</span>')}
+if(reward>0){state.credits+=reward;addCombatLog('<span class="log-sys">'+L('🏆 Победа! +','🏆 Victory! +')+reward+L(' золота',' gold')+'</span>')}
 else addCombatLog('<span class="log-sys">'+L('🏆 Победа!','🏆 Victory!')+'</span>');
 renderBossMechanicUI();
 let dropped=[];
@@ -964,7 +964,7 @@ farmSession.credits+=reward;
 farmSession.xp+=combat.xpReward||0;
 }
 renderFarmStrip();
-showToast('🏆 +'+reward+L(' кр.',' cr.')+' • +'+(combat.xpReward||0)+' XP'+(dropped.length?' • '+dropResultsToText(dropped):''),1700);
+showToast('🏆 +'+reward+L(' золота',' gold')+' • +'+(combat.xpReward||0)+' XP'+(dropped.length?' • '+dropResultsToText(dropped):''),1700);
 const d=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp<d.maxHp*0.25){
 addCombatLog('<span class="log-crit">'+L('⚠ Мало здоровья! Покиньте бой или рискните...','⚠ Low health! Leave the battle or risk it...')+'</span>');
@@ -980,7 +980,7 @@ startCombat(templateId,source,true);
 const huntZoneDef=getHuntZone(source);
 const btnLabel=huntZoneDef?L('Вернуться в ','Return to ')+L(huntZoneDef.nameRu,huntZoneDef.nameEn):L('Вернуться на Арену','Return to Arena');
 showModal(L('🏆 Победа!','🏆 Victory!'),
-'<div>'+L('Получено: ','Received: ')+'<strong>'+reward+L(' кр.',' cr.')+'</strong> '+L('и','and')+' <strong>'+combat.xpReward+' XP</strong>.</div>'+
+'<div>'+L('Получено: ','Received: ')+'<strong>'+reward+L(' золота',' gold')+'</strong> '+L('и','and')+' <strong>'+combat.xpReward+' XP</strong>.</div>'+
 (dropped.length?'<div style="margin-top:4px" class="log-drop">🎁 '+dropResultsToText(dropped)+'</div>':''),
 [{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;if(huntZoneDef)openHuntZone(source);else{showScreen(source);renderAll()}}}]);
 }
@@ -1001,17 +1001,17 @@ saveState();
 const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
 const canPay=state.credits>=100;
 const actions=[];
-if(canPay){actions.push({label:L('💸 Воскреснуть за 100 кр. (без потери XP)','💸 Revive for 100 cr. (no XP loss)'),primary:true,onClick:()=>revivePlayer(true)})}
+if(canPay){actions.push({label:L('💸 Воскреснуть за 100 золота (без потери XP)','💸 Revive for 100 gold (no XP loss)'),primary:true,onClick:()=>revivePlayer(true)})}
 actions.push({label:L('💀 Воскреснуть в городе (потеря ','💀 Revive in town (lose ')+xpLoss+' XP)',primary:!canPay,onClick:()=>revivePlayer(false)});
 showModal(L('Вы погибли','You died'),'<div>'+L('Выберите способ воскрешения.','Choose how to revive.')+'</div>'+
-(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('У вас ','You have ')+state.credits+L(' кр.',' cr.')+'</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('Недостаточно кредитов (нужно 100)','Not enough credits (need 100)')+'</div>'),
+(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('У вас ','You have ')+state.credits+L(' золота',' gold')+'</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('Недостаточно золота (нужно 100)','Not enough gold (need 100)')+'</div>'),
 actions);
 }
 function revivePlayer(paid){
 if(paid){
-if(state.credits<100){showToast(L('Недостаточно кредитов','Not enough credits'),'error');return}
+if(state.credits<100){showToast(L('Недостаточно золота','Not enough gold'),'error');return}
 state.credits-=100;
-showToast(L('Воскрешение за 100 кр.','Revived for 100 cr.'),'success');
+showToast(L('Воскрешение за 100 золота','Revived for 100 gold'),'success');
 }else{
 const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
 state.xp-=xpLoss;
