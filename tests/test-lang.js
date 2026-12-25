@@ -97,7 +97,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(!cyr.test($('inv-detail').textContent) && !cyr.test($('doll-area').textContent),'инвентарь и кукла без русских строк');
  w.closeCharacter();
  w.switchTab('craftsman');
- assert(!cyr.test($('screen-craftsman').textContent) && $('screen-craftsman').textContent.includes("Hunter's Helmet"),'мастерская переведена');
+ assert(!cyr.test($('screen-craftsman').textContent) && $('screen-craftsman').textContent.includes("Tap a recipe."),'мастерская переведена');
  w.switchTab('mine');
  assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:'),'шахта переведена');
  w.switchTab('blacksmith');

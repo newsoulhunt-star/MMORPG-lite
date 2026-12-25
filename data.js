@@ -180,115 +180,13 @@ const ELITE_XP_MULT=1.5;
 const ELITE_CREDIT_MULT=2;
 const FARM_PENALTY_MIN_DIFF=3;
 const FARM_ZERO_DIFF=6;
-/* ============ NG-ЭКИПИРОВКА (Lineage 2 Essence, только механики проекта) ============ */
-/* Слоты Essence → слоты проекта: head→helmet, chest→armor, legs→pants, feet→boots, gloves→gloves,
-   lhand→weapon2 (Щит / левая рука), neck→amulet, rear→earring (earring1/2), rfinger→ring (ring1/2), weapon→weapon1.
-   Переносим только статы с реальной механикой: P.Atk, M.Atk, P.Def (вкл. Shield Def.), M.Def, Crit. Rate (10 = 1%),
-   Atk. Spd. (жёсткий множитель: 1H мечи/дубины/жезлы 1.0, кинжалы 1.2, 2H мечи/дубины/копья 0.85, луки 0.8).
-   Отброшены MP Bonus/MP Regen, Accuracy, Evasion, Atk. Range, Random Damage, Shield Block Rate, Healing Power (плоский), Speed и пр. */
-const SETS={
- wooden:{id:'wooden',name:'Деревянный сет',nameEn:'Wooden Set',items:['ng_43','ng_23','ng_2386'],bonuses:{hp:41,pDefPct:0.022}},
- devotion:{id:'devotion',name:'Сет преданности',nameEn:'Devotion Set',items:['ng_44','ng_1101','ng_1104'],bonuses:{castSpdPct:0.15}},
- piece_bone:{id:'piece_bone',name:'Сборный костяной сет',nameEn:'Piece Bone Set',items:['ng_25','ng_32'],bonuses:{hp:46,pDefPct:0.024}},
- bronze:{id:'bronze',name:'Бронзовый сет',nameEn:'Bronze Set',items:['ng_26','ng_34','ng_625'],bonuses:{hp:52,pDefPct:0.024}},
- hard_leather:{id:'hard_leather',name:'Сет прочной кожи',nameEn:'Hard Leather Set',items:['ng_1148','ng_27','ng_33'],bonuses:{atkSpdPct:0.04}},
- magic:{id:'magic',name:'Сет магии',nameEn:'Magic Set',items:['ng_1102','ng_1105'],bonuses:{mAtkPct:0.10}},
- bone:{id:'bone',name:'Костяной сет',nameEn:'Bone Set',items:['ng_24','ng_31'],bonuses:{critRating:7}},
- cotton:{id:'cotton',name:'Хлопковый сет',nameEn:'Cotton Set',items:['ng_1100','ng_1103'],bonuses:{}}
-};
-function ngDef(loeId,ru,en,icon,slot,stats,setId){
- const it=Object.assign({id:'ng_'+loeId,name:ru,nameEn:en,icon:icon,slot:slot,grade:'NG',loeId:loeId},stats);
- if(setId)it.setId=setId;
- return it;
-}
-const NG_ITEMS=[
-/* оружие: одноручные мечи/дубины/жезлы ×1.0, кинжалы ×1.2, двуручные посохи/копья ×0.85, луки ×0.8 */
-ngDef(1,'Короткий меч','Short Sword','🗡','weapon1',{pAtk:8,mAtk:6,critRating:8,speedMult:1.0}),
-ngDef(2,'Длинный меч','Long Sword','⚔','weapon1',{pAtk:24,mAtk:17,critRating:8,speedMult:1.0}),
-ngDef(3,'Широкий меч','Broadsword','⚔','weapon1',{pAtk:11,mAtk:9,critRating:8,speedMult:1.0}),
-ngDef(4,'Дубинка','Club','🏏','weapon1',{pAtk:8,mAtk:6,critRating:6,speedMult:1.0}),
-ngDef(5,'Булава','Mace','🔨','weapon1',{pAtk:11,mAtk:9,critRating:6,speedMult:1.0}),
-ngDef(6,'Жезл ученика',"Apprentice's Wand",'🪄','weapon1',{pAtk:5,mAtk:7,critRating:6,speedMult:1.0}),
-ngDef(7,'Стержень ученика',"Apprentice's Rod",'🪄','weapon1',{pAtk:6,mAtk:8,critRating:6,speedMult:1.0}),
-ngDef(8,'Ивовый посох','Willow Staff','🪄','weapon1',{pAtk:11,mAtk:13,critRating:6,speedMult:0.85,twoHanded:true}),
-ngDef(9,'Кедровый посох','Cedar Staff','🪄','weapon1',{pAtk:16,mAtk:18,critRating:6,speedMult:0.85,twoHanded:true}),
-ngDef(10,'Кинжал','Dagger','🗡','weapon1',{pAtk:5,mAtk:5,critRating:12,speedMult:1.2}),
-ngDef(11,'Костяной кинжал','Bone Dagger','🗡','weapon1',{pAtk:7,mAtk:6,critRating:12,speedMult:1.2}),
-ngDef(12,'Нож','Knife','🔪','weapon1',{pAtk:10,mAtk:9,critRating:12,speedMult:1.2}),
-ngDef(13,'Короткий лук','Short Bow','🏹','weapon1',{pAtk:16,mAtk:6,critRating:12,speedMult:0.8,twoHanded:true}),
-ngDef(14,'Лук','Bow','🏹','weapon1',{pAtk:23,mAtk:9,critRating:12,speedMult:0.8,twoHanded:true}),
-ngDef(15,'Короткое копьё','Short Spear','🔱','weapon1',{pAtk:24,mAtk:17,critRating:8,speedMult:0.85,twoHanded:true}),
-ngDef(16,'Копьё','Spear','🔱','weapon1',{pAtk:31,mAtk:21,critRating:8,speedMult:0.85,twoHanded:true}),
-ngDef(66,'Гладиус','Gladius','⚔','weapon1',{pAtk:17,mAtk:12,critRating:8,speedMult:1.0}),
-ngDef(67,'Оркский меч','Orcish Sword','⚔','weapon1',{pAtk:17,mAtk:12,critRating:8,speedMult:1.0}),
-ngDef(68,'Фальшион','Falchion','⚔','weapon1',{pAtk:31,mAtk:21,critRating:8,speedMult:1.0}),
-ngDef(87,'Железный молот','Iron Hammer','🔨','weapon1',{pAtk:31,mAtk:21,critRating:6,speedMult:1.0}),
-ngDef(99,'Книга заклинаний ученика',"Apprentice's Spellbook",'📕','weapon1',{pAtk:9,mAtk:12,critRating:8,speedMult:1.0}),
-ngDef(100,'Кукла вуду','Voodoo Doll','🪆','weapon1',{pAtk:25,mAtk:28,critRating:8,speedMult:1.0}),
-ngDef(120,'Меч отражения','Sword of Reflection','⚔','weapon1',{pAtk:24,mAtk:17,critRating:8,speedMult:1.0}),
-ngDef(121,'Меч водной тени','Sword of Watershadow','⚔','weapon1',{pAtk:24,mAtk:17,critRating:8,speedMult:1.0}),
-ngDef(122,'Самодельный меч','Handmade Sword','⚔','weapon1',{pAtk:17,mAtk:12,critRating:8,speedMult:1.0}),
-/* щиты → weapon2 */
-ngDef(18,'Кожаный щит','Leather Shield','🛡','weapon2',{pDef:47}),
-ngDef(19,'Малый щит','Small Shield','🛡','weapon2',{pDef:56}),
-ngDef(20,'Баклер','Buckler','🛡','weapon2',{pDef:67}),
-ngDef(102,'Круглый щит','Round Shield','🛡','weapon2',{pDef:79}),
-ngDef(625,'Костяной щит','Bone Shield','🛡','weapon2',{pDef:90},'bronze'),
-ngDef(945,'Скелетный баклер','Skeleton Buckler','🛡','weapon2',{pDef:69}),
-ngDef(49042,'Щит ученика',"Apprentice's Shield",'🛡','weapon2',{pDef:68}),
-/* нагрудники */
-ngDef(21,'Рубаха','Shirt','👕','armor',{pDef:36}),
-ngDef(22,'Кожаная рубаха','Leather Shirt','👕','armor',{pDef:43}),
-ngDef(23,'Деревянный нагрудник','Wooden Breastplate','🥋','armor',{pDef:47},'wooden'),
-ngDef(24,'Костяной нагрудник','Bone Breastplate','🥋','armor',{pDef:50},'bone'),
-ngDef(25,'Сборный костяной нагрудник','Piece Bone Breastplate','🥋','armor',{pDef:62},'piece_bone'),
-ngDef(26,'Бронзовый нагрудник','Bronze Breastplate','🥋','armor',{pDef:68},'bronze'),
-ngDef(27,'Прочная кожаная рубаха','Durable Leather Shirt','👕','armor',{pDef:53},'hard_leather'),
-ngDef(1100,'Хлопковая туника','Cotton Tunic','👘','armor',{pDef:21},'cotton'),
-ngDef(1101,'Туника преданности','Tunic of Devotion','👘','armor',{pDef:30},'devotion'),
-ngDef(1102,'Туника магии','Tunic of Magic','👘','armor',{pDef:34},'magic'),
-/* поножи */
-ngDef(28,'Штаны','Pants','👖','pants',{pDef:22}),
-ngDef(29,'Кожаные штаны','Leather Pants','👖','pants',{pDef:27}),
-ngDef(30,'Прочные кожаные штаны','Durable Leather Pants','👖','pants',{pDef:29}),
-ngDef(31,'Костяные поножи','Bone Gaiters','👖','pants',{pDef:32},'bone'),
-ngDef(32,'Сборные костяные поножи','Piece Bone Gaiters','👖','pants',{pDef:39},'piece_bone'),
-ngDef(33,'Прочные кожаные поножи','Durable Leather Gaiters','👖','pants',{pDef:33},'hard_leather'),
-ngDef(34,'Бронзовые поножи','Bronze Gaiters','👖','pants',{pDef:43},'bronze'),
-ngDef(2386,'Деревянные поножи','Wooden Gaiters','👖','pants',{pDef:29},'wooden'),
-ngDef(1103,'Хлопковые чулки','Cotton Stockings','🧦','pants',{pDef:13},'cotton'),
-ngDef(1104,'Чулки преданности','Stockings of Devotion','🧦','pants',{pDef:19},'devotion'),
-ngDef(1105,'Чулки магии','Stockings of Magic','🧦','pants',{pDef:21},'magic'),
-/* обувь */
-ngDef(35,'Тканевые туфли','Cloth Shoes','👟','boots',{pDef:9}),
-ngDef(36,'Кожаные сандалии','Leather Sandals','🩴','boots',{pDef:9}),
-ngDef(37,'Кожаные туфли','Leather Shoes','👞','boots',{pDef:13}),
-ngDef(38,'Низкие сапоги','Low Boots','👢','boots',{pDef:15}),
-ngDef(39,'Сапоги','Boots','🥾','boots',{pDef:17}),
-/* шлемы */
-ngDef(41,'Тканевый колпак','Cloth Cap','🧢','helmet',{pDef:13}),
-ngDef(42,'Кожаная шапка','Leather Cap','🎩','helmet',{pDef:16}),
-ngDef(43,'Деревянный шлем','Wooden Helmet','🪖','helmet',{pDef:19},'wooden'),
-ngDef(44,'Кожаный шлем','Leather Helmet','🪖','helmet',{pDef:23},'devotion'),
-ngDef(1148,'Прочный кожаный шлем','Durable Leather Helmet','🪖','helmet',{pDef:26},'hard_leather'),
-/* перчатки */
-ngDef(48,'Короткие перчатки','Short Gloves','🧤','gloves',{pDef:9}),
-ngDef(49,'Перчатки','Gloves','🧤','gloves',{pDef:13}),
-ngDef(50,'Кожаные перчатки','Leather Gloves','🧤','gloves',{pDef:15}),
-ngDef(51,'Наруч','Bracer','🧤','gloves',{pDef:17}),
-/* бижутерия */
-ngDef(112,'Серьга ученика',"Apprentice's Earring",'💎','earring',{mDef:11}),
-ngDef(113,'Серьга мага','Mage Earring','💎','earring',{mDef:13}),
-ngDef(114,'Серьга силы','Earring of Strength','💎','earring',{mDef:16}),
-ngDef(115,'Серьга мудрости','Earring of Wisdom','💎','earring',{mDef:16}),
-ngDef(116,'Магическое кольцо','Magic Ring','💍','ring',{mDef:7}),
-ngDef(118,'Магическое ожерелье','Magic Necklace','📿','amulet',{mDef:15})
-];
+/* Снаряжение удалено: каталог, сеты и стартовые наборы пусты (наполняются вручную). */
+const SETS={};
+const NG_ITEMS=[];
 const NG_CATALOG={};
 NG_ITEMS.forEach(it=>{NG_CATALOG[it.id]=it});
-/* Стартовая экипировка — предметы NG-каталога (старые стартовые вещи удалены) */
-const STARTER_ITEMS=[NG_CATALOG.ng_1,NG_CATALOG.ng_41,NG_CATALOG.ng_21,NG_CATALOG.ng_35];
-const STARTER_ITEMS_MYSTIC=[NG_CATALOG.ng_6,NG_CATALOG.ng_41,NG_CATALOG.ng_21,NG_CATALOG.ng_35];
+const STARTER_ITEMS=[];
+const STARTER_ITEMS_MYSTIC=[];
 function getStarterItems(classId){return classId==='mystic'?STARTER_ITEMS_MYSTIC:STARTER_ITEMS}
 const ARENA_BOTS=[
 {id:'scarecrow',name:'Тренировочное Чучело',classLabel:'Чучело',level:1,avatar:'🌾',attackIntervalMs:3000,weaponSound:'blunt_hit',hp:70,pAtk:3,pDef:10,critChance:2,critResist:0,
@@ -314,8 +212,7 @@ drops:[{matId:'bear_claw',chance:0.7,min:1,max:2},{matId:'leather',chance:0.6,mi
 xp:73,rewardCredits:20},
 {id:'alpha_wolf',name:'Альфа-волк',classLabel:'Вожак стаи',level:10,archetype:'boss',avatar:'🐺',attackIntervalMs:2500,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:560,pAtk:22,pDef:26,critChance:12,critResist:0,
 drops:[
-{matId:'alpha_pelt',chance:0.8,min:2,max:4},
-{item:NG_CATALOG.ng_68,chance:0.15}
+{matId:'alpha_pelt',chance:0.8,min:2,max:4}
 ],
 xp:1305,rewardCredits:250,
 mechanic:{id:'alpha_howl',name:'Яростный вой',icon:'🐺',firstDelayMs:3500,intervalMs:9000,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.4,bonusPct:0.10}}
@@ -341,34 +238,8 @@ const ORES=[
 {id:'iron_ore',name:'Железная руда',icon:'⚙️',reqLevel:3,xp:25},
 {id:'mithril_ore',name:'Мифриловая руда',icon:'💎',reqLevel:5,xp:40}
 ];
-const BLACKSMITH_RECIPES=[
-{id:'copper_helmet',name:'Медный шлем',icon:'🪖',desc:'Простой шлем.',reqLevel:1,cost:{copper_ore:3},
-result:{id:'copper_helmet',name:'Медный шлем',slot:'helmet',icon:'🪖',pDef:4,hp:4}},
-{id:'iron_cuirass',name:'Железная кираса',icon:'🥋',desc:'Надёжная кираса.',reqLevel:2,cost:{iron_ore:5},
-result:{id:'iron_cuirass',name:'Железная кираса',slot:'armor',icon:'🥋',pDef:10,hp:10}},
-{id:'iron_shoulders',name:'Железные наплечники',icon:'🛡',desc:'Наплечники из железа.',reqLevel:2,cost:{iron_ore:3},
-result:{id:'iron_shoulders',name:'Железные наплечники',slot:'shoulders',icon:'🛡',pDef:5}},
-{id:'mithril_armor',name:'Мифриловый доспех',icon:'🛡',desc:'Прочный доспех.',reqLevel:4,cost:{mithril_ore:5},
-result:{id:'mithril_armor',name:'Мифриловый доспех',slot:'armor',icon:'🛡',pDef:16,hp:16}},
-{id:'mithril_shoulders',name:'Мифриловые наплечники',icon:'✨',desc:'Лёгкие и прочные.',reqLevel:4,cost:{mithril_ore:3},
-result:{id:'mithril_shoulders',name:'Мифриловые наплечники',slot:'shoulders',icon:'✨',pDef:8,hp:4}}
-];
-const RECIPES=[
-{id:'hunter_helmet',name:'Шлем Охотника',icon:'🪖',desc:'Лёгкий шлем.',cost:{wolf_pelt:2,leather:2},
-result:{id:'hunter_helmet',name:'Шлем Охотника',slot:'helmet',icon:'🪖',pDef:4,hp:4}},
-{id:'leather_shoulders',name:'Кожаные наплечники',icon:'🛡',desc:'Простые наплечники.',cost:{leather:3},
-result:{id:'leather_shoulders',name:'Кожаные наплечники',slot:'shoulders',icon:'🛡',pDef:2}},
-{id:'wolf_jacket',name:'Волчья куртка',icon:'🥋',desc:'Тёплая куртка.',cost:{wolf_pelt:3,leather:2},
-result:{id:'wolf_jacket',name:'Волчья куртка',slot:'armor',icon:'🥋',pDef:7,hp:5}},
-{id:'bear_paws',name:'Медвежьи поножи',icon:'👢',desc:'Крепкие поножи.',cost:{bear_claw:2,wolf_pelt:2,leather:2},
-result:{id:'bear_paws',name:'Медвежьи поножи',slot:'boots',icon:'👢',pDef:5,hp:6}},
-{id:'bracelet_bone',name:'Костяной браслет',icon:'🦴',desc:'1 гнездо.',cost:{leather:3},
-result:{id:'bracelet_bone',name:'Костяной браслет',slot:'bracelet',icon:'🦴',sockets:1}},
-{id:'talisman_wolf',name:'Талисман Волка',icon:'🐺',desc:'Талисман для браслета.',cost:{wolf_pelt:2,leather:1},
-result:{id:'talisman_wolf',name:'Талисман Волка',slot:'talisman',icon:'🐺',pAtk:1.5,critRating:20}},
-{id:'talisman_bear',name:'Талисман Медведя',icon:'🐻',desc:'Талисман для браслета.',cost:{bear_claw:2,leather:1},
-result:{id:'talisman_bear',name:'Талисман Медведя',slot:'talisman',icon:'🐻',pDef:2,hp:4}}
-];
+const BLACKSMITH_RECIPES=[];
+const RECIPES=[];
 function ngShopPrice(it){
  let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
  return Math.max(20,Math.round(sum));
