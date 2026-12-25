@@ -876,11 +876,13 @@ const dropMult=(calcDerivedStats(state.baseStats,state.equipped).dropChanceMult)
 const penalty=dropPenaltyMult!=null?dropPenaltyMult:1;
 drops.forEach(drop=>{
 if(!drop)return;
+const validItem=drop.item?true:!!(drop.itemId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[drop.itemId]);
 const validMat=!!drop.matId&&Object.prototype.hasOwnProperty.call(MATERIALS,drop.matId);
-if(!drop.item&&!validMat)return;
+if(!validItem&&!validMat)return;
 if(drop.guaranteed||Math.random()<Math.min(1,drop.chance*dropMult*penalty)){
-if(drop.item){
-const item=JSON.parse(JSON.stringify(drop.item));
+if(validItem){
+const src=drop.item||NG_CATALOG[drop.itemId];
+const item=JSON.parse(JSON.stringify(src));
 state.inventory.push(item);
 results.push({item:item});
 }else if(validMat){

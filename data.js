@@ -364,6 +364,30 @@ rewardCredits:25,xp:50},
 {id:'shadow_cutthroat',name:'Ловкий Головорез',classLabel:'Головорез',level:2,avatar:'🥷',attackIntervalMs:1500,weaponSound:'dagger_swish',hp:120,pAtk:9,pDef:18,critChance:10,critResist:0,
 rewardCredits:45,xp:100}
 ];
+/* Материалы улучшения Mid-крафта: один материал на грейд (mat_ng…mat_a). */
+const MATERIALS={
+ mat_ng:{id:'mat_ng',name:'Грубая нить',nameEn:'Rough Thread',icon:'🧵',desc:'Базовый материал улучшения для крафта Mid-предметов NG-грейда.',descEn:'Basic upgrade material for crafting NG-grade Mid items.',sellPrice:10},
+ mat_d:{id:'mat_d',name:'Осколок руны',nameEn:'Rune Shard',icon:'🪨',desc:'Материал улучшения для крафта Mid-предметов D-грейда.',descEn:'Upgrade material for crafting D-grade Mid items.',sellPrice:80},
+ mat_c:{id:'mat_c',name:'Осколок кристалла',nameEn:'Crystal Shard',icon:'💠',desc:'Материал улучшения для крафта Mid-предметов C-грейда.',descEn:'Upgrade material for crafting C-grade Mid items.',sellPrice:400},
+ mat_b:{id:'mat_b',name:'Тёмная эссенция',nameEn:'Dark Essence',icon:'🌑',desc:'Материал улучшения для крафта Mid-предметов B-грейда.',descEn:'Upgrade material for crafting B-grade Mid items.',sellPrice:1600},
+ mat_a:{id:'mat_a',name:'Звёздная пыль',nameEn:'Starlight Dust',icon:'🌟',desc:'Материал улучшения для крафта Mid-предметов A-грейда.',descEn:'Upgrade material for crafting A-grade Mid items.',sellPrice:5000}
+};
+const SHOP_MULT={NG:1,D:8,C:40,B:160,A:500}; /* множитель цен Low по грейдам */
+const GRADE_MAT_ID={NG:'mat_ng',D:'mat_d',C:'mat_c',B:'mat_b',A:'mat_a'};
+const GRADE_MAT_CHANCE={NG:0.35,D:0.2,C:0.12,B:0.1,A:0.08}; /* шанс материала с обычного моба */
+const GRADE_MAT_COST={NG:2,D:3,C:4,B:5,A:5}; /* материалов на 1 Mid-предмет */
+const GRADE_DROP_CHANCE={NG:0.03,D:0.002,C:0.0002,B:0.00005,A:0.00002}; /* шанс Top-брони/бижи с обычного моба */
+const BOSS_TOP_CHANCE={NG:0.25,D:0.10,C:0.04,B:0.02,A:0.01}; /* шанс Top-кинжала с босса */
+function buildRegularDrops(grade,topDrops){
+ const drops=[{matId:GRADE_MAT_ID[grade],chance:GRADE_MAT_CHANCE[grade],min:1,max:1}];
+ (topDrops||[]).forEach(t=>{if(t&&t.itemId)drops.push({itemId:t.itemId,chance:t.chance,min:1,max:1})});
+ return drops;
+}
+function buildBossDrops(grade,topDrops){
+ const drops=[{matId:GRADE_MAT_ID[grade],chance:1,min:2,max:4,guaranteed:true}];
+ (Array.isArray(topDrops)?topDrops:(topDrops?[topDrops]:[])).forEach(t=>{if(t&&t.itemId)drops.push({itemId:t.itemId,chance:t.chance,min:1,max:1})});
+ return drops;
+}
 /* Охотничьи угодья: каждая зона — запись HUNT_ZONES; бой, квесты, дроп и элитки читают её по id.
    hp/pAtk — базовые до множителей архетипа (ARCHETYPES), XP = round(baseXp(ур.) × archetype.xpMult). */
 const HUNT_ZONES={
@@ -519,23 +543,99 @@ function findHuntEnemy(enemyId,zoneId){
  for(const zid of Object.keys(HUNT_ZONES)){const e=HUNT_ZONES[zid].enemies.find(x=>x.id===enemyId);if(e)return e}
  return null;
 }
-/* Старые материалы и руда удалены; новые материалы/ресурсы вводятся постепенно.
-   Инфраструктура (дроп, шахта, крафт) остаётся и безопасно работает с пустыми таблицами. */
-const MATERIALS={};
+/* Грейд зон 1–30 и Top-дропы существующих мобов/боссов (раскладка утверждена игроком).
+   Top-кинжалы падают только с боссов; Top-броня/бижутерия — с обычных мобов своего грейда. */
+const ZONE_GRADES={forest:'NG',gnoll_camp:'D',ruins:'D',swamps:'D',flooded_mines:'C',smugglers_bay:'C',ash_graveyard:'C'};
+const MOB_TOP_DROPS={
+ rat:['ng_97','ng_29'],boar:['ng_28','ng_98'],wolf:['ng_26','ng_99'],bear:['ng_27','ng_30'],
+ bone_hound:['ng_44'],cursed_acolyte:['ng_106'],rune_golem:['ng_41'],bog_lurker:['ng_45'],mire_hydra:['ng_42'],swamp_witch:['ng_108'],miner_spirit:['ng_107'],stone_golem:['ng_43'],
+ ash_zombie:['ng_59'],ash_ghoul:['ng_116']
+};
+const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D]]};
+Object.keys(HUNT_ZONES).forEach(zid=>{
+ const zone=HUNT_ZONES[zid],grade=ZONE_GRADES[zid];
+ zone.enemies.forEach(e=>{
+  if(e.isBoss){
+   const top=(BOSS_TOP_DROPS[e.id]||[]).map(x=>({itemId:x[0],chance:x[1]}));
+   e.drops=buildBossDrops(grade,top);
+  }else{
+   const top=(MOB_TOP_DROPS[e.id]||[]).map(id=>({itemId:id,chance:GRADE_DROP_CHANCE[NG_CATALOG[id].grade]}));
+   e.drops=buildRegularDrops(grade,top);
+  }
+ });
+});
+/* Будущие зоны 31–60 (GDD 7.1): заготовки id/названий/диапазонов/Top-дропов без мобов и боёв.
+   C: Драконьи утёсы, Затерянный храм, Мёрзлый бастион; B: Тёмный собор, Заоблачная крепость, Чертоги Древних;
+   A: четыре зоны 50–60. У боссов — Top-кинжал своего грейда (если задан) и 2–4 материала грейда босса. */
+const PLANNED_ZONES=[
+{id:'dragon_cliffs',icon:'🐉',nameRu:'Драконьи утёсы',nameEn:'Dragon Cliffs',minLevel:31,maxLevel:35,grade:'C',
+ topDrops:[{itemId:'ng_56',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_115',chance:GRADE_DROP_CHANCE.C}],
+ boss:{id:'flame_dragon',nameRu:'Огнедышащий дракон',nameEn:'Fire-Breathing Dragon',level:35,grade:'C',topDrop:{itemId:'ng_9',chance:BOSS_TOP_CHANCE.C}}},
+{id:'lost_temple',icon:'🏛',nameRu:'Затерянный храм',nameEn:'Lost Temple',minLevel:34,maxLevel:38,grade:'C',
+ topDrops:[{itemId:'ng_57',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_60',chance:GRADE_DROP_CHANCE.C}],
+ boss:{id:'high_priest',nameRu:'Верховный жрец',nameEn:'High Priest',level:38,grade:'C'}},
+{id:'frost_bastion',icon:'❄️',nameRu:'Мёрзлый бастион',nameEn:'Frozen Bastion',minLevel:36,maxLevel:40,grade:'C',
+ topDrops:[{itemId:'ng_58',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_117',chance:GRADE_DROP_CHANCE.C}],
+ boss:{id:'frost_king',nameRu:'Король Стужи',nameEn:'Frost King',level:40,grade:'C'}},
+{id:'dark_cathedral',icon:'⛪',nameRu:'Тёмный собор',nameEn:'Dark Cathedral',minLevel:41,maxLevel:45,grade:'B',
+ topDrops:[{itemId:'ng_71',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_74',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_125',chance:GRADE_DROP_CHANCE.B}],
+ boss:{id:'abyss_lord',nameRu:'Владыка Бездны',nameEn:'Abyss Lord',level:45,grade:'B',topDrop:{itemId:'ng_12',chance:BOSS_TOP_CHANCE.B}}},
+{id:'sky_fortress',icon:'☁️',nameRu:'Заоблачная крепость',nameEn:'Sky Fortress',minLevel:44,maxLevel:48,grade:'B',
+ topDrops:[{itemId:'ng_72',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_75',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_124',chance:GRADE_DROP_CHANCE.B}],
+ boss:{id:'sky_keeper',nameRu:'Хранитель Неба',nameEn:'Sky Keeper',level:48,grade:'B'}},
+{id:'halls_of_ancients',icon:'🏛',nameRu:'Чертоги Древних',nameEn:'Halls of the Ancients',minLevel:47,maxLevel:50,grade:'B',
+ topDrops:[{itemId:'ng_73',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_126',chance:GRADE_DROP_CHANCE.B}],
+ boss:{id:'ancient_guardian',nameRu:'Древний Страж',nameEn:'Ancient Guardian',level:50,grade:'A',topDrop:{itemId:'ng_15',chance:BOSS_TOP_CHANCE.A}}},
+{id:'ashen_frontier',icon:'🌋',nameRu:'Пепельный предел',nameEn:'Ashen Frontier',minLevel:50,maxLevel:52,grade:'A',
+ topDrops:[{itemId:'ng_86',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_133',chance:GRADE_DROP_CHANCE.A}]},
+{id:'glass_wastes',icon:'🏜',nameRu:'Стеклянная пустошь',nameEn:'Glass Wastes',minLevel:53,maxLevel:55,grade:'A',
+ topDrops:[{itemId:'ng_87',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_134',chance:GRADE_DROP_CHANCE.A}]},
+{id:'sky_rift',icon:'🌌',nameRu:'Небесный разлом',nameEn:'Sky Rift',minLevel:56,maxLevel:58,grade:'A',
+ topDrops:[{itemId:'ng_88',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_135',chance:GRADE_DROP_CHANCE.A}]},
+{id:'fallen_throne',icon:'👑',nameRu:'Трон Павших',nameEn:'Throne of the Fallen',minLevel:59,maxLevel:60,grade:'A',
+ topDrops:[{itemId:'ng_89',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_90',chance:GRADE_DROP_CHANCE.A}]}
+];
+const FUTURE_ZONES={};
+PLANNED_ZONES.forEach(z=>{FUTURE_ZONES[z.id]=z});
+function getFutureZone(id){return (id&&FUTURE_ZONES[id])||null}
+function getFutureZoneDrops(id){
+ const z=getFutureZone(id);
+ if(!z)return null;
+ return {
+  regular:buildRegularDrops(z.grade,z.topDrops),
+  boss:z.boss?buildBossDrops(z.boss.grade,z.boss.topDrop):null
+ };
+}
+/* Руды шахты пока не введены (безопасное пустое состояние). */
 const ORES=[];
-/* Ремесленный квартал: три НПС, ассортимент рецептов наполняется вручную */
+/* Ремесленный квартал: крафтер (30 Mid-рецептов: 5 кинжалов + 25 брони) и ювелир (15 Mid-украшений).
+   Рецепт Mid: 1× Low того же слота + материалы грейда + золото = round(цена Low × 1.5).
+   Алхимик пока без рецептов (зелья — позже). */
+function ngShopPrice(it){
+ let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
+ return Math.max(20,Math.round(sum));
+}
 const CRAFTER_RECIPES=[]; /* крафтер: оружие и доспехи */
 const ALCHEMIST_RECIPES=[]; /* алхимик: зелья усиления и улучшенные зелья лечения */
 const JEWELER_RECIPES=[]; /* ювелир: бижутерия и аксессуары */
+const MID_RECIPE_DESC='Создание Mid-предмета: Low-предмет того же слота, материалы грейда и золото.';
+const MID_RECIPE_DESC_EN='Craft a Mid item: a Low item of the same slot, grade materials and gold.';
+CATALOG_GRADES.forEach(grade=>{
+ const matId=GRADE_MAT_ID[grade],qty=GRADE_MAT_COST[grade],mult=SHOP_MULT[grade];
+ NG_ITEMS.filter(it=>it.tier==='low'&&it.grade===grade).forEach(low=>{
+  const midSet=low.setId?low.setId.replace(/_low$/,'_mid'):undefined;
+  const mid=NG_ITEMS.find(it=>it.tier==='mid'&&it.grade===grade&&it.slot===low.slot&&it.setId===midSet);
+  if(!mid)return;
+  const recipe={id:'craft_'+mid.id,name:mid.name,nameEn:mid.nameEn,icon:mid.icon,desc:MID_RECIPE_DESC,descEn:MID_RECIPE_DESC_EN,sourceItemId:low.id,result:mid.id,cost:{[matId]:qty},gold:Math.round(ngShopPrice(low)*mult*1.5)};
+  if(['weapon1','helmet','armor','pants','gloves','boots'].indexOf(low.slot)>=0)CRAFTER_RECIPES.push(recipe);
+  else JEWELER_RECIPES.push(recipe);
+ });
+});
 const CRAFT_NPCS={
 crafter:{id:'crafter',icon:'⚒️',nameRu:'Крафтер',nameEn:'Crafter',roleRu:'Крафт оружия и доспехов',roleEn:'Weapons & armor crafting',npcIcon:'🧑‍🏭',npcRu:'Мастер Гаррет',npcEn:'Master Garrett',descRu:'«Кую оружие и доспехи на заказ.»',descEn:'“I forge weapons and armor to order.”',recipes:CRAFTER_RECIPES},
 alchemist:{id:'alchemist',icon:'⚗️',nameRu:'Алхимик',nameEn:'Alchemist',roleRu:'Зелья усиления и улучшенные зелья лечения',roleEn:'Buff elixirs & improved healing potions',npcIcon:'🧙‍♀️',npcRu:'Алхимик Веста',npcEn:'Alchemist Vesta',descRu:'«Варю зелья усиления и улучшенные зелья лечения.»',descEn:'“I brew buff elixirs and improved healing potions.”',recipes:ALCHEMIST_RECIPES},
 jeweler:{id:'jeweler',icon:'💎',nameRu:'Ювелир',nameEn:'Jeweler',roleRu:'Бижутерия и аксессуары',roleEn:'Jewelry & accessories',npcIcon:'🧝‍♀️',npcRu:'Ювелир Лира',npcEn:'Jeweler Lyra',descRu:'«Делаю бижутерию и аксессуары.»',descEn:'“I craft jewelry and accessories.”',recipes:JEWELER_RECIPES}
 };
-function ngShopPrice(it){
- let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
- return Math.max(20,Math.round(sum));
-}
 const SHOP_VENDORS={
 wonder:{id:'wonder',icon:'🛒',nameRu:'Лавка чудес',nameEn:'Wonder Shop',npcIcon:'🧑‍💼',npcRu:'Купец Ганс',npcEn:'Merchant Hans',descRu:'«Чудеса на любой вкус: настойки и украшения.»',descEn:'“Wonders for every taste: tonics and jewelry.”',
  tabs:[{id:'consumables',ru:'Расходники',en:'Consumables'},{id:'jewelry',ru:'Украшения',en:'Jewelry'}]},
@@ -547,7 +647,7 @@ armor:{id:'armor',icon:'🛡',nameRu:'Продавец доспехов',nameEn:
 const SHOP_ITEMS=[
 {id:'buy_potion',name:'Настойка лекаря',icon:'🧪',price:20,type:'item',
 item:{id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25}},
-...NG_ITEMS.filter(it=>it.tier==='low').map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it),type:'item',item:it}))
+...NG_ITEMS.filter(it=>it.tier==='low').map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it)*SHOP_MULT[it.grade],type:'item',item:it}))
 ];
 const ALLY_TEMPLATE={
 id:'ally_merc',name:'Наёмник',classLabel:'Наёмник',level:1,avatar:'🧑‍🌾',attackIntervalMs:2000,weaponSound:'sword_swish',

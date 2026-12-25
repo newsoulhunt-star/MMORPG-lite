@@ -268,6 +268,9 @@ Object.assign(RU_EN,{
 /* NG-каталог и сеты: RU-имя → EN-имя (до построения EN_RU) */
 if(typeof NG_ITEMS!=='undefined')NG_ITEMS.forEach(it=>{if(it.name&&it.nameEn)RU_EN[it.name]=it.nameEn});
 if(typeof SETS!=='undefined')Object.keys(SETS).forEach(id=>{const set=SETS[id];if(set&&set.name&&set.nameEn)RU_EN[set.name]=set.nameEn});
+if(typeof MATERIALS!=='undefined')Object.keys(MATERIALS).forEach(k=>{const m=MATERIALS[k];if(m&&m.name&&m.nameEn)RU_EN[m.name]=m.nameEn;if(m&&m.desc&&m.descEn)RU_EN[m.desc]=m.descEn});
+if(typeof CRAFTER_RECIPES!=='undefined')CRAFTER_RECIPES.concat(JEWELER_RECIPES,ALCHEMIST_RECIPES).forEach(r=>{if(r&&r.name&&r.nameEn)RU_EN[r.name]=r.nameEn;if(r&&r.desc&&r.descEn)RU_EN[r.desc]=r.descEn});
+if(typeof PLANNED_ZONES!=='undefined')PLANNED_ZONES.forEach(z=>{if(z.nameRu&&z.nameEn)RU_EN[z.nameRu]=z.nameEn;if(z.boss&&z.boss.nameRu&&z.boss.nameEn)RU_EN[z.boss.nameRu]=z.boss.nameEn});
 const EN_RU={};
 Object.keys(RU_EN).forEach(k=>{const v=RU_EN[k];if(!(v in EN_RU))EN_RU[v]=k});
 function L(ru,en){return uiLang==='en'?en:ru}

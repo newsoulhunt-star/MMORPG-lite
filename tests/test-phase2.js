@@ -51,8 +51,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('Array.isArray(ELITE_TROPHIES)&&ELITE_TROPHIES.length===0&&getZoneEliteTrophies("forest").length===0&&pickEliteTrophy()===null'),'пул элитных трофеев пуст, pickEliteTrophy безопасно возвращает null');
  assert(ev('ELITE_CHANCE')===0.03&&ev('ELITE_STAT_MULT')===1.5&&ev('ELITE_XP_MULT')===1.5&&ev('ELITE_CREDIT_MULT')===2,'параметры элиток: 3%, статы ×1.5, XP ×1.5, кредиты ×2');
  assert(ev('FARM_PENALTY_MIN_DIFF')===3&&ev('FARM_ZERO_DIFF')===6,'порог штрафа фарма: 3–5 и 6+');
- assert(ev('Object.keys(MATERIALS).length===0&&ORES.length===0&&Object.keys(SHOP_ITEMS).every(k=>SHOP_ITEMS[k].type!=="material")'),'старые материалы, руда и материальные товары удалены');
- assert(ev('FOREST_ENEMIES.every(e=>!e.drops&&!e.trophy)&&HUNT_ZONES.forest.eliteTrophies.length===0'),'у мобов леса нет старых дропов и трофеев');
+ assert(ev('Object.keys(MATERIALS).length===5&&ORES.length===0&&Object.keys(SHOP_ITEMS).every(k=>SHOP_ITEMS[k].type!=="material")'),'в MATERIALS 5 материалов улучшения, руда и материальные товары лавки отсутствуют');
+ assert(ev('FOREST_ENEMIES.every(e=>Array.isArray(e.drops)&&e.drops.length>0&&!e.trophy)&&HUNT_ZONES.forest.eliteTrophies.length===0'),'у мобов леса есть дропы материалов/предметов (без старого trophy), пул элитных трофеев пуст');
  assert(ev('QUESTS.story1.goal.type')==='kill_any'&&ev('QUESTS.story2.goal.enemyId')==='wolf'&&ev('QUESTS.story3.goal.enemyId')==='bear'&&ev('QUESTS.story4.goal.enemyId')==='alpha_wolf'&&ev('QUESTS.story5.goal.type')==='level'&&ev('QUESTS.story5.goal.level')===10,'сюжет 1–5: любая охота → волк → медведь → альфа-волк → 10 ур.');
  assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story4.after')==='story3'&&ev('QUESTS.story5.after')==='story4','сюжетные квесты выстроены в цепочку');
  assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===37'),'побочный квест свитка сохранён, квест материалов удалён; добавлены 31 квест зон 11–30 (всего 37)');
@@ -133,7 +133,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('combat.penaltyKind')==='zero'&&ev('combat.xpReward')===0&&ev('combat.rewardCredits')===2&&!ev('combat.enemies[0].isElite'),'diff 6+: 0 опыта, без элитки и лута, кредиты 2');
  assert(ev('combat.logs.join(" ")').includes('не начисляются'),'в логе отмечен нулевой штраф фарма');
  cleanup();
- /* Элитный моб: статы ×1.5, XP ×1.5, кредиты ×2; без старых дропов и трофеев бой работает */
+ /* Элитный моб: статы ×1.5, XP ×1.5, кредиты ×2; дроп материалов/предметов дублируется 2–3 раза */
  ev('state.level=1;state.xp=0;state.credits=50;state.currentHp=999;saveState();');
  w.Math.random=()=>0.01;
  start('rat');
@@ -143,10 +143,10 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('formatUnitName(combat.enemies[0])').startsWith('Элитный '),'отображаемое имя «Элитный …»');
  const unitDom=w.document.querySelector('[data-combat-id="rat_0"]');
  assert(unitDom&&unitDom.classList.contains('elite')&&unitDom.querySelector('.cu-elite-star'),'в бою у элитки есть значок/аура');
- assert(ev('!combat.drops||combat.drops.length===0'),'элитка без старых дропов не получает пустой/битый лут');
+ assert(ev('Array.isArray(combat.drops)&&combat.drops.length===6'),'элитка дублирует роллы дропа крысы (2 набора × 3 записи = 6)');
  assert(ev('combat.logs.join(" ")').includes('элитный'),'появление элитки пишется в лог');
  ev('combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
- assert(ev('Object.keys(state.materials).length===0'),'после победы над элиткой материалы не появились');
+ assert(ev('state.materials.mat_ng===2&&state.inventory.filter(i=>i.id==="ng_97").length===2&&state.inventory.filter(i=>i.id==="ng_29").length===2'),'после победы над элитной крысой выпали материал и Top-предметы (по 2 ролла)');
  assert(ev('state.xp')===38&&ev('state.credits')===54,'элитная крыса дала 38 XP и 4 кредита');
  cleanup();
  /* Пустой пул трофеев и безопасная работа с будущими материалами */
@@ -162,7 +162,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev("rollDrops([{matId:'missing_mat',chance:1,min:1,max:1}],1).length")===0&&ev('state.materials.missing_mat===undefined'),'неизвестный материал в дропе игнорируется и не создаёт ключ');
  assert(ev("dropResultsToText([{matId:'missing_mat',qty:2}])")==='missing_mat ×2','dropResultsToText не падает на неизвестном материале');
  ev("delete MATERIALS.test_mat;delete state.materials.test_mat;state.materials.leather=5;saveState();validateState();");
- assert(ev('Object.keys(state.materials).length===0'),'validateState вычищает удалённые материалы из сейва');
+ assert(ev('JSON.stringify(Object.keys(state.materials).sort())===JSON.stringify(Object.keys(MATERIALS).sort())&&!Object.prototype.hasOwnProperty.call(state.materials,"leather")&&!Object.prototype.hasOwnProperty.call(state.materials,"test_mat")&&state.materials.mat_ng===2'),'validateState очищает неизвестные материалы (leather/test_mat) и сохраняет 5 материалов');
  assert(errs.length===0,'нет ошибок в штрафах/элитках: '+errs.join(' | '));
  close();
 }
@@ -375,32 +375,38 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  close();
 }
 
-/* 8. Пустые состояния материалов, шахты и мастерской после очистки */
+/* 8. Материалы, шахта и мастерская: новые таблицы и пустые состояния шахты/алхимика */
 {
  const {w,errs,close}=mount();const ev=c=>w.eval(c);
  const cyr=/[А-Яа-яЁё]/;
  newChar(w,{login:'P2_empty',classId:'warrior'});
- assert(ev('Object.keys(getDefaultState().materials).length===0'),'стартовые материалы пусты');
+ assert(ev('Object.keys(getDefaultState().materials).length===5&&Object.values(getDefaultState().materials).every(v=>v===0)'),'стартовые материалы: 5 материалов по 0');
  w.openCharacter();w.switchInvSubTab('materials');
- assert(w.document.getElementById('inv-grid').textContent.includes('Материалов пока нет.')&&w.document.getElementById('inv-detail').textContent.includes('Материалов пока нет.'),'вкладка материалов показывает пустое состояние (RU)');
- assert(w.document.getElementById('inv-grid').querySelectorAll('.inv-cell').length===0,'во вкладке материалов нет ячеек старых материалов');
+ assert(w.document.getElementById('inv-grid').querySelectorAll('.inv-cell').length===5,'во вкладке материалов 5 ячеек материалов');
+ w.document.getElementById('inv-grid').querySelector('.inv-cell').click();
+ assert(w.document.getElementById('inv-detail').textContent.includes('Грубая нить')&&w.document.getElementById('inv-detail').textContent.includes('Базовый материал улучшения'),'детали материала показывают название и описание (RU)');
  w.closeCharacter();
  w.switchTab('mine');
  assert(w.document.getElementById('mine-skill-info').textContent.includes('Навык «Добыча руды»')&&w.document.getElementById('mine-ore-list').textContent.includes('Руды пока нет.'),'шахта: навык сохранён, список руды показывает пустое состояние (RU)');
  w.enterCityLocation('craft');w.openCraftNpc('crafter');
- assert(w.document.getElementById('workshop-recipe-grid').children.length===0&&w.document.getElementById('workshop-detail').textContent.includes('Рецептов пока нет.')&&w.document.getElementById('workshop-materials').textContent.includes('Материалов пока нет.'),'мастерская: пустые рецепты и материалы (RU)');
+ assert(w.document.getElementById('workshop-recipe-grid').children.length===30&&w.document.getElementById('workshop-detail').textContent.includes('Нажмите на рецепт.')&&w.document.getElementById('workshop-materials').querySelectorAll('.mat-chip').length===5,'мастерская крафтера: 30 рецептов, полоса из 5 материалов (RU)');
  ev("CRAFTER_RECIPES.push({id:'test_r',name:'Тест',nameEn:'Test',icon:'⚙',desc:'Тест',descEn:'Test',cost:{future_mat:2},result:{id:'test_res',name:'Кольцо',nameEn:'Ring',icon:'💍',slot:'ring',grade:'NG'}});craftRecipeSelected='test_r';renderWorkshop();");
  assert(w.document.getElementById('workshop-detail').textContent.includes('future_mat')&&w.document.getElementById('workshop-detail').textContent.includes('0/2'),'рецепт с будущим материалом рендерится без падения');
  ev("CRAFTER_RECIPES.pop();craftRecipeSelected=null;renderWorkshop();");
+ w.openCraftNpc('alchemist');
+ assert(w.document.getElementById('workshop-recipe-grid').children.length===0&&w.document.getElementById('workshop-detail').textContent.includes('Рецептов пока нет.'),'мастерская алхимика: пустые рецепты (RU)');
  w.setLang('en');
  w.openCharacter();w.switchInvSubTab('materials');
- assert(w.document.getElementById('inv-grid').textContent.includes('No materials yet.')&&!cyr.test(w.document.getElementById('screen-character').textContent),'вкладка материалов EN без кириллицы');
+ w.document.getElementById('inv-grid').querySelector('.inv-cell').click();
+ assert(w.document.getElementById('inv-grid').querySelectorAll('.inv-cell').length===5&&w.document.getElementById('inv-detail').textContent.includes('Rough Thread')&&!cyr.test(w.document.getElementById('screen-character').textContent),'вкладка материалов EN без кириллицы');
  w.closeCharacter();
  w.switchTab('mine');
  assert(w.document.getElementById('mine-ore-list').textContent.includes('No ores yet.')&&!cyr.test(w.document.getElementById('screen-mine').textContent),'шахта EN без кириллицы');
  w.enterCityLocation('craft');w.openCraftNpc('crafter');
- assert(w.document.getElementById('workshop-materials').textContent.includes('No materials yet.')&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская EN без кириллицы');
- assert(errs.length===0,'нет ошибок в пустых состояниях: '+errs.join(' | '));
+ assert(w.document.getElementById('workshop-recipe-grid').children.length===30&&w.document.getElementById('workshop-materials').querySelectorAll('.mat-chip').length===5&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская крафтера EN без кириллицы');
+ w.openCraftNpc('alchemist');
+ assert(w.document.getElementById('workshop-detail').textContent.includes('No recipes yet.')&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская алхимика EN без кириллицы');
+ assert(errs.length===0,'нет ошибок в состояниях материалов/мастерской: '+errs.join(' | '));
  close();
 }
 process.exit(process.exitCode||0);

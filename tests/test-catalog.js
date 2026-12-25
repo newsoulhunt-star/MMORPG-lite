@@ -125,7 +125,71 @@ const ICONS={helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',
  assert(vendorCounts.weapon===5&&vendorCounts.armor===25&&vendorCounts.wonder===15,'Low-кинжалы → продавец оружия, Low-броня → продавец доспехов, Low-бижутерия → лавка чудес');
  assert(ev('SHOP_ITEMS.every(o=>{const v=getShopOfferVendor(o),t=getShopOfferTab(o);return !!(SHOP_VENDORS[v]&&SHOP_VENDORS[v].tabs.some(x=>x.id===t))})'),'все товары лавки раскладываются по существующим вкладкам');
  assert(ev('SHOP_VENDORS.weapon.tabs.some(t=>t.id==="dagger")'),'у продавца оружия есть вкладка кинжалов');
- assert(ev('Object.keys(MATERIALS).length===0&&CRAFTER_RECIPES.length===0&&JEWELER_RECIPES.length===0&&ALCHEMIST_RECIPES.length===0'),'таблицы материалов и рецептов Mid пока пусты (ждут данных игрока)');
+ assert(ev('Object.keys(MATERIALS).length===5&&CRAFTER_RECIPES.length===30&&JEWELER_RECIPES.length===15&&ALCHEMIST_RECIPES.length===0'),'5 материалов, 30 рецептов крафтера, 15 ювелира, 0 алхимика');
+ const mats=j('MATERIALS');
+ assert(Object.keys(mats).join(',')==='mat_ng,mat_d,mat_c,mat_b,mat_a'&&Object.values(mats).every(m=>m.id&&m.name&&m.nameEn&&m.desc&&m.descEn&&m.icon&&m.sellPrice>0),'материалы mat_ng…mat_a с RU/EN-названиями, описаниями, иконками и ценой продажи');
+ assert(ev('JSON.stringify(SHOP_MULT)')===JSON.stringify({NG:1,D:8,C:40,B:160,A:500})&&ev('GRADE_MAT_ID.NG==="mat_ng"&&GRADE_MAT_ID.D==="mat_d"&&GRADE_MAT_ID.C==="mat_c"&&GRADE_MAT_ID.B==="mat_b"&&GRADE_MAT_ID.A==="mat_a"'),'множители цен SHOP_MULT и привязка материалов к грейдам');
+ const lowSum={},midGold={},midSum={},midMat={};
+ for(const g of GRADES){
+  lowSum[g]=catalogOffers.filter(o=>o.item.grade===g).reduce((a,o)=>a+o.price,0);
+  midSum[g]=0;midMat[g]=0;
+  midGold[g]=0;
+ }
+ assert(lowSum.NG===774&&lowSum.D===14432&&lowSum.C===118320&&lowSum.B===685760&&lowSum.A===2750000,'цены Low-наборов по грейдам: 774 / 14 432 / 118 320 / 685 760 / 2 750 000');
+ assert(catalogOffers.every(o=>o.price===ev('ngShopPrice(NG_CATALOG['+JSON.stringify(o.item.id)+'])*SHOP_MULT['+JSON.stringify(o.item.grade)+']')),'цена каждого Low = базовая ngShopPrice × множитель грейда');
+ const recipes=j('CRAFTER_RECIPES.concat(JEWELER_RECIPES)');
+ const lowToRecipe={};recipes.forEach(r=>{lowToRecipe[r.sourceItemId]=r});
+ const lowById={};lowItems.forEach(it=>lowById[it.id]=it);
+ const catalogById=j('NG_CATALOG');
+ assert(new Set(recipes.map(r=>r.id)).size===45&&new Set(recipes.map(r=>r.sourceItemId)).size===45&&new Set(recipes.map(r=>r.result)).size===45,'45 уникальных Mid-рецептов: уникальные id, исходники и результаты');
+ let recipeShape=true,costQtyOk=true,goldOk=true,midPairOk=true;
+ for(const r of recipes){
+  const src=lowById[r.sourceItemId];
+  const res=catalogById[r.result];
+  if(!r.id||!r.name||!r.nameEn||!r.desc||!r.descEn||!r.icon||!src||!res)recipeShape=false;
+  if(res&&(res.tier!=='mid'||res.grade!==src.grade||res.slot!==src.slot))midPairOk=false;
+  const qty=ev('GRADE_MAT_COST['+JSON.stringify(src.grade)+']');
+  if(JSON.stringify(Object.keys(r.cost))!==JSON.stringify([ev('GRADE_MAT_ID['+JSON.stringify(src.grade)+']')])||Object.values(r.cost)[0]!==qty)costQtyOk=false;
+  if(r.gold!==Math.round(ev('ngShopPrice(NG_CATALOG['+JSON.stringify(r.sourceItemId)+'])*SHOP_MULT['+JSON.stringify(src.grade)+']*1.5')))goldOk=false;
+  midGold[src.grade]+=r.gold;midMat[src.grade]+=Object.values(r.cost)[0];
+  midSum[src.grade]+=res.pAtk||0;
+ }
+ assert(recipeShape&&midPairOk,'каждый Mid-рецепт: RU/EN-тексты и иконка, Low→Mid того же слота и грейда');
+ assert(costQtyOk&&ev('GRADE_MAT_COST.NG===2&&GRADE_MAT_COST.D===3&&GRADE_MAT_COST.C===4&&GRADE_MAT_COST.B===5&&GRADE_MAT_COST.A===5'),'стоимость материалов на Mid: NG 2, D 3, C 4, B 5, A 5');
+ assert(goldOk,'золото за крафт Mid = round(цена Low × 1.5) для каждого рецепта');
+ assert(midGold.NG===1161&&midGold.D===21648&&midGold.C===177480&&midGold.B===1028640&&midGold.A===4125000,'золото за полный Mid-набор: 1 161 / 21 648 / 177 480 / 1 028 640 / 4 125 000');
+ assert(midMat.NG===18&&midMat.D===27&&midMat.C===36&&midMat.B===45&&midMat.A===45,'материалов на полный Mid-набор: 18 / 27 / 36 / 45 / 45');
+ assert(ev('Object.keys(CRAFT_NPCS.crafter.recipes).length===30&&Object.keys(CRAFT_NPCS.jeweler.recipes).length===15&&Object.keys(CRAFT_NPCS.alchemist.recipes).length===0&&CRAFT_NPCS.crafter.recipes.every(r=>["weapon1","helmet","armor","pants","gloves","boots"].includes(NG_CATALOG[r.result].slot))&&CRAFT_NPCS.jeweler.recipes.every(r=>["ring","earring","amulet"].includes(NG_CATALOG[r.result].slot))'),'крафтер: 30 рецептов (кинжалы+броня), ювелир: 15 (бижутерия), алхимик: 0');
+ /* Дроп материалов и Top-предметов в существующих зонах */
+ const zoneGrades=j('ZONE_GRADES');
+ const dropsOk=ev('Object.keys(HUNT_ZONES).every(zid=>{const g=ZONE_GRADES[zid],mat=GRADE_MAT_ID[g];return HUNT_ZONES[zid].enemies.every(e=>{const md=e.drops.find(d=>d.matId===mat);if(!md)return false;if(e.isBoss)return md.guaranteed===true&&md.chance===1&&md.min===2&&md.max===4;return md.chance===GRADE_MAT_CHANCE[g]&&md.min===1&&md.max===1&&e.drops.every(d=>d.matId!==undefined||(d.itemId&&NG_CATALOG[d.itemId].tier==="top"&&d.chance===GRADE_DROP_CHANCE[NG_CATALOG[d.itemId].grade]))})})');
+ assert(dropsOk,'обычные мобы: материал грейда (шанс 35/20/12/10/8%) и Top-предметы; боссы: гарантированные 2–4 материала');
+ assert(ev('HUNT_ZONES.flooded_mines.enemies.find(e=>e.id==="miner_spirit").drops.some(d=>d.itemId==="ng_107"&&d.chance===0.002)&&HUNT_ZONES.flooded_mines.enemies.find(e=>e.id==="stone_golem").drops.some(d=>d.itemId==="ng_43"&&d.chance===0.002)&&HUNT_ZONES.flooded_mines.enemies.every(e=>!e.drops.some(d=>d.itemId&&NG_CATALOG[d.itemId].grade==="C"))'),'дух шахтёра и каменный голем в Копях дают D-Top (ng_107/ng_43) с шансом 0.2% при материале C-грейда');
+
+ assert(ev('HUNT_ZONES.forest.enemies.find(e=>e.id==="alpha_wolf").drops.some(d=>d.itemId==="ng_3"&&d.chance===0.25)&&HUNT_ZONES.swamps.enemies.find(e=>e.id==="swamp_mother").drops.some(d=>d.itemId==="ng_6"&&d.chance===0.10)'),'Top-кинжалы боссов: alpha_wolf → ng_3 25%, swamp_mother → ng_6 10%');
+ assert(ev('HUNT_ZONES.forest.enemies.find(e=>e.id==="rat").drops.some(d=>d.itemId==="ng_97"&&d.chance===0.03)&&HUNT_ZONES.forest.enemies.find(e=>e.id==="rat").drops.some(d=>d.itemId==="ng_29"&&d.chance===0.03)&&HUNT_ZONES.forest.enemies.find(e=>e.id==="bear").drops.some(d=>d.itemId==="ng_30"&&d.chance===0.03)'),'NG-мобы леса: Top-кольцо/наручи крысы и сапоги медведя с шансом 3%');
+ assert(ev('HUNT_ZONES.ruins.enemies.find(e=>e.id==="bone_hound").drops.some(d=>d.itemId==="ng_44"&&d.chance===0.002)&&HUNT_ZONES.swamps.enemies.find(e=>e.id==="swamp_witch").drops.some(d=>d.itemId==="ng_108"&&d.chance===0.002)&&HUNT_ZONES.flooded_mines.enemies.find(e=>e.id==="stone_golem").drops.some(d=>d.itemId==="ng_43"&&d.chance===0.002)'),'D-мобы: Top-предметы с шансом 0.2% (костяной пёс, болотная ведьма, каменный голем)');
+ assert(ev('HUNT_ZONES.ash_graveyard.enemies.find(e=>e.id==="ash_zombie").drops.some(d=>d.itemId==="ng_59"&&d.chance===0.0002)&&HUNT_ZONES.ash_graveyard.enemies.find(e=>e.id==="ash_ghoul").drops.some(d=>d.itemId==="ng_116"&&d.chance===0.0002)'),'C-мобы кладбища: Top-предметы с шансом 0.02%');
+ assert(ev('HUNT_ZONES.gnoll_camp.enemies.every(e=>!e.drops.some(d=>d.itemId))'),'гноллы 12–14 не участвуют в Top-дропе');
+ /* Будущие зоны и полное покрытие Top-предметов */
+ const fut=j('PLANNED_ZONES');
+ assert(fut.length===10&&fut.every(z=>z.id&&z.icon&&z.nameRu&&z.nameEn&&z.minLevel<=z.maxLevel&&["C","B","A"].includes(z.grade)&&ev('JSON.stringify(FUTURE_ZONES['+JSON.stringify(z.id)+'])')===JSON.stringify(z)),'PLANNED_ZONES: 10 будущих зон C/B/A с RU/EN-названиями, диапазонами и доступом через FUTURE_ZONES');
+ assert(fut.filter(z=>z.grade==='C').length===3&&fut.filter(z=>z.grade==='B').length===3&&fut.filter(z=>z.grade==='A').length===4&&fut.every(z=>z.topDrops.length===2||z.topDrops.length===3),'C/B по 3 зоны, A — 4 зоны (50–52, 53–55, 56–58, 59–60); по 2–3 Top-предмета на зону');
+ assert(fut.every(z=>z.topDrops.every(d=>ev('NG_CATALOG['+JSON.stringify(d.itemId)+'].grade')===z.grade&&ev('NG_CATALOG['+JSON.stringify(d.itemId)+'].tier')==='top'&&d.chance===ev('GRADE_DROP_CHANCE['+JSON.stringify(z.grade)+']'))),'Top-дропы будущих зон: Top-предметы своего грейда с шансом 0.02% / 0.005% / 0.002%');
+ assert(ev('(()=>{const m={};PLANNED_ZONES.forEach(z=>m[z.id]=getFutureZoneDrops(z.id));const fd=m.dragon_cliffs,bd=m.dark_cathedral,ad=m.halls_of_ancients;return fd.regular.some(d=>d.matId==="mat_c")&&fd.regular.some(d=>d.itemId==="ng_56")&&fd.boss.some(d=>d.matId==="mat_c"&&d.guaranteed)&&fd.boss.some(d=>d.itemId==="ng_9"&&d.chance===0.04)&&bd.boss.some(d=>d.itemId==="ng_12"&&d.chance===0.02)&&ad.boss.some(d=>d.matId==="mat_a"&&d.guaranteed)&&ad.boss.some(d=>d.itemId==="ng_15"&&d.chance===0.01)})()'),'будущие зоны: getFutureZoneDrops отдаёт дропы мобов/боссов; ng_9 4%, ng_12 2%, ng_15 1%, боссы дают материалы своего грейда');
+ const allTopDrops=ev('(()=>{const a=[];Object.keys(HUNT_ZONES).forEach(z=>HUNT_ZONES[z].enemies.forEach(e=>(e.drops||[]).forEach(d=>{if(d.itemId)a.push(d.itemId)})));PLANNED_ZONES.forEach(z=>{z.topDrops.forEach(d=>a.push(d.itemId));if(z.boss&&z.boss.topDrop)a.push(z.boss.topDrop.itemId)});return a})()');
+ const topIds=j('NG_ITEMS.filter(it=>it.tier==="top").map(it=>it.id)');
+ assert(allTopDrops.length===45&&new Set(allTopDrops).size===45&&topIds.every(id=>allTopDrops.includes(id))&&allTopDrops.every(id=>topIds.includes(id)),'все 45 Top-предметов покрыты ровно одним источником дропа (без дублей и пропусков)');
+ assert(ev('Object.keys(HUNT_ZONES).every(z=>HUNT_ZONES[z].enemies.every(e=>e.drops.every(d=>!d.itemId||NG_CATALOG[d.itemId].tier==="top")))&&Object.keys(HUNT_ZONES).every(z=>HUNT_ZONES[z].eliteTrophies.length===0)'),'в дропах только Top-предметы (Mid/Low не падают) и старый пул трофеев элиток пуст');
+ /* rollDrops с itemId и крафт Mid */
+ w.Math.random=()=>0.01;
+ assert(ev('rollDrops([{itemId:"ng_97",chance:1,min:1,max:1}],1).length')===1&&ev('state.inventory.filter(i=>i.id==="ng_97").length')===1&&ev('state.inventory[state.inventory.length-1]!==NG_CATALOG.ng_97'),'rollDrops по itemId клонирует предмет из NG_CATALOG в инвентарь');
+ assert(ev('rollDrops([{itemId:"missing_item",chance:1}],1).length')===0,'rollDrops игнорирует неизвестный itemId');
+ ev('state.credits=100000;state.materials.mat_ng=5;state.inventory.push(JSON.parse(JSON.stringify(NG_CATALOG.ng_1)));saveState();renderAll();');
+ assert(ev('canCraftRecipe(findCraftRecipe("craft_ng_2"))')===true,'рецепт craft_ng_2 доступен при Low-предмете, материалах и золоте');
+ ev('craftRecipe("craft_ng_2");');
+ assert(ev('state.inventory.filter(i=>i.id==="ng_1").length')===0&&ev('state.inventory.filter(i=>i.id==="ng_2").length')===1&&ev('state.materials.mat_ng')===3&&ev('state.credits')===100000-72,'крафт Mid списывает 1× Low, 2 материала и 72 золота, выдаёт Mid-предмет');
+ assert(ev('!canCraftRecipe(findCraftRecipe("craft_ng_2"))'),'без Low-предмета рецепт недоступен');
  assert(errs.length===0,'нет JS-ошибок при проверке лавки: '+errs.join(' | '));
  close();
 }

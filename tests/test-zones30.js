@@ -38,7 +38,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
   assert(regular.length>=3&&regular.length<=4,'зона '+zid+': 3–4 обычных моба');
   const archs=new Set(regular.map(e=>e.archetype));
   assert(archs.size>=3,'зона '+zid+': обычные мобы разных архетипов ('+[...archs].join(', ')+')');
-  assert(z.enemies.every(e=>!e.drops&&!e.trophy),'зона '+zid+': у мобов нет старых дропов/трофеев');
+  assert(z.enemies.every(e=>Array.isArray(e.drops)&&e.drops.length>0&&!e.trophy&&e.drops.every(d=>(d.matId&&ev('Object.prototype.hasOwnProperty.call(MATERIALS,'+JSON.stringify(d.matId)+')'))||(d.itemId&&ev('!!NG_CATALOG['+JSON.stringify(d.itemId)+']')))),'зона '+zid+': у мобов корректные дропы материалов/предметов (без старого trophy)');
   assert(z.enemies.every(e=>e.xp===Math.round(ev('baseXp('+e.level+')')*ev('ARCHETYPES.'+e.archetype+'.xpMult'))),'зона '+zid+': XP мобов = baseXp(ур.) × архетип');
   const lvls=z.enemies.map(e=>e.level);
   assert(Math.min(...lvls)>=z.minLevel-1&&Math.max(...lvls)<=z.maxLevel,'зона '+zid+': уровни мобов в диапазоне зоны');

@@ -101,14 +101,18 @@ const cyr=/[А-Яа-яЁё]/;
  assert(!cyr.test($('inv-detail').textContent) && !cyr.test($('doll-area').textContent),'инвентарь и кукла без русских строк');
  assert([...w.document.querySelectorAll('#doll-area .equip-slot.locked')].every(el=>!cyr.test(el.title)),'подсказки закрытых слотов куклы без русских строк');
  w.switchInvSubTab('materials');
- assert(!cyr.test($('screen-character').textContent) && $('inv-grid').textContent.includes('No materials yet.') && $('inv-detail').textContent.includes('No materials yet.'),'вкладка материалов EN: пустое состояние');
+ assert(!cyr.test($('screen-character').textContent) && $('inv-grid').querySelectorAll('.inv-cell').length===5,'вкладка материалов EN: 5 материалов без кириллицы');
+ w.document.querySelector('#inv-grid .inv-cell').click();
+ assert(!cyr.test($('screen-character').textContent) && $('inv-detail').textContent.includes('Rough Thread') && $('inv-detail').textContent.includes('Basic upgrade material for crafting NG-grade Mid items.'),'детали материала EN переведены');
  w.switchInvSubTab('gear');
  w.closeCharacter();
  w.enterCityLocation('craft');
  assert(!cyr.test($('screen-craft').textContent) && $('screen-craft').textContent.includes('Craft Quarter') && $('screen-craft').textContent.includes('Crafter') && $('screen-craft').textContent.includes('Alchemist') && $('screen-craft').textContent.includes('Jeweler'),'ремесленный квартал переведён');
- for(const [npcId,npcName] of [['crafter','Master Garrett'],['alchemist','Alchemist Vesta'],['jeweler','Jeweler Lyra']]){
+ for(const [npcId,npcName,recipeCount] of [['crafter','Master Garrett',30],['alchemist','Alchemist Vesta',0],['jeweler','Jeweler Lyra',15]]){
   w.openCraftNpc(npcId);
-  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('screen-workshop').textContent.includes('No recipes yet.') && $('workshop-materials').textContent.includes('No materials yet.'),'ремесленник переведён: '+npcId);
+  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('workshop-recipe-grid').children.length===recipeCount && $('workshop-materials').querySelectorAll('.mat-chip').length===5 && $('workshop-materials').textContent.includes('Rough Thread'),'ремесленник переведён: '+npcId);
+  if(recipeCount===0)assert($('workshop-detail').textContent.includes('No recipes yet.')&&!cyr.test($('screen-workshop').textContent),'пустой алхимик EN без кириллицы');
+  if(recipeCount>0)assert($('workshop-detail').textContent.includes('Tap a recipe.')&&!cyr.test($('screen-workshop').textContent),'список рецептов EN без кириллицы: '+npcId);
  }
  w.leaveWorkshop();
  assert(w.eval('currentScreen')==='craft' && !cyr.test($('screen-craft').textContent),'возврат в ремесленный квартал');
