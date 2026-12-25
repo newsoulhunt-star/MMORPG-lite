@@ -509,8 +509,8 @@ function describeItemLines(item,lang){
   const wt=getWeaponTypeDef(item);
   if(wt){
    const cm=typeof wt.critMult==='number'?wt.critMult:1;
-   lines.push((l==='en'?'Weapon type: ':'Тип оружия: ')+(l==='en'?wt.nameEn:wt.name)+' — '+(l==='en'?'crit chance ×':'шанс крита ×')+cm.toFixed(2));
-   if(typeof wt.speedMult==='number'&&wt.speedMult!==1)lines.push((l==='en'?'Type attack speed: ×':'Скорость атаки типа: ×')+wt.speedMult.toFixed(2));
+   const sm=getWeaponTypeSpeedMult(item);
+   lines.push((l==='en'?'Weapon type: ':'Тип оружия: ')+(l==='en'?wt.nameEn:wt.name)+' — '+(l==='en'?'crit chance ×':'шанс крита ×')+cm.toFixed(2)+(l==='en'?', attack speed ×':', скорость атаки ×')+sm.toFixed(2));
   }
   if(stats.twoHanded)lines.push(l==='en'?'Two-handed — blocks the Shield / Off-hand slot':'Двуручное — блокирует слот «Щит / левая рука»');
  if(item&&item.quality==='exceptional')lines.push(l==='en'?'Exceptional item: stats +20%.':'Исключительный предмет: характеристики +20%.');

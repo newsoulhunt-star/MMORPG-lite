@@ -183,13 +183,13 @@ const FARM_ZERO_DIFF=6;
 /* Снаряжение удалено: каталог, сеты и стартовые наборы пусты (наполняются вручную). */
 /* Глобальные множители оружия по типу (item.weaponType): шанс крита и скорость атаки для кастетов */
 const WEAPON_TYPES={
- sword:{name:'Меч',nameEn:'Sword',critMult:1.0},
- mace:{name:'Дубина',nameEn:'Mace',critMult:0.6},
- dagger:{name:'Кинжал',nameEn:'Dagger',critMult:1.4},
- bow:{name:'Лук',nameEn:'Bow',critMult:1.4},
+ sword:{name:'Меч',nameEn:'Sword',critMult:1.0,speedMult:1.0,twoHandedSpeedMult:0.85},
+ mace:{name:'Дубина',nameEn:'Mace',critMult:0.6,speedMult:1.0,twoHandedSpeedMult:0.85},
+ dagger:{name:'Кинжал',nameEn:'Dagger',critMult:1.4,speedMult:1.2},
+ bow:{name:'Лук',nameEn:'Bow',critMult:1.4,speedMult:0.8},
  fist:{name:'Кастет',nameEn:'Knuckle',critMult:0.8,speedMult:1.2},
- spear:{name:'Копьё',nameEn:'Spear',critMult:1.2},
- magic:{name:'Магическое оружие',nameEn:'Magic weapon',critMult:1.2}
+ spear:{name:'Копьё',nameEn:'Spear',critMult:1.2,speedMult:0.85},
+ magic:{name:'Магическое оружие',nameEn:'Magic weapon',critMult:1.2,speedMult:1.0,twoHandedSpeedMult:0.85}
 };
 const WEAPON_TYPE_ALIASES={blunt:'mace',club:'mace',hammer:'mace',knuckle:'fist',knuckles:'fist',dual_sword:'sword',sword1h:'sword',sword2h:'sword',staff:'magic',wand:'magic',rod:'magic',spellbook:'magic',voodoo:'magic',fist_weapon:'fist'};
 function getWeaponType(item){
@@ -210,7 +210,9 @@ function getWeaponCritMult(item){
 }
 function getWeaponTypeSpeedMult(item){
  const def=getWeaponTypeDef(item);
- return def&&typeof def.speedMult==='number'?def.speedMult:1.0;
+ if(!def)return 1.0;
+ if(item&&typeof item==='object'&&item.twoHanded===true&&typeof def.twoHandedSpeedMult==='number')return def.twoHandedSpeedMult;
+ return typeof def.speedMult==='number'?def.speedMult:1.0;
 }
 const SETS={};
 const NG_ITEMS=[];
