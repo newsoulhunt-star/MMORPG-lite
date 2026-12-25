@@ -16,6 +16,7 @@ const tests = [
   'test-lang.js',
   'test-phase1.js',
   'test-phase2.js',
+  'test-zones30.js',
   'pwa.js'
 ];
 const CONCURRENCY = 3;

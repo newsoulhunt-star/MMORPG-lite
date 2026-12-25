@@ -462,7 +462,8 @@ bossMechanic:(()=>{
  const mechEnemy=(cfg.enemies||[]).find(e=>e.mechanic);
  if(!mechEnemy)return null;
  const m=mechEnemy.mechanic;
- return {enemyId:mechEnemy.id,def:m,nextAt:m.firstDelayMs||3500,intervalMs:m.intervalMs||9000,wave:null};
+ if(m.armorReduction)mechEnemy.dmgTakenReduction=Math.max(mechEnemy.dmgTakenReduction||0,m.armorReduction);
+ return {enemyId:mechEnemy.id,def:m,nextAt:m.firstDelayMs||3500,intervalMs:m.intervalMs||9000,wave:null,phase:1,armorBreakUntil:0};
 })()
 };
 /* Первый удар — после времени применения первого умения из очереди (или базовой атаки);
@@ -1074,16 +1075,35 @@ if(logCount)logCount.textContent=String(combat.logs.length);
 /* Структура юнитов строится один раз за бой; каждый тик обновляются только
    полоски/текст. Раньше полная перерисовка каждые 200 мс убивала анимации
    удара и всплывающие цифры урона. */
-/* ============ БОСС-МЕХАНИКА: круги с таймером (Альфа-волк) ============ */
+/* ============ БОСС-МЕХАНИКА: круги с таймером (обобщённая) ============ */
 function getBossMechanicEnemy(){
 if(!combat||!combat.bossMechanic)return null;
 return combat.enemies.find(e=>e.id===combat.bossMechanic.enemyId)||null;
 }
-function applyBossMiss(enemy,def){
+function bossMechText(def,key,fallbackRu,fallbackEn){
+if(def&&def[key+'Ru'])return L(def[key+'Ru'],def[key+'En']||def[key+'Ru']);
+return L(fallbackRu,fallbackEn);
+}
+function spawnBossMinion(def,enemy){
+if(!combat||!def||!def.minion)return null;
+const maxAdds=Math.max(0,def.maxAdds||1);
+const aliveAdds=combat.enemies.filter(e=>e.templateId===def.minion.id&&e.hp>0).length;
+if(aliveAdds>=maxAdds)return null;
+const add=buildCombatantFromTemplate(def.minion,combat.enemies.length);
+add.nextActionAt=combat.currentTime+(add.attackIntervalMs||2000);
+combat.enemies.push(add);
+if(typeof renderCombatUI==='function')renderCombatUI();
+addCombatLog('<span class="log-boss">'+(def.icon||'💀')+' '+formatUnitName(add)+' '+bossMechText(def,'summon','восстаёт из круга! ','rises from the circle! ')+'</span>');
+updateCombatBars();
+return add;
+}
+function applyBossMiss(enemy,def,opts){
+opts=opts||{};
 const player=combat&&combat.allies?combat.allies.find(a=>a.isPlayer):null;
 if(!player||player.hp<=0||!enemy||enemy.hp<=0)return;
 const res=resolveStrike(enemy,player,combat.playerBlocking,{mult:def.damageMult||2.4});
-addCombatLog('<span class="log-crit">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': промах! ',' — missed! ')+'</span>'+res.msg);
+const missTxt=opts.timeout&&def.mode==='rune'?L('время вышло! ','too slow! '):bossMechText(def,'miss','промах! ','missed! ');
+addCombatLog('<span class="log-crit">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': ',' — ')+missTxt+'</span>'+res.msg);
 if(res.dmg>0){
 animateHit(player.id,res.isCrit,res.hpPct);
 spawnDamageNumber(player.id,res.dmg,res.isCrit,false,false);
@@ -1091,6 +1111,26 @@ if(res.isCrit)playSound('crit_accent');
 }else{
 spawnDamageNumber(player.id,0,false,true,false);
 }
+const now=combat.currentTime;
+if(def.missEffect==='heal'){
+const heal=Math.max(1,Math.round(enemy.maxHp*(def.healPct||0)));
+enemy.hp=Math.min(enemy.maxHp,enemy.hp+heal);
+let extra='';
+if(def.ragePct){enemy.pAtk=Math.round(enemy.pAtk*(1+def.ragePct)*100)/100;extra=' '+L('Ярость: атака +','Rage: attack +')+Math.round(def.ragePct*100)+'%';}
+addCombatLog('<span class="log-boss">'+L('Тотем упущен: ','Totem lost: ')+formatUnitName(enemy)+' +'+heal+' HP'+extra+'</span>');
+updateCombatBars();
+}else if(def.missEffect==='poison'){
+const pdmg=Math.max(1,Math.round((enemy.mAtk||enemy.pAtk||1)*(def.poisonPct||0.4)));
+const dur=def.poisonMs||6000;
+if(!Array.isArray(player.dots))player.dots=[];
+const ex=player.dots.find(d=>d.kind==='poison'&&d.sourceId===enemy.id);
+if(ex){ex.dmg=Math.max(ex.dmg,pdmg);ex.expiresAt=now+dur;ex.nextTickAt=Math.min(ex.nextTickAt,now+1000)}
+else player.dots.push({kind:'poison',dmg:pdmg,intervalMs:1000,nextTickAt:now+1000,expiresAt:now+dur,school:'magic',sourceId:enemy.id,sourceName:enemy.name});
+addCombatLog('<span class="log-dot">'+bossMechText(def,'poison','яд отравляет! ','poison courses through you! ')+'−'+pdmg+L('/с','/s')+'</span>');
+}else if(def.missEffect==='summon'){
+spawnBossMinion(def,enemy);
+}
+if(def.summonOnMiss)spawnBossMinion(def,enemy);
 }
 function tickBossMechanic(){
 if(!combat||combat.finished||!combat.bossMechanic)return;
@@ -1100,21 +1140,44 @@ if(!enemy||enemy.hp<=0){
 if(bm.wave){bm.wave=null;renderBossMechanicUI()}
 return;
 }
-const now=combat.currentTime;
-if(!bm.wave&&now>=bm.nextAt){
 const def=bm.def||{};
+const now=combat.currentTime;
+if(def.armorReduction&&bm.armorBreakUntil&&now>=bm.armorBreakUntil){
+bm.armorBreakUntil=0;
+enemy.dmgTakenReduction=Math.max(enemy.dmgTakenReduction||0,def.armorReduction);
+addCombatLog('<span class="log-boss">'+(def.icon||'🪨')+' '+tr(def.name||'')+L(': броня восстановлена! ',' — armor restored! ')+'</span>');
+}
+if(def.phase2Pct&&bm.phase<2&&enemy.maxHp>0&&enemy.hp/enemy.maxHp<=def.phase2Pct){
+bm.phase=2;
+bm.intervalMs=Math.max(2000,Math.round((bm.intervalMs||def.intervalMs||9000)*(def.phase2IntervalMult||1)));
+addCombatLog('<span class="log-boss">'+(def.icon||'🕯')+' '+tr(def.name||'')+L(': ',' — ')+bossMechText(def,'phase','босс входит во вторую фазу! ','the boss enters phase two! ')+'</span>');
+}
+if(!bm.wave&&now>=bm.nextAt){
 const minC=Math.max(1,def.circlesMin||2);
 const maxC=Math.max(minC,def.circlesMax||3);
-const count=randInt(minC,maxC);
+const extra=bm.phase>=2?(def.phase2ExtraCircles||0):0;
+const count=Math.max(minC,Math.min(maxC+extra,randInt(minC,maxC)+extra));
+const runeMode=def.mode==='rune';
+const runePool=runeMode&&Array.isArray(def.runes)?def.runes.slice():[];
 const circles=[];
 for(let i=0;i<count;i++){
 const tMin=Math.max(500,def.timerMsMin||3000);
 const tMax=Math.max(tMin,def.timerMsMax||4000);
 const dur=randInt(tMin,tMax);
-circles.push({id:i,expiresAt:now+dur,durationMs:dur,resolved:null});
+const circle={id:i,expiresAt:now+dur,durationMs:dur,resolved:null};
+if(runeMode){
+let rune='🔮';
+if(runePool.length){const ri=randInt(0,runePool.length-1);rune=runePool.splice(ri,1)[0]}
+circle.rune=rune;
 }
-bm.wave={startedAt:now,circles:circles};
-addCombatLog('<span class="log-boss">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': кликайте по кругам, чтобы отразить вой! ',' — click the circles to reflect the howl! ')+'('+count+')</span>');
+circles.push(circle);
+}
+const targetRune=runeMode&&circles.length?circles[randInt(0,circles.length-1)].rune:null;
+bm.wave={startedAt:now,circles:circles,mode:runeMode?'rune':'standard',targetRune:targetRune};
+let logHtml='<span class="log-boss">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': ',' — ')+bossMechText(def,'start','кликайте по кругам, чтобы отразить вой! ','click the circles to reflect the howl! ');
+if(runeMode&&targetRune)logHtml+=bossMechText(def,'rune','Нажмите руну: ','Tap the rune: ')+targetRune+' ';
+logHtml+='('+count+')</span>';
+addCombatLog(logHtml);
 renderBossMechanicUI();
 return;
 }
@@ -1123,7 +1186,7 @@ bm.wave.circles.forEach(c=>{
 if(c.resolved)return;
 if(now>=c.expiresAt){
 c.resolved='miss';
-applyBossMiss(enemy,bm.def||{});
+applyBossMiss(enemy,bm.def||{},{timeout:true});
 }
 });
 if(bm.wave.circles.every(c=>c.resolved)){
@@ -1136,16 +1199,33 @@ renderBossMechanicUI();
 function clickBossCircle(circleId){
 if(!combat||combat.finished||!combat.bossMechanic||!combat.bossMechanic.wave)return;
 const bm=combat.bossMechanic;
+const def=bm.def||{};
 const c=bm.wave.circles.find(x=>x.id===Number(circleId));
 if(!c||c.resolved)return;
 if(combat.currentTime>=c.expiresAt)return;
-c.resolved='hit';
 const enemy=getBossMechanicEnemy();
+if(bm.wave.mode==='rune'&&c.rune!==bm.wave.targetRune){
+c.resolved='miss';
+if(enemy&&enemy.hp>0)applyBossMiss(enemy,def,{});
+if(bm.wave&&bm.wave.circles.every(x=>x.resolved)){
+bm.wave=null;
+bm.nextAt=combat.currentTime+(bm.intervalMs||9000);
+}
+updateCombatBars();
+renderBossMechanicUI();
+if(combat.enemies.every(e=>e.hp<=0))endCombatVictory();
+return;
+}
+c.resolved='hit';
 if(enemy&&enemy.hp>0){
-const def=bm.def||{};
+if(def.armorReduction&&(!bm.armorBreakUntil||combat.currentTime>=bm.armorBreakUntil)){
+bm.armorBreakUntil=combat.currentTime+(def.armorBreakMs||5000);
+enemy.dmgTakenReduction=0;
+addCombatLog('<span class="log-block">'+(def.icon||'🪨')+' '+tr(def.name||'')+L(': броня треснула! ',' — armor cracked! ')+'</span>');
+}
 const bonus=Math.max(1,Math.round(enemy.maxHp*(def.bonusPct||0.1)));
 enemy.hp=Math.max(0,enemy.hp-bonus);
-addCombatLog('<span class="log-block">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': круг отражает вой! ',' — circle reflects the howl! ')+formatUnitName(enemy)+' <strong>−'+bonus+' HP</strong></span>');
+addCombatLog('<span class="log-block">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+L(': ',' — ')+bossMechText(def,'hit','круг отражает вой! ','circle reflects the howl! ')+formatUnitName(enemy)+' <strong>−'+bonus+' HP</strong></span>');
 if(enemy.hp<=0)cancelUnitAttackAnimation(enemy);
 animateHit(enemy.id,false,bonus/enemy.maxHp);
 spawnDamageNumber(enemy.id,bonus,false,false,false);
@@ -1168,15 +1248,22 @@ return;
 }
 const bm=combat.bossMechanic;
 const def=bm.def||{};
+const runeMode=bm.wave.mode==='rune';
+const mechEnemy=getBossMechanicEnemy();
 el.style.display='flex';
-let html='<div class="bm-title">'+(def.icon||'🐺')+' '+tr(def.name||'Яростный вой')+'</div><div class="bm-circles">';
+let title=(def.icon||'🐺')+' '+tr(def.name||'Яростный вой');
+if(runeMode&&bm.wave.targetRune)title+=' · '+bossMechText(def,'rune','Нажмите руну: ','Tap the rune: ')+bm.wave.targetRune;
+if(def.armorReduction&&mechEnemy&&mechEnemy.dmgTakenReduction>0)title+=' • '+L('броня ','armor ')+Math.round(def.armorReduction*100)+'%';
+let html='<div class="bm-title">'+title+'</div><div class="bm-circles">';
+const tapTitle=bossMechText(def,'tap','Нажмите, чтобы отразить вой','Tap to reflect the howl');
 bm.wave.circles.forEach(c=>{
 const left=Math.max(0,c.expiresAt-combat.currentTime);
 const ratio=c.durationMs>0?Math.max(0,Math.min(1,left/c.durationMs)):0;
 const cls='boss-circle'+(c.resolved==='hit'?' hit':(c.resolved==='miss'?' miss':''));
-html+='<button type="button" class="'+cls+'" data-boss-circle="'+c.id+'" '+(c.resolved?'disabled':'onclick="clickBossCircle('+c.id+')"')+' title="'+L('Нажмите, чтобы отразить вой','Tap to reflect the howl')+'">'+
+const idleIcon=c.rune||def.icon||'🐺';
+html+='<button type="button" class="'+cls+'" data-boss-circle="'+c.id+'" '+(c.resolved?'disabled':'onclick="clickBossCircle('+c.id+')"')+' title="'+tapTitle+'">'+
 '<span class="bc-ring" style="transform:scale('+ratio.toFixed(3)+')"></span>'+
-'<span class="bc-icon">'+(c.resolved==='hit'?'🛡':(c.resolved==='miss'?'💥':(def.icon||'🐺')))+'</span>'+
+'<span class="bc-icon">'+(c.resolved==='hit'?(def.hitIcon||'🛡'):(c.resolved==='miss'?(def.missIcon||'💥'):idleIcon))+'</span>'+
 '<span class="bc-time">'+(c.resolved?'':(left/1000).toFixed(1)+L('с','s'))+'</span>'+
 '</button>';
 });

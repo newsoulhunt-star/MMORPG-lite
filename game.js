@@ -803,9 +803,23 @@ showModal(L('Выбросить квестовый предмет?','Discard que
 ]);
 }
 /* ============ QUEST / TAVERN / SHOP / MINE / BLACKSMITH ============ */
+function getQuestLockReason(qid){
+const q=QUESTS[qid];
+if(!q)return '';
+if(q.minLevel&&state.level<q.minLevel)return L('Достигните ','Reach level ')+q.minLevel+L(' уровня','');
+if(q.after){
+const prev=state.quests[q.after];
+if(!prev||prev.status!=='completed'){
+const pq=QUESTS[q.after];
+return L('Сначала завершите: ','Complete first: ')+(pq?tr(pq.name):'');
+}
+}
+return '';
+}
 function isQuestUnlocked(qid){
 const q=QUESTS[qid];
 if(!q)return false;
+if(q.minLevel&&state.level<q.minLevel)return false;
 if(q.after){
 const prev=state.quests[q.after];
 if(!prev||prev.status!=='completed')return false;
@@ -814,7 +828,7 @@ return true;
 }
 function acceptQuest(qid){
 if(!state.quests[qid]||!QUESTS[qid])return;
-if(!isQuestUnlocked(qid)){showToast(L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
+if(!isQuestUnlocked(qid)){showToast(getQuestLockReason(qid)||L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
 state.quests[qid].status='active';
 if(state.quests[qid].ready===undefined)state.quests[qid].ready=false;
 saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
@@ -843,7 +857,7 @@ if(q.goal.type==='level')return L('Цель: уровень ','Target: level ')+
 if(q.goal.type==='kill_any'){
 const z=getHuntZone(q.goal.zone);
 if(q.goal.zone==='forest')return L('Цель: любой зверь в Тёмном лесу','Target: any beast in the Dark Forest');
-return L('Цель: любой зверь: ','Target: any beast: ')+(z?L(z.nameRu,z.nameEn):'');
+return L('Цель: любой противник: ','Target: any enemy: ')+(z?L(z.nameRu,z.nameEn):'');
 }
 return '';
 }
@@ -852,7 +866,7 @@ const q=QUESTS[qid];
 if(!q)return;
 if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','Conditions not met'));return}
 if(q.cost)Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
-state.quests[qid].status='completed';
+state.quests[qid].status=q.repeatable?'none':'completed';
 state.quests[qid].ready=false;
 if(q.reward.credits)state.credits+=q.reward.credits;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}
@@ -861,7 +875,7 @@ const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 saveState();
 renderAll();
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('кр.','cr.')+'</strong>'+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('кр.','cr.')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
@@ -976,20 +990,51 @@ btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-labe
 nodesWrap.appendChild(btn);
 });
 }
+const questZoneOpen={};
+function getQuestZoneId(qid){
+const q=QUESTS[qid];
+if(!q)return 'forest';
+if(q.zone&&isHuntZone(q.zone))return q.zone;
+if(q.goal&&q.goal.zone&&isHuntZone(q.goal.zone))return q.goal.zone;
+if(q.goal&&q.goal.enemyId){
+for(const zid of Object.keys(HUNT_ZONES)){if((HUNT_ZONES[zid].enemies||[]).some(e=>e.id===q.goal.enemyId))return zid}
+}
+if(q.after&&q.after!==qid){
+const pz=getQuestZoneId(q.after);
+if(pz)return pz;
+}
+return 'forest';
+}
 function renderTavern(){
 const container=document.getElementById('tavern-quests');
 if(!container)return;
 container.innerHTML='';
-Object.keys(QUESTS).forEach(qid=>{
+Object.keys(HUNT_ZONES).forEach(zid=>{
+const zone=HUNT_ZONES[zid];
+const qids=Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zid);
+if(!qids.length)return;
+const hasActive=qids.some(qid=>{const st=state.quests[qid];return st&&(st.status==='active'||st.ready)});
+const doneCount=qids.filter(qid=>{const st=state.quests[qid];return st&&st.status==='completed'}).length;
+const opened=Object.prototype.hasOwnProperty.call(questZoneOpen,zid)?questZoneOpen[zid]:(zid==='forest'||hasActive);
+const details=document.createElement('details');
+details.className='quest-zone';
+details.setAttribute('data-quest-zone',zid);
+details.open=opened;
+const summary=document.createElement('summary');
+summary.className='quest-zone-summary';
+summary.innerHTML='<span class="qzs-icon">'+zone.icon+'</span><span class="qzs-name">'+L(zone.nameRu,zone.nameEn)+'</span><span class="qzs-lvl">Lvl '+zone.minLevel+'–'+zone.maxLevel+'</span><span class="qzs-progress">'+doneCount+'/'+qids.length+'</span>';
+details.appendChild(summary);
+details.addEventListener('toggle',()=>{questZoneOpen[zid]=details.open});
+qids.forEach(qid=>{
 const q=QUESTS[qid];
 const st=state.quests[qid]||{status:'none'};
 const unlocked=isQuestUnlocked(qid);
 const card=document.createElement('div');
 card.className='quest-card'+(unlocked?'':' locked');
+card.setAttribute('data-quest-id',qid);
 let statusText='',btnHtml='';
 if(!unlocked){
- const prev=q.after&&QUESTS[q.after]?tr(QUESTS[q.after].name):'';
- statusText='<span style="color:var(--muted)">'+L('Сначала завершите: ','Complete first: ')+prev+'</span>';
+ statusText='<span style="color:var(--muted)">'+getQuestLockReason(qid)+'</span>';
 }else if(st.status==='none'){statusText=L('Не принято.','Not accepted.')+' <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>';btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>'}
 else if(st.status==='active'){
 if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Готово!','Ready!')+'</strong>';btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">'+L('Сдать','Turn in')+'</button>'}
@@ -997,13 +1042,16 @@ else{statusText='<strong>'+L('В процессе','In progress')+'</strong>. <s
 }else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
 const rewardText=[];
 if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('кр.','cr.'));
+if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
 if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
 if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' '+L('умений','skills'));
-card.innerHTML='<div class="quest-title">'+tr(q.name)+'</div>'+
+card.innerHTML='<div class="quest-title">'+tr(q.name)+(q.repeatable?' <span class="quest-repeat">'+L('Повторяемое','Repeatable')+'</span>':'')+'</div>'+
 '<div class="quest-desc">'+tr(q.desc)+'</div>'+
 '<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
 (btnHtml?'<div class="quest-actions">'+btnHtml+'</div>':'');
-container.appendChild(card);
+details.appendChild(card);
+});
+container.appendChild(details);
 });
 }
 function isJewelryShopItem(it){
@@ -1330,9 +1378,9 @@ card.className='compact-card'+(enemy.isBoss?' boss':'');
 let btnHtml=cdSec>0
 ?'<button class="btn" disabled>⏳ '+cdSec+' '+L('с','s')+'</button>'
 :'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\''+zone.id+'\')">'+L('🏹 Охотиться','🏹 Hunt')+'</button>';
-const mechHtml=enemy.isBoss&&enemy.mechanic?'<div class="compact-card-note">'+enemy.mechanic.icon+' '+tr(enemy.mechanic.name)+L(': кликайте по кругам, чтобы блокировать и наносить урон',': tap the circles to block and deal damage')+'</div>':'';
+const mechHtml=enemy.isBoss&&enemy.mechanic?'<div class="compact-card-note">'+enemy.mechanic.icon+' '+tr(enemy.mechanic.name)+(enemy.mechanic.descRu?': '+L(enemy.mechanic.descRu,enemy.mechanic.descEn):L(': кликайте по кругам, чтобы блокировать и наносить урон',': tap the circles to block and deal damage'))+'</div>':'';
 card.innerHTML=
-(enemy.isBoss?'<div class="compact-card-boss-tag">'+L('🐺 БОСС','🐺 BOSS')+'</div>':'')+
+(enemy.isBoss?'<div class="compact-card-boss-tag">'+(enemy.avatar||'👑')+' '+L('БОСС','BOSS')+'</div>':'')+
 '<div class="compact-card-head">'+
 '<span class="compact-card-icon">'+enemy.avatar+'</span>'+
 '<span class="compact-card-name">'+tr(enemy.name)+'</span>'+
@@ -1343,7 +1391,7 @@ btnHtml;
 listEl.appendChild(card);
 });
 const noteEl=document.getElementById('forest-note');
-if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты и больше лута. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits and extra loot. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
+if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты и опыт ×1.5. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits and ×1.5 XP. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
 }
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');

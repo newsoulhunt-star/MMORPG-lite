@@ -55,7 +55,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('FOREST_ENEMIES.every(e=>!e.drops&&!e.trophy)&&HUNT_ZONES.forest.eliteTrophies.length===0'),'у мобов леса нет старых дропов и трофеев');
  assert(ev('QUESTS.story1.goal.type')==='kill_any'&&ev('QUESTS.story2.goal.enemyId')==='wolf'&&ev('QUESTS.story3.goal.enemyId')==='bear'&&ev('QUESTS.story4.goal.enemyId')==='alpha_wolf'&&ev('QUESTS.story5.goal.type')==='level'&&ev('QUESTS.story5.goal.level')===10,'сюжет 1–5: любая охота → волк → медведь → альфа-волк → 10 ур.');
  assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story4.after')==='story3'&&ev('QUESTS.story5.after')==='story4','сюжетные квесты выстроены в цепочку');
- assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===6'),'побочный квест свитка сохранён, квест материалов удалён (всего 6)');
+ assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===37'),'побочный квест свитка сохранён, квест материалов удалён; добавлены 31 квест зон 11–30 (всего 37)');
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
  assert(!html.includes('Молодой Дракон')&&!html.includes('young_dragon')&&!html.includes('Драконья чешуя'),'в разметке нет старого дракона');
  assert(html.includes('id="boss-mechanic"'),'в бою есть контейнер кругов босса');
@@ -222,8 +222,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
   ev(`state.currentHp=999;startCombat('${id}','forest');stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();`);
  };
  w.switchTab('tavern');
- const cards=[...w.document.querySelectorAll('#tavern-quests .quest-card')];
- assert(cards.length===6,'в таверне 5 сюжетных + 1 побочный квест');
+ const cards=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];
+ assert(cards.length===6,'в таверне лесная группа: 5 сюжетных + 1 побочный квест');
  assert(cards[0].textContent.includes('Первая охота')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
  assert(cards[1].classList.contains('locked')&&cards[2].classList.contains('locked')&&cards[3].classList.contains('locked')&&cards[4].classList.contains('locked'),'остальные сюжетные квесты закрыты цепочкой');
  w.acceptQuest('story2');
@@ -237,7 +237,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  w.closeModal();
  w.completeQuest('story1');w.closeModal();
  assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+40&&ev('state.skillPoints')===sp0+1,'квест 1 сдан: +40 кр., +1 очко умений');
- {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];assert(fresh.length===6&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
+ {const fresh=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];assert(fresh.length===6&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='active','квест 2 принят после квеста 1');
  kill('wolf');
