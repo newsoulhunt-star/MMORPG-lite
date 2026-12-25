@@ -44,6 +44,8 @@ const cyr=/[А-Яа-яЁё]/;
  w.eval('toggleQuestTracker()');
  assert($('quest-tracker-panel').style.display==='block','трекер развёрнут');
  assert($('quest-tracker-panel').textContent.includes('Активные квесты'),'в трекере заголовок');
+assert(w.document.querySelector('#tavern-quests [data-quest-id="story1"]')!==null,'story1 карточка видна');
+assert(w.document.querySelector('#tavern-quests [data-quest-id="story2"]')===null,'story2 скрыт до завершения story1');
  assert(ev('isQuestUnlocked("story2")')===false,'story2 заблокирован до story1');
  assert(ev('getQuestLockReason("story2")').includes('Сначала завершите'),'причина блокировки story2');
  lbtns[0].click();

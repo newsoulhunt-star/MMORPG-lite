@@ -1053,6 +1053,12 @@ return getQuestZoneId(qid)===target;
 });
 return qids.length?L('Новый доступный квест','New quest available'):null;
 }
+function isChainHidden(qid){
+const q=QUESTS[qid];
+if(!q||!q.after)return false;
+const prev=state.quests[q.after];
+return !prev||prev.status!=='completed';
+}
 function setTavernNpcBadges(){
 const b=document.getElementById('npc-quest-badge-aldric');
 if(b)b.style.display=hasAvailableQuest()?'block':'none';
@@ -1101,7 +1107,7 @@ if(!container)return;
 container.innerHTML='';
 Object.keys(HUNT_ZONES).forEach(zid=>{
 const zone=HUNT_ZONES[zid];
-const qids=Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zid);
+const qids=Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zid&&!isChainHidden(qid));
 if(!qids.length)return;
 const hasActive=qids.some(qid=>{const st=state.quests[qid];return st&&(st.status==='active'||st.ready)});
 const doneCount=qids.filter(qid=>{const st=state.quests[qid];return st&&st.status==='completed'}).length;

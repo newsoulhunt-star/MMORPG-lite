@@ -223,9 +223,9 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  };
  w.switchTab('tavern');
  const cards=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];
- assert(cards.length===6,'в таверне лесная группа: 5 сюжетных + 1 побочный квест');
+ assert(cards.length===2,'в таверне лесная группа: первый сюжетный + 1 побочный квест; цепочки скрыты');
  assert(cards[0].textContent.includes('Первая охота')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
- assert(cards[1].classList.contains('locked')&&cards[2].classList.contains('locked')&&cards[3].classList.contains('locked')&&cards[4].classList.contains('locked'),'остальные сюжетные квесты закрыты цепочкой');
+ assert(cards.length===2,'цепочки скрыты до завершения предыдущего');
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='none','нельзя принять квест 2 до завершения квеста 1');
  w.acceptQuest('story1');
@@ -237,7 +237,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  w.closeModal();
  w.completeQuest('story1');w.closeModal();
  assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+40&&ev('state.skillPoints')===sp0+1,'квест 1 сдан: +40 кр., +1 очко умений');
- {const fresh=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];assert(fresh.length===6&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
+ {const fresh=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];assert(fresh.length===3&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='active','квест 2 принят после квеста 1');
  kill('wolf');

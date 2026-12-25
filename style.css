@@ -725,16 +725,22 @@ will-change:transform,opacity;
 .boss-circle.miss{border-color:#ff6b6b;background:#3a1414;animation:none;opacity:.8}
 @keyframes bossPulse{from{box-shadow:0 0 4px rgba(255,120,120,.4)}to{box-shadow:0 0 16px rgba(255,120,120,.9)}}
 /* задачи 1: бейджи квестов на карте и у NPC */
-.map-node .node-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#161412;font-size:0.62rem;font-weight:bold;line-height:16px;z-index:3;box-shadow:0 0 6px rgba(200,157,84,.8)}
-.map-node.tavern-glow{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,157,84,.55),0 3px 10px rgba(0,0,0,.45)}
-.npc-quest-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#161412;font-size:0.62rem;font-weight:bold;line-height:16px;z-index:3;box-shadow:0 0 6px rgba(200,157,84,.8)}
+.map-node .node-badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#161412;font-size:0.62rem;font-weight:bold;line-height:16px;z-index:3;box-shadow:0 0 6px rgba(200,157,84,.8)}
+.map-node.tavern-glow{animation:tavernGlowPulse 1.6s ease-in-out infinite}
+@keyframes tavernGlowPulse{0%,100%{box-shadow:0 0 0 2px rgba(200,157,84,.45),0 3px 10px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 3px rgba(200,157,84,.9),0 3px 14px rgba(0,0,0,.6)}}
+.npc-box{position:relative}
+.npc-quest-badge{position:absolute;top:-6px;left:50%;transform:translateX(-50%);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#161412;font-size:0.62rem;font-weight:bold;line-height:16px;z-index:3;box-shadow:0 0 6px rgba(200,157,84,.8)}
 /* задачи 1: квест-трекер */
-#quest-tracker{display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap}
+#quest-tracker{position:relative;display:flex;align-items:center;gap:4px;flex-shrink:0}
 #quest-tracker .hud-btn{padding:3px 6px;font-size:0.74rem;line-height:1}
-#quest-tracker-panel{margin-top:4px;min-width:180px;max-width:260px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px;font-size:0.68rem;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+#quest-tracker-panel{position:absolute;top:100%;left:0;margin-top:4px;min-width:180px;max-width:260px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px;font-size:0.68rem;box-shadow:0 6px 18px rgba(0,0,0,.55);z-index:60}
 #quest-tracker-panel .qt-row{padding:2px 0}
 #quest-tracker-btn.pulse{animation:questTrackerPulse 1.2s ease-in-out infinite}
 @keyframes questTrackerPulse{0%,100%{box-shadow:0 0 0 rgba(200,157,84,.35)}50%{box-shadow:0 0 10px rgba(200,157,84,.9)}}
 @media (prefers-reduced-motion:reduce){
 #quest-tracker-btn.pulse{animation:none}
 }
+/* описания в панелях не должны вылезать за пределы экрана */
+.inv-action-panel{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.item-detail-head{min-width:0;overflow-wrap:anywhere}
+.item-detail-title{overflow-wrap:anywhere}

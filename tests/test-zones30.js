@@ -108,7 +108,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  assert(forestGroup&&forestGroup.open&&gnollGroup&&!gnollGroup.open,'лесная группа раскрыта, дальние группы свёрнуты');
  assert(gnollGroup.querySelector('.quest-zone-summary').textContent.includes('Lvl 11–15'),'в заголовке группы указан диапазон уровней');
  const gnollCards=[...gnollGroup.querySelectorAll('.quest-card')];
- assert(gnollCards.length===5&&gnollCards[0].classList.contains('locked')&&gnollCards[0].textContent.includes('11'),'на 1 уровне квесты лагеря закрыты требованием 11 уровня');
+ assert(gnollCards.length===1&&gnollCards[0].classList.contains('locked')&&gnollCards[0].textContent.includes('11'),'на 1 уровне первый квест лагеря закрыт требованием 11 уровня');
  w.acceptQuest('gnoll1');
  assert(ev('state.quests.gnoll1.status')==='none','нельзя принять зонный квест раньше нужного уровня');
  ev('state.level=11;state.xp=0;state.currentHp=9999;saveState();renderAll();');
@@ -116,7 +116,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  const g1=w.document.querySelector('#tavern-quests [data-quest-id="gnoll1"]');
  assert(g1&&!g1.classList.contains('locked')&&g1.textContent.includes('Принять'),'на 11 уровне первый квест лагеря доступен');
  const g2=w.document.querySelector('#tavern-quests [data-quest-id="gnoll2"]');
- assert(g2.classList.contains('locked')&&g2.textContent.includes('Сначала завершите'),'следующий квест цепочки закрыт предыдущим');
+ assert(g2===null,'следующий квест цепочки скрыт до завершения предыдущего');
  w.acceptQuest('gnoll1');
  assert(ev('state.quests.gnoll1.status')==='active','квест лагеря принят');
  const cleanup=()=>ev('clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;state.bossCooldown={};');
@@ -126,6 +126,8 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  w.closeModal();
  w.completeQuest('gnoll1');w.closeModal();
  assert(ev('state.quests.gnoll1.status')==='completed'&&ev('state.quests.gnoll_rep.status')==='none'&&ev('isQuestUnlocked("gnoll_rep")')===true,'после первого квеста открывается повторяемое задание');
+ const g2b=w.document.querySelector('#tavern-quests [data-quest-id="gnoll2"]');
+ assert(g2b&&!g2b.classList.contains('locked')&&g2b.textContent.includes('Принять'),'после завершения gnoll1 квест gnoll2 появляется');
  w.acceptQuest('gnoll_rep');
  cleanup();
  ev('startCombat("gnoll_brute","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
