@@ -122,7 +122,8 @@ const CLASSES={
  ],
  passive:[
  {id:'wp_weapon',name:'Базовое владение оружием',icon:'🗡',desc:'Ф. атака и мощность физ. умений растут с уровнем.',pAtkFlatPerLvl:2,physSkillPowerPerLvl:0.02},
- {id:'wp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'Ф. защита и HP растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2}
+ {id:'wp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'Ф. защита и HP растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2},
+ {id:'wp_dual',name:'Двойное владение оружием',icon:'⚔️',desc:'Позволяет держать одноручное оружие в обеих руках: урон, крит и скорость атаки — среднее двух оружий.',dualWield:true}
  ]
  },
  mystic:{

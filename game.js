@@ -280,6 +280,7 @@ if(sk.doubleAttackPerLvl)add(num(sk.doubleAttackPerLvl*lv*100),'% '+L('дабл-
 if(sk.doubleCastPerLvl)add(num(sk.doubleCastPerLvl*lv*100),'% '+L('двойной каст','double cast'));
 if(sk.dotPowerPerLvl)add(num(sk.dotPowerPerLvl*lv*100),'% '+L('урон периодических эффектов','DoT damage'));
 if(sk.gaugeGainPerLvl)add(num(sk.gaugeGainPerLvl*lv*100),'% '+L('заряд шкалы','gauge charge'));
+if(sk.dualWield)parts.push(L('двойное владение','dual wield'));
 if(parts.length)return parts.join(', ');
 return tr(sk.desc);
 }
@@ -358,6 +359,26 @@ saveState();
 renderAll();
 showToast(L('Использовано: ','Used: ')+tr(item.name)+' (+'+heal+' HP)','success');
 }
+function resolveEquipSlot(item){
+if(!isOneHandedWeapon(item))return item.slot;
+const eq=state.equipped;
+if(!eq.weapon1||eq.weapon1.twoHanded)return 'weapon1';
+if(hasDualWieldPassive(state.classId,state.skills)){
+ if(!eq.weapon2)return 'weapon2';
+ return item.slot==='weapon2'?'weapon2':'weapon1';
+}
+return 'weapon1';
+}
+function enforceDualWieldRequirement(){
+const eq=state.equipped;
+if(!eq||!eq.weapon1||!eq.weapon2)return false;
+if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return false;
+if(hasDualWieldPassive(state.classId,state.skills))return false;
+const it=eq.weapon2;
+eq.weapon2=null;
+if(it)state.inventory.push(it);
+return true;
+}
 function equipFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
@@ -383,9 +404,14 @@ renderAll();
 showToast(L('Двуручное оружие — второй слот заблокирован','Two-handed weapon — off-hand slot blocked'));
 return;
 }
+slot=resolveEquipSlot(item);
 if(slot==='weapon2'){
 if(state.equipped.weapon1&&state.equipped.weapon1.twoHanded){
 showToast(L('Сначала снимите двуручное оружие','Unequip the two-handed weapon first'));
+return;
+}
+if(isOneHandedWeapon(item)&&state.equipped.weapon1&&!hasDualWieldPassive(state.classId,state.skills)){
+showToast(L('Нужна пассивка «Двойное владение оружием»','Dual Wield passive required'),'error');
 return;
 }
 }
@@ -1303,21 +1329,23 @@ for(let i=0;i<state.passiveSlots.length;i++){
  if(i!==slotIndex&&state.passiveSlots[i]===skillId)state.passiveSlots[i]=null;
 }
 state.passiveSlots[slotIndex]=skillId;
+const dualLost=enforceDualWieldRequirement();
 saveState();
 closeModal();
 const p=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp>p.maxHp)state.currentHp=p.maxHp;
 saveState();
 renderAll();
-showToast(L('Пассивка: ','Passive: ')+tr(sk.name));
+showToast(L('Пассивка: ','Passive: ')+tr(sk.name)+(dualLost?L(' • второе оружие снято',' • off-hand weapon unequipped'):''));
 }
 function clearPassiveSlot(slotIndex){
 if(!Array.isArray(state.passiveSlots))return;
 state.passiveSlots[slotIndex]=null;
+const dualLost=enforceDualWieldRequirement();
 saveState();
 closeModal();
 renderAll();
-showToast(L('Слот пассивки очищен','Passive slot cleared'));
+showToast(L('Слот пассивки очищен','Passive slot cleared')+(dualLost?L(' • второе оружие снято',' • off-hand weapon unequipped'):''));
 }
 function getAutoPotionCount(){
 return (state.inventory||[]).filter(it=>it&&it.slot==='consumable'&&(it.heal||0)>0).length;

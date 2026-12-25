@@ -27,7 +27,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  const {w,errs,close}=mount();const ev=c=>w.eval(c);
  const ids=list=>list.map(s=>s.id);
  assert(JSON.stringify(ev('CLASSES.warrior.active').map(s=>s.id))==='["w_slash","w_crush"]','Воин: базовая атака + один атакующий скилл');
- assert(JSON.stringify(ev('CLASSES.warrior.passive').map(s=>s.id))==='["wp_weapon","wp_armor"]','Воин: 2 базовые пассивки (оружие/броня)');
+ assert(JSON.stringify(ev('CLASSES.warrior.passive').map(s=>s.id))==='["wp_weapon","wp_armor","wp_dual"]','Воин: базовые пассивки (оружие/броня/двойное владение)');
  assert(JSON.stringify(ev('CLASSES.mystic.active').map(s=>s.id))==='["m_bolt","m_rift"]','Мистик: базовая атака + один атакующий скилл');
  assert(JSON.stringify(ev('CLASSES.mystic.passive').map(s=>s.id))==='["mp_weapon","mp_armor"]','Мистик: 2 базовые пассивки (оружие/броня)');
  assert(JSON.stringify(ev('Object.keys(PROFESSIONS)'))==='["knight","rogue","brawler","cleric","mage","warlock"]','6 веток 1-й профессии');

@@ -296,9 +296,14 @@ function applyItem(it){
  if(!it)return;
  applyStats(getItemStats(it));
 }
+const cls=getClassDef(classId);
+const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
+/* Двуручное владение: два одноручных оружия работают только при активной пассивке dualWield */
+const dualWield=isDualWieldActive(equippedObj,classId,skills);
 if(equippedObj){
 Object.entries(equippedObj).forEach(([slot,item])=>{
  if(!item)return;
+ if(dualWield&&(slot==='weapon1'||slot==='weapon2'))return;
  if(slot==='bracelet'&&item.sockets){
   state.braceletSockets.forEach(tid=>{
    if(!tid)return;
@@ -308,6 +313,20 @@ Object.entries(equippedObj).forEach(([slot,item])=>{
  }
  applyItem(item);
 });
+/* При двух одноручных оружиях все статы оружий усредняются (а не складываются) */
+if(dualWield){
+ const s1=getItemStats(equippedObj.weapon1),s2=getItemStats(equippedObj.weapon2);
+ const keys={};
+ Object.keys(s1).forEach(k=>{keys[k]=1});Object.keys(s2).forEach(k=>{keys[k]=1});
+ const avg={};
+ Object.keys(keys).forEach(k=>{
+  if(k==='speedMult'||k==='twoHanded')return;
+  const a=typeof s1[k]==='number'?s1[k]:0,b2=typeof s2[k]==='number'?s2[k]:0;
+  const v=(a+b2)/2;
+  if(v)avg[k]=v;
+ });
+ applyStats(avg);
+}
 /* Бонусы активных NG-сетов (только полный сет) */
 getActiveSets(equippedObj).forEach(set=>{
  const bn=set.bonuses||{};
@@ -319,8 +338,6 @@ getActiveSets(equippedObj).forEach(set=>{
  b.castSpdPct+=bn.castSpdPct||0;
 });
 }
-const cls=getClassDef(classId);
-const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
 if(cls&&cls.bonuses){
  const bn=cls.bonuses;
  b.atkFlat+=bn.pAtkFlat||0;b.mAtkFlat+=bn.mAtkFlat||0;
@@ -368,8 +385,9 @@ const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>
 const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1)*(1+b.pDefPct);
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
-const weaponSpeed=getWeaponSpeedMult(equippedObj);
-const weaponCritMult=getWeaponCritMult(equippedObj&&equippedObj.weapon1);
+const weaponSpeed=getWeaponSpeedMult(equippedObj,classId,skills,dualWield);
+const w1=equippedObj&&equippedObj.weapon1,w2=equippedObj&&equippedObj.weapon2;
+const weaponCritMult=dualWield&&w1&&w2?(getWeaponCritMult(w1)+getWeaponCritMult(w2))/2:getWeaponCritMult(w1);
 const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct);
 const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
 const critRate=(BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating)*weaponCritMult;
@@ -396,12 +414,38 @@ const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
 return {stats:st,maxHp,hpRegen,pAtk,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,weaponCritMult,weaponSpeed};
 }
-function getWeaponSpeedMult(equippedObj){
+function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
+function hasDualWieldPassive(classId,skills){
+const cls=getClassDef(classId);
+const slots=(typeof state!=='undefined'&&state&&Array.isArray(state.passiveSlots))?state.passiveSlots:[];
+skills=skills||(typeof state!=='undefined'&&state?state.skills:null);
+if(!cls||!skills||!slots.length)return false;
+return cls.passive.some(sk=>slots.indexOf(sk.id)>=0&&(skills[sk.id]||0)>0&&isDualWieldPassiveSkill(sk));
+}
+function isShieldItem(item){return !!(item&&(item.shield===true||item.slot==='shield'||item.weaponType==='shield'))}
+function isOneHandedWeapon(item){
+ if(!item||typeof item!=='object')return false;
+ if(item.twoHanded===true||isShieldItem(item))return false;
+ if(item.slot&&item.slot!=='weapon1'&&item.slot!=='weapon2')return false;
+ return !!getWeaponTypeDef(item)||typeof item.pAtk==='number'||typeof item.mAtk==='number';
+}
+function isDualWieldActive(equippedObj,classId,skills){
+const eq=equippedObj||{};
+if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return false;
+return hasDualWieldPassive(classId,skills);
+}
+function getSingleWeaponSpeed(item){
+if(!item)return 1.0;
+const base=typeof item.speedMult==='number'&&isFinite(item.speedMult)&&item.speedMult>0?item.speedMult:1.0;
+return base*getWeaponTypeSpeedMult(item);
+}
+function getWeaponSpeedMult(equippedObj,classId,skills,dualOverride){
 const eq=equippedObj||state.equipped;
-const w=eq&&eq.weapon1;
-if(!w)return 1.0;
-const base=typeof w.speedMult==='number'&&isFinite(w.speedMult)&&w.speedMult>0?w.speedMult:1.0;
-return base*getWeaponTypeSpeedMult(w);
+if(!eq)return 1.0;
+const w1=eq.weapon1,w2=eq.weapon2;
+const dual=dualOverride!==undefined?dualOverride:isDualWieldActive(eq,classId,skills);
+if(dual&&w1&&w2)return (getSingleWeaponSpeed(w1)+getSingleWeaponSpeed(w2))/2;
+return getSingleWeaponSpeed(w1);
 }
 function getAttackIntervalMs(skill,d){
 d=d||calcDerivedStats(state.baseStats,state.equipped);

@@ -149,6 +149,8 @@ Object.assign(RU_EN,{
 "Мастер оружия: сокрушение брони и мощные удары.":"Weapon master: armor crushing and heavy strikes.",
 "Повелитель тайных сил: магические удары и сила потока.":"Master of arcane power: magic strikes and the flow of focus.",
 "Базовое владение оружием":"Basic Weapon Mastery",
+"Двойное владение оружием":"Dual Wield",
+"Позволяет держать одноручное оружие в обеих руках: урон, крит и скорость атаки — среднее двух оружий.":"Allows holding one-handed weapons in both hands: damage, crit and attack speed are averaged between both weapons.",
 "Ф. атака и мощность физ. умений растут с уровнем.":"P. Attack and phys. skill power grow with level.",
 "Базовое владение бронёй":"Basic Armor Mastery",
 "Ф. защита и HP растут с уровнем.":"P. Defense and HP grow with level.",
