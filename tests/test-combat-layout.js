@@ -30,14 +30,14 @@ const pUnit=w.document.querySelector('[data-combat-id="player"]');
 const eUnit=w.document.querySelector('[data-combat-id="rat_0"]');
 assert(pUnit.classList.contains('is-player'),'юнит игрока помечен is-player');
 assert(pUnit.querySelector('.cu-body').textContent==='🧍','тело игрока — старая моделька во весь рост');
-assert(pUnit.querySelector('.cu-weapon')&&pUnit.querySelector('.cu-weapon').textContent==='⚔','у воина большой меч');
+assert(pUnit.querySelector('.cu-weapon')&&pUnit.querySelector('.cu-weapon').textContent==='🗡'&&pUnit.querySelector('.cu-weapon-glyph'), 'у воина стартовый NG-меч (иконка предмета)');
 assert(!eUnit.querySelector('.cu-weapon'),'у крысы нет оружия');
 assert(css.includes('.cu-avatar{flex:1 1 auto')&&css.includes('font-size:min(34vh,17vw,13rem)'),'базовая иконка большая');
 assert(css.includes('.combat-unit.is-player .cu-avatar{font-size:min(100vh,50vw,38rem)}'),'иконка игрока в 3 раза больше');
 assert(css.includes('.combat-group>div[id].duo .combat-unit.is-player .cu-avatar{font-size:min(56vh,34vw,21rem)}'),'в 2v2 иконка игрока тоже ×3');
-/* Анимация атаки: длительность = времени до удара, выровнена по тикам (2207 → 2400) */
+/* Анимация атаки: длительность = времени до удара, выровнена по тикам (1765 → 1800) */
 assert(pUnit.classList.contains('attacking-right'),'анимация удара стартует сразу в момент начала каста');
-assert(pUnit.style.getPropertyValue('--atk-dur')==='2400ms','анимация длится 2400 мс — ровно время применения умения (сейчас '+pUnit.style.getPropertyValue('--atk-dur')+')');
+assert(pUnit.style.getPropertyValue('--atk-dur')==='1800ms','анимация длится 1800 мс — ровно время применения умения (сейчас '+pUnit.style.getPropertyValue('--atk-dur')+')');
 assert(eUnit.classList.contains('attacking-left')&&eUnit.style.getPropertyValue('--atk-dur')==='2800ms','крыса тоже анимирует удар 2800 мс');
 assert(css.includes('.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) linear both'),'единая анимация топора подстраивается под длительность каста');
 assert(css.includes('@keyframes weaponSwingRight')&&!css.includes('weaponWindupRight')&&!css.includes('weaponSlashRight'),'старая двухфазная анимация с паузой убрана');
@@ -53,11 +53,11 @@ assert(css.includes('.combat-cast-fill{display:block;height:100%;width:0%')&&!cs
 assert(typeof w.requestAnimationFrame==='function'&&ev('typeof startCastLoop')==='function','цикл плавной отрисовки каста существует');
 const hpBefore=ev('combat.enemies[0].hp');
 /* До прихода тайминга удара урона/лога нет */
-for(let i=0;i<11;i++)ev('combatTick()');
-assert(ev('combat.currentTime')===2200 && ev('combat.enemies[0].hp')===hpBefore && ev('combat.logs.length')===1,'до 2207 мс удара и записи в логе нет');
-/* Тик 2400 — удар, лог, импакт и цифры одновременно */
+for(let i=0;i<8;i++)ev('combatTick()');
+assert(ev('combat.currentTime')===1600 && ev('combat.enemies[0].hp')===hpBefore && ev('combat.logs.length')===1,'до 1765 мс удара и записи в логе нет');
+/* Тик 1800 — удар, лог, импакт и цифры одновременно */
 ev('combatTick()');
-assert(ev('combat.currentTime')===2400 && ev('combat.enemies[0].hp')<hpBefore,'на 2400 мс удар нанесён');
+assert(ev('combat.currentTime')===1800 && ev('combat.enemies[0].hp')<hpBefore,'на 1800 мс удар нанесён');
 assert(ev('combat.logs.length')===2 && ev('combat.logs[1]').includes('Крыса'),'лог боя записан в момент удара');
 assert(pUnit.classList.contains('attacking-right'),'в момент удара игрок рубит');
 assert(eUnit.classList.contains('hit-shake'),'цель вздрагивает в момент удара');
@@ -96,10 +96,10 @@ assert(ev('combat.castHold')===true,'100% удерживается коротк�
 ev('clearTimeout(combat._castHoldTimer);combat._castHoldTimer=null;combat.castHold=false;');
 for(let i=0;i<4;i++)ev('combatTick()');
 const fillMid=parseFloat($('combat-cast-fill').style.width);
-assert(fillMid>31&&fillMid<36,'полоска нового каста заполняется по прошедшему времени: '+fillMid+'% (800 из 2400 мс)');
+assert(fillMid>44&&fillMid<45,'полоска нового каста заполняется по прошедшему времени: '+fillMid+'% (800 из 1800 мс)');
 assert($('combat-cast-time').textContent.endsWith('с'),'таймер каста отображается: '+$('combat-cast-time').textContent);
 /* Перед ударом прогресс доходит почти до 100%, а на тике удара — ровно 100% */
-ev('combat.currentTime=4600;updateCombatCast();');
+ev('combat.currentTime=3500;updateCombatCast();');
 const fillLate=parseFloat($('combat-cast-fill').style.width);
 assert(fillLate>90&&fillLate<100,'перед ударом полоска почти заполнена: '+fillLate+'%');
 const slots=w.document.querySelectorAll('.combat-skill-slot');

@@ -16,10 +16,10 @@ function makeBuild(w,cfg){
  w.eval(`state.created=true;state.classId='warrior';state.level=${level};state.xp=0;state.skillPoints=0;state.freePoints=0;`);
  for(const k of ['str','agi','end','int','wis','spr','luk']) w.eval(`state.baseStats.${k}=${stats[k]??3};`);
  w.eval('state.inventory=[];state.equipped=getDefaultEquipped();');
- if(weapon) w.eval(`state.equipped.weapon1=JSON.parse(JSON.stringify(NG_SWORDS.${weapon}));`);
+ if(weapon){const wid=weapon==='low'?'ng_1':weapon==='mid'?'ng_2':weapon==='top'?'ng_68':weapon;w.eval(`state.equipped.weapon1=JSON.parse(JSON.stringify(NG_CATALOG.${wid}));`);}
  if(gear==='starter'||gear==='crafted'){
-  for(const id of ['helmet_leather','armor_tunic','boots_simple']){
-   const it=w.eval(`JSON.parse(JSON.stringify(STARTER_ITEMS.find(x=>x.id==='${id}')))`);
+  for(const id of ['ng_41','ng_21','ng_35']){
+   const it=w.eval(`JSON.parse(JSON.stringify(NG_CATALOG.${id}))`);
    w.eval(`state.equipped.${it.slot}=${JSON.stringify(it)};`);
   }
  }

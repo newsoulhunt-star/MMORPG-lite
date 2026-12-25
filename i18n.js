@@ -69,6 +69,7 @@ const RU_EN={
 "Раса откроется позже":"Race coming soon",
 "Выберите расу":"Choose a race",
 "Выберите пол":"Choose gender",
+"Щит / левая рука":"Shield / Off-hand","Активные сеты":"Active Sets",
 /* оружие и стартовая экипировка */
 "Двуручный меч новичка":"Novice Two-Handed Sword","No-Grade (Low). Ф. атака: +12. Двуручное: скорость атаки ×0.8.":"No-Grade (Low). P. Attack: +12. Two-handed: attack speed ×0.8.","Двуручный меч стражи":"Guard's Two-Handed Sword","No-Grade (Mid). Ф. атака: +16. Двуручное: скорость атаки ×0.8.":"No-Grade (Mid). P. Attack: +16. Two-handed: attack speed ×0.8.","Двуручный меч мастера":"Master's Two-Handed Sword","No-Grade (Top). Ф. атака: +22. Двуручное: скорость атаки ×0.8.":"No-Grade (Top). P. Attack: +22. Two-handed: attack speed ×0.8.",
 "Кожаный капюшон":"Leather Hood","Броня головы: +2, Уворот: +3%":"Head armor: +2, Evasion: +3%","Стёганый дублет":"Padded Doublet","Броня: +3/+2, HP: +6":"Armor: +3/+2, HP: +6","Поношенные сапоги":"Worn Boots","Броня ног: +2, Уворот: +4%":"Leg armor: +2, Evasion: +4%",
@@ -244,6 +245,9 @@ Object.assign(RU_EN,{
 "Нажмите, чтобы отразить вой":"Tap to reflect the howl",
 "🐺 БОСС":"🐺 BOSS",
 });
+/* NG-каталог и сеты: RU-имя → EN-имя (до построения EN_RU) */
+if(typeof NG_ITEMS!=='undefined')NG_ITEMS.forEach(it=>{if(it.name&&it.nameEn)RU_EN[it.name]=it.nameEn});
+if(typeof SETS!=='undefined')Object.keys(SETS).forEach(id=>{const set=SETS[id];if(set&&set.name&&set.nameEn)RU_EN[set.name]=set.nameEn});
 const EN_RU={};
 Object.keys(RU_EN).forEach(k=>{const v=RU_EN[k];if(!(v in EN_RU))EN_RU[v]=k});
 function L(ru,en){return uiLang==='en'?en:ru}

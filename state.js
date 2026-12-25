@@ -82,15 +82,51 @@ return getDefaultState();
 function saveState(){
 try{state.version=SAVE_VERSION;localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}
 }
-const LEGACY_WEAPON_MAP={sword_rusty:'low',copper_sword:'low',dagger_common:'low',boar_fang_blade:'low',iron_sword:'mid',greataxe_common:'mid',mithril_blade:'top',dragon_flame_blade:'top'};
+const LEGACY_WEAPON_MAP={
+sword_rusty:'ng_1',copper_sword:'ng_1',dagger_common:'ng_1',boar_fang_blade:'ng_1',
+iron_sword:'ng_2',greataxe_common:'ng_2',mithril_blade:'ng_68',dragon_flame_blade:'ng_68',
+ng_sword_low:'ng_1',ng_sword_mid:'ng_2',ng_sword_top:'ng_68',
+ng_staff_low:'ng_6',ng_staff_mid:'ng_7',ng_staff_top:'ng_9',
+helmet_leather:'ng_41',armor_tunic:'ng_21',boots_simple:'ng_35'
+};
 const LEGACY_REMOVED_IDS=['shield_wood','steel_shield','bear_shield'];
-/* Удалённые старые оружия заменяются ближайшим NG-двуручником, старые щиты убираются */
+const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets'];
+const ITEM_LEGACY_KEYS=['desc','armHead','armChest','armBelly','armLegs','dmgMin','dmgMax','crit','critRate','acrit','dodge','adodge'];
+function itemRound(v){return Math.round(v*100)/100}
+/* Единый расчёт фактических статов предмета (понимает и legacy-поля старых сейвов) */
+function getItemStats(item){
+ const s={};
+ if(!item||typeof item!=='object')return s;
+ const n=k=>typeof item[k]==='number'&&isFinite(item[k])?item[k]:0;
+ const put=(k,v)=>{if(!v)return;s[k]=itemRound((s[k]||0)+v)};
+ put('pAtk',n('pAtk')+(n('dmgMin')+n('dmgMax'))/2);
+ put('mAtk',n('mAtk'));
+ put('pDef',n('pDef')+n('armHead')+n('armChest')+n('armBelly')+n('armLegs'));
+ put('mDef',n('mDef'));
+ put('hp',n('hp'));
+ put('critRating',n('critRating')+n('critRate')+n('crit')*10);
+ put('critResist',n('critResist')+n('acrit'));
+ ['critPower','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','heal','sockets'].forEach(k=>put(k,n(k)));
+ if(n('speedMult'))s.speedMult=n('speedMult');
+ if(item.twoHanded===true)s.twoHanded=true;
+ return s;
+}
+function normalizeItem(item){
+ if(!item||typeof item!=='object')return item;
+ const stats=getItemStats(item);
+ ITEM_STAT_KEYS.forEach(k=>{delete item[k]});
+ ITEM_LEGACY_KEYS.forEach(k=>{delete item[k]});
+ Object.assign(item,stats);
+ return item;
+}
+function getItemBaseId(item){return item&&item.id?String(item.baseId||item.id).replace(/_exc$/,''):''}
+/* Удалённые старые оружия заменяются ближайшим NG-предметом каталога, старые щиты убираются */
 function migrateLegacyItem(it){
-if(!it||!it.id)return it;
-if(LEGACY_REMOVED_IDS.indexOf(it.id)>=0)return null;
-const tier=LEGACY_WEAPON_MAP[it.id];
-if(tier&&NG_SWORDS[tier])return JSON.parse(JSON.stringify(NG_SWORDS[tier]));
-return it;
+ if(!it||!it.id)return it;
+ if(LEGACY_REMOVED_IDS.indexOf(it.id)>=0)return null;
+ const mapped=LEGACY_WEAPON_MAP[it.id];
+ if(mapped&&NG_CATALOG[mapped])return JSON.parse(JSON.stringify(NG_CATALOG[mapped]));
+ return normalizeItem(it);
 }
 function validateState(){
 if(!state||typeof state!=='object'){state=getDefaultState();return}
@@ -104,10 +140,10 @@ Object.keys(MATERIALS).forEach(k=>{if(typeof state.materials[k]!=='number')state
 if(!state.equipped)state.equipped=getDefaultEquipped();
 ALL_SLOTS.forEach(s=>{if(typeof state.equipped[s]==='undefined')state.equipped[s]=null});
 if(!Array.isArray(state.inventory))state.inventory=JSON.parse(JSON.stringify(STARTER_ITEMS));
-else state.inventory=state.inventory.map(migrateLegacyItem).filter(Boolean);
+else state.inventory=state.inventory.map(migrateLegacyItem).filter(Boolean).map(normalizeItem);
 ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
- if(it)state.equipped[s]=migrateLegacyItem(it);
+ if(it){const m=migrateLegacyItem(it);state.equipped[s]=m?normalizeItem(m):null}
 });
 if(!Array.isArray(state.braceletSockets))state.braceletSockets=[];
 const br=state.equipped.bracelet;
@@ -200,6 +236,26 @@ function getPlayerLevel(){return state.level||1}
 function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return XP_TABLE[level-1]||0}
 function miningXpNeeded(level){return level*20}
 function blacksmithXpNeeded(level){return level*40}
+function getActiveSets(equippedObj){
+ const eq=equippedObj||((typeof state!=='undefined'&&state)?state.equipped:null)||{};
+ const owned={};
+ Object.keys(eq).forEach(sl=>{const it=eq[sl];if(it)owned[getItemBaseId(it)]=true});
+ return Object.keys(SETS).map(id=>SETS[id]).filter(set=>set.items.length&&set.items.every(id=>owned[id]));
+}
+function getSetProgress(setId,equippedObj){
+ const set=SETS[setId];if(!set)return null;
+ const eq=equippedObj||((typeof state!=='undefined'&&state)?state.equipped:null)||{};
+ const owned={};
+ Object.keys(eq).forEach(sl=>{const it=eq[sl];if(it)owned[getItemBaseId(it)]=true});
+ const have=set.items.filter(id=>owned[id]).length;
+ return {set:set,have:have,total:set.items.length,active:have>=set.items.length,owned:owned};
+}
+function describeSetBonuses(set,lang){
+ lang=lang||(typeof uiLang!=='undefined'?uiLang:'ru');
+ const lines=itemBonusLines(set&&set.bonuses||{},lang);
+ if(lines.length)return lines.join(', ');
+ return lang==='en'?'no transferable bonuses':'нет переносимых бонусов';
+}
 function calcDerivedStats(statsObj,equippedObj,classId,skills){
 classId=classId||state.classId||'warrior';
 skills=skills||state.skills||getDefaultSkills();
@@ -209,35 +265,36 @@ STAT_KEYS.forEach(k=>{st[k]=(statsObj&&typeof statsObj[k]==='number')?statsObj[k
 const b={hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
  dmgTakenReduction:0,lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
  physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
- doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1};
+ doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,
+ pDefPct:0,mAtkPct:0,atkSpdPct:0,castSpdPct:0};
+function applyStats(s){
+ if(!s)return;
+ b.hp+=s.hp||0;
+ b.atkFlat+=s.pAtk||0;b.mAtkFlat+=s.mAtk||0;
+ b.pDefFlat+=s.pDef||0;b.mDefFlat+=s.mDef||0;
+ b.critRating+=s.critRating||0;
+ b.critResist+=s.critResist||0;
+ b.critPower+=s.critPower||0;
+ b.pPen+=s.pPen||0;b.mPen+=s.mPen||0;
+ b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,s.dmgTakenReduction||0)));
+ b.lifesteal+=s.lifesteal||0;
+ b.physSkillPower*=1+(s.physSkillPower||0);b.magSkillPower*=1+(s.magSkillPower||0);
+ b.physCdMult*=1-Math.max(0,Math.min(0.9,s.physCdRed||0));
+ b.magCdMult*=1-Math.max(0,Math.min(0.9,s.magCdRed||0));
+ b.healingEff*=1+(s.healingEff||0);
+ b.buffDuration*=1+(s.buffDuration||0);
+ b.buffDurationFlat+=s.buffDurationFlat||0;
+ b.buffEffect*=1+(s.buffEffect||0);
+ b.dropChanceMult*=1+(s.dropChance||0);
+ b.enchantChanceMult*=1+(s.enchantChance||0);
+ b.doubleAttackChance+=s.doubleAttackChance||0;
+ b.doubleCastChance+=s.doubleCastChance||0;
+ b.dotPower*=1+(s.dotPower||0);
+ b.gaugeGainMult*=1+(s.gaugeGainMult||0);
+}
 function applyItem(it){
  if(!it)return;
- b.hp+=it.hp||0;
- /* новые поля предметов (на будущее) */
- b.atkFlat+=it.pAtk||0;b.mAtkFlat+=it.mAtk||0;
- /* старые dmgMin/dmgMax → плоская Ф. атака по среднему значению */
- b.atkFlat+=((it.dmgMin||0)+(it.dmgMax||0))/2;
- b.pDefFlat+=it.pDef||0;b.mDefFlat+=it.mDef||0;
- /* старые зоны брони суммируются в Ф. защиту */
- b.pDefFlat+=(it.armHead||0)+(it.armChest||0)+(it.armBelly||0)+(it.armLegs||0);
- /* старый crit в процентах → рейтинг крита (×10); антикрит → сопротивление криту в % */
- b.critRating+=(it.crit||0)*10+(it.critRate||0);
- b.critResist+=(it.acrit||0)+(it.critResist||0);
- b.critPower+=it.critPower||0;
- b.pPen+=it.pPen||0;b.mPen+=it.mPen||0;
- /* Снижение урона от разных источников перемножается: 1 - Π(1 - c_i) */
- b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,it.dmgTakenReduction||0)));
- b.lifesteal+=it.lifesteal||0;
- b.physSkillPower*=1+(it.physSkillPower||0);b.magSkillPower*=1+(it.magSkillPower||0);
- b.physCdMult*=1-Math.max(0,Math.min(0.9,it.physCdRed||0));
- b.magCdMult*=1-Math.max(0,Math.min(0.9,it.magCdRed||0));
- b.healingEff*=1+(it.healingEff||0);
- b.buffDuration*=1+(it.buffDuration||0);
- b.buffDurationFlat+=it.buffDurationFlat||0;
- b.buffEffect*=1+(it.buffEffect||0);
- b.dropChanceMult*=1+(it.dropChance||0);
- b.enchantChanceMult*=1+(it.enchantChance||0);
- /* Уворот/антиуворот старой системы не используется: все удары попадают в цель */
+ applyStats(getItemStats(it));
 }
 if(equippedObj){
 Object.entries(equippedObj).forEach(([slot,item])=>{
@@ -250,6 +307,16 @@ Object.entries(equippedObj).forEach(([slot,item])=>{
   });
  }
  applyItem(item);
+});
+/* Бонусы активных NG-сетов (только полный сет) */
+getActiveSets(equippedObj).forEach(set=>{
+ const bn=set.bonuses||{};
+ b.hp+=bn.hp||0;
+ b.critRating+=bn.critRating||0;
+ b.pDefPct+=bn.pDefPct||0;
+ b.mAtkPct+=bn.mAtkPct||0;
+ b.atkSpdPct+=bn.atkSpdPct||0;
+ b.castSpdPct+=bn.castSpdPct||0;
 });
 }
 const cls=getClassDef(classId);
@@ -297,13 +364,13 @@ if(cls&&skills&&slots.length){
 const str=st.str,agi=st.agi,end=st.end,int_=st.int,wis=st.wis,spr=st.spr,luk=st.luk;
 /* Формула: Итог = (База + плоские бонусы вещей/пассивок + Стат × плоская прибавка) × (1 + Стат/100) × (1 + бонус порога). Каждый процентный бонус — отдельный множитель */
 const pAtk=(BASE_PARAMS.pAtk+b.atkFlat+str*STAT_FLAT.pAtk)*(1+str/100)*(str>=30?1.10:1);
-const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>=30?1.10:1);
-const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1);
+const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>=30?1.10:1)*(1+b.mAtkPct);
+const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1)*(1+b.pDefPct);
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
 const weaponSpeed=getWeaponSpeedMult(equippedObj);
-const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1);
-const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1);
+const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct);
+const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
 const critRate=BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating;
 const critChance=critRate/10;
 const critPower=BASE_PARAMS.critPower+b.critPower;
@@ -384,12 +451,98 @@ if(bs.level>=10)bs.xp=0;
 return leveled;
 }
 function getExceptionalChance(){return Math.min(40,10+(state.blacksmithSkill.level-1)*3)}
+/* Авто-описания предметов: строки строятся строго из фактических статов (без скрытых бонусов) */
+function itemLang(lang){return (lang||(typeof uiLang!=='undefined'?uiLang:'ru'))==='en'?'en':'ru'}
+function itemNum(v){return String(Math.round(v*100)/100)}
+function itemPct(v){return itemNum(v*100)+'%'}
+function itemStatLine(key,v,lang){
+ const en=lang==='en';
+ switch(key){
+ case 'pAtk':return (en?'P. Attack: +':'Ф. атака: +')+itemNum(v);
+ case 'mAtk':return (en?'M. Attack: +':'М. атака: +')+itemNum(v);
+ case 'pDef':return (en?'P. Defense: +':'Ф. защита: +')+itemNum(v);
+ case 'mDef':return (en?'M. Defense: +':'М. защита: +')+itemNum(v);
+ case 'hp':return 'HP: +'+itemNum(v);
+ case 'critRating':return (en?'Crit Rating: +':'Рейтинг крита: +')+itemNum(v)+' (+'+itemNum(v/10)+'%)';
+ case 'critPower':return (en?'Crit Power: +':'Сила крита: +')+itemNum(v);
+ case 'critResist':return (en?'Crit Resist: +':'Сопротивление криту: +')+itemNum(v)+'%';
+ case 'pPen':return (en?'P. Penetration: +':'Ф. пробивание: +')+itemNum(v)+'%';
+ case 'mPen':return (en?'M. Penetration: +':'М. пробивание: +')+itemNum(v)+'%';
+ case 'lifesteal':return (en?'Lifesteal: +':'Вампиризм: +')+itemPct(v);
+ case 'dmgTakenReduction':return (en?'Damage Reduction: +':'Снижение урона: +')+itemPct(v);
+ case 'physSkillPower':return (en?'Phys. Skill Power: +':'Мощность физ. умений: +')+itemPct(v);
+ case 'magSkillPower':return (en?'Magic Skill Power: +':'Мощность маг. умений: +')+itemPct(v);
+ case 'physCdRed':return (en?'Phys. Cooldown Reduction: +':'Снижение КД физ. умений: +')+itemPct(v);
+ case 'magCdRed':return (en?'Magic Cooldown Reduction: +':'Снижение КД маг. умений: +')+itemPct(v);
+ case 'healingEff':return (en?'Healing Effect: +':'Эффект лечения: +')+itemPct(v);
+ case 'buffDuration':return (en?'Buff Duration: +':'Длительность баффов: +')+itemPct(v);
+ case 'buffDurationFlat':return (en?'Buff Duration: +':'Длительность баффов: +')+itemNum(v)+(en?' s':' с');
+ case 'buffEffect':return (en?'Buff Effect: +':'Эффект баффов: +')+itemPct(v);
+ case 'dropChance':return (en?'Drop Chance: +':'Шанс дропа: +')+itemPct(v);
+ case 'enchantChance':return (en?'Enchant Chance: +':'Шанс заточки: +')+itemPct(v);
+ case 'doubleAttackChance':return (en?'Double Attack Chance: +':'Шанс дабл-атаки: +')+itemPct(v);
+ case 'doubleCastChance':return (en?'Double Cast Chance: +':'Шанс двойного каста: +')+itemPct(v);
+ case 'dotPower':return (en?'DoT Damage: +':'Урон периодических эффектов: +')+itemPct(v);
+ case 'gaugeGainMult':return (en?'Gauge Gain: +':'Заряд шкалы: +')+itemPct(v);
+ case 'speedMult':return (en?'Weapon speed: ×':'Скорость оружия: ×')+v.toFixed(2);
+ case 'heal':return en?('Restores '+itemNum(v)+' HP.'):('Восстанавливает '+itemNum(v)+' HP.');
+ case 'sockets':return (en?'Talisman sockets: ':'Гнёзд под талисманы: ')+itemNum(v);
+ case 'pDefPct':return (en?'P. Defense: +':'Ф. защита: +')+itemPct(v);
+ case 'mAtkPct':return (en?'M. Attack: +':'М. атака: +')+itemPct(v);
+ case 'atkSpdPct':return (en?'Attack Speed: +':'Скорость атаки: +')+itemPct(v);
+ case 'castSpdPct':return (en?'Cast Speed: +':'Скорость каста: +')+itemPct(v);
+ }
+ return '';
+}
+const ITEM_DESC_ORDER=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','heal','sockets','pDefPct','mAtkPct','atkSpdPct','castSpdPct'];
+function itemBonusLines(stats,lang){
+ const out=[];
+ ITEM_DESC_ORDER.forEach(k=>{if(typeof stats[k]==='number'&&stats[k]){const line=itemStatLine(k,stats[k],lang);if(line)out.push(line)}});
+ return out;
+}
+function describeItemLines(item,lang){
+ const l=itemLang(lang);
+ const stats=getItemStats(item);
+ const lines=itemBonusLines(stats,l);
+ if(stats.twoHanded)lines.push(l==='en'?'Two-handed — blocks the Shield / Off-hand slot':'Двуручное — блокирует слот «Щит / левая рука»');
+ if(item&&item.quality==='exceptional')lines.push(l==='en'?'Exceptional item: stats +20%.':'Исключительный предмет: характеристики +20%.');
+ if(item&&item.setId&&SETS[item.setId]){
+  const p=getSetProgress(item.setId);
+  const set=p.set;
+  lines.push((l==='en'?'Set “':'Сет «')+(l==='en'?set.nameEn:set.name)+'»: '+p.have+'/'+p.total);
+  set.items.forEach(id=>{
+   const piece=NG_CATALOG[id];
+   lines.push((p.owned[id]?'✓ ':'• ')+(l==='en'?(piece?piece.nameEn:id):(piece?piece.name:id)));
+  });
+  const bonuses=itemBonusLines(set.bonuses||{},l);
+  if(!bonuses.length)lines.push(l==='en'?'Set bonus: no transferable bonuses':'Бонус сета: нет переносимых бонусов');
+  else bonuses.forEach(b=>lines.push((l==='en'?'Set bonus: ':'Бонус сета: ')+b+(p.active?(l==='en'?' [active]':' [активен]'):(l==='en'?' [requires full set]':' [нужен полный сет]'))));
+ }
+ return lines;
+}
+function describeItem(item,lang){return describeItemLines(item,lang).join('\n')}
+function itemDescHtml(item,lang){
+ const l=itemLang(lang);
+ return describeItemLines(item,lang).map(line=>'<div>'+line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>').join('');
+}
+function getItemSellPrice(item){
+ const s=getItemStats(item);
+ let sum=(s.pAtk||0)*2+(s.mAtk||0)*2+(s.pDef||0)*2+(s.mDef||0)*2+(s.hp||0)*1.5+(s.critRating||0)+(s.critPower||0)+(s.critResist||0)*2+(s.pPen||0)*2+(s.mPen||0)*2;
+ sum+=((s.lifesteal||0)+(s.dmgTakenReduction||0)+(s.physSkillPower||0)+(s.magSkillPower||0)+(s.physCdRed||0)+(s.magCdRed||0)+(s.healingEff||0)+(s.buffDuration||0)+(s.buffEffect||0)+(s.dropChance||0)+(s.enchantChance||0)+(s.doubleAttackChance||0)+(s.doubleCastChance||0)+(s.dotPower||0)+(s.gaugeGainMult||0))*40;
+ sum+=(s.buffDurationFlat||0)*10+(s.heal||0)*1.2+(s.sockets||0)*25;
+ return Math.max(5,Math.floor(sum));
+}
 function makeExceptionalItem(item){
-const keys=['pAtk','mAtk','pDef','mDef','hp','dmgMin','dmgMax','crit','acrit','dodge','adodge','armHead','armChest','armBelly','armLegs'];
-keys.forEach(k=>{if(typeof item[k]==='number')item[k]=Math.max(1,Math.round(item[k]*1.2))});
-item.id=(item.id||'item')+'_exc';
-item.quality='exceptional';
-item.name='✦ '+item.name+' (искл.)';
-item.desc=(item.desc||'')+' [Искл.: +20%]';
-return item;
+ const out=JSON.parse(JSON.stringify(item));
+ const stats=getItemStats(out);
+ const baseId=getItemBaseId(out);
+ const scaleKeys=['pAtk','mAtk','pDef','mDef','hp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult'];
+ ITEM_STAT_KEYS.forEach(k=>{delete out[k]});
+ ITEM_LEGACY_KEYS.forEach(k=>{delete out[k]});
+ scaleKeys.forEach(k=>{if(typeof stats[k]==='number'&&stats[k])stats[k]=Math.max(0.01,Math.round(stats[k]*1.2*100)/100)});
+ Object.assign(out,stats);
+ out.id=baseId+'_exc';out.baseId=baseId;out.quality='exceptional';
+ out.name='✦ '+String(out.name||'').replace(/^✦ /,'').replace(/ \(искл\.\)$/,'')+' (искл.)';
+ if(out.nameEn)out.nameEn='✦ '+String(out.nameEn).replace(/^✦ /,'').replace(/ \(exc\.\)$/,'')+' (exc.)';
+ return out;
 }

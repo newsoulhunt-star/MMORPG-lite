@@ -25,20 +25,20 @@ w.confirmCreation();
 assert(ev('currentScreen')==='city','после создания — город');
 assert(ev('state.classId')==='warrior' && ev('state.level')===1,'создан Воин 1 уровня');
 const eq=ev('state.equipped');
-assert(eq.weapon1&&eq.weapon1.id==='ng_sword_low','стартовый NG-меч сразу надет');
-assert(eq.weapon1.twoHanded===true && eq.weapon1.pAtk===12 && eq.weapon1.speedMult===0.8,'Low NG-меч: 12 Ф. атаки, двуручный, ×0.8');
-assert(!eq.weapon1.dmgMin&&!eq.weapon1.dmgMax&&!eq.weapon1.crit,'Low NG-меч без дополнительных статов');
+assert(eq.weapon1&&eq.weapon1.id==='ng_1','стартовый NG-меч сразу надет');
+assert(eq.weapon1.twoHanded!==true && eq.weapon1.pAtk===8 && eq.weapon1.mAtk===6 && eq.weapon1.critRating===8 && eq.weapon1.speedMult===1.0,'Стартовый NG-меч: 8 Ф. атаки / 6 М. атаки / 8 крит-рейтинга, одноручный, ×1.0');
+assert(!eq.weapon1.dmgMin&&!eq.weapon1.dmgMax&&!eq.weapon1.crit&&!eq.weapon1.desc,'NG-меч без legacy-полей и ручного описания');
 assert(eq.weapon2===null,'слот Оружие II пуст');
-assert(eq.helmet&&eq.helmet.id==='helmet_leather'&&eq.armor&&eq.armor.id==='armor_tunic'&&eq.boots&&eq.boots.id==='boots_simple','стартовая экипировка надета');
+assert(eq.helmet&&eq.helmet.id==='ng_41'&&eq.armor&&eq.armor.id==='ng_21'&&eq.boots&&eq.boots.id==='ng_35','стартовая NG-экипировка надета');
 assert(ev('state.inventory.length')===0,'в сумке не осталось стартовых вещей');
 assert(ev('state.baseStats.str')===13,'10 свободных очков вложены в STR');
 
 /* 2. Плоские + процентные бонусы статов */
 const d=ev('calcDerivedStats(state.baseStats,state.equipped)');
-assert(near(d.pAtk,33.9),'STR 13: Ф. атака = (5+12+13)×1.13 = 33.9 (сейчас '+d.pAtk.toFixed(2)+')');
-assert(d.maxHp===29,'END 3: HP = floor((20+6+3)×1.03) = 29 (сейчас '+d.maxHp+')');
-assert(near(d.pDef,22.66),'END 3: Ф. защита = (10+9+3)×1.03 = 22.66 (сейчас '+d.pDef.toFixed(2)+')');
-assert(near(d.atkSpd,27.19),'AGI 3: скорость атаки = (30+3)×0.8×1.03 = 27.19 (сейчас '+d.atkSpd.toFixed(2)+')');
+assert(near(d.pAtk,29.38),'STR 13: Ф. атака = (5+8+13)×1.13 = 29.38 (сейчас '+d.pAtk.toFixed(2)+')');
+assert(d.maxHp===23,'END 3: HP = floor((20+3)×1.03) = 23 (сейчас '+d.maxHp+')');
+assert(near(d.pDef,73.13),'END 3: Ф. защита = (10+13+36+9+3)×1.03 = 73.13 (сейчас '+d.pDef.toFixed(2)+')');
+assert(near(d.atkSpd,33.99),'AGI 3: скорость атаки = (30+3)×1.0×1.03 = 33.99 (сейчас '+d.atkSpd.toFixed(2)+')');
 assert(near(d.buffDurationFlat,0.3),'SPR 3: +0.3 с к длительности баффов (сейчас '+d.buffDurationFlat+')');
 w.openCharacter();w.switchCharTab('stats');
 assert(w.document.getElementById('derived-stats-list').textContent.includes('+0.3 с'),'плоская прибавка длительности баффов видна в статах');
@@ -49,8 +49,8 @@ const rate={
  slash:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_slash"),buildPlayerCombatant())'),
  crush:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_crush"),buildPlayerCombatant())')
 };
-assert(rate.slash===2207,'базовая атака: 2207 мс (сейчас '+rate.slash+')');
-assert(rate.crush===4192,'timeMult Сокрушения 1.9 → 4192 мс (сейчас '+rate.crush+')');
+assert(rate.slash===1765,'базовая атака: 1765 мс (сейчас '+rate.slash+')');
+assert(rate.crush===3354,'timeMult Сокрушения 1.9 → 3354 мс (сейчас '+rate.crush+')');
 
 /* 4. Бой с крысой с нуля: 2–3 удара, враг не бьёт в начале боя */
 function cleanupFight(){
@@ -61,7 +61,7 @@ function cleanupFight(){
 ev('state.currentHp=state.currentHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
 assert(ev('combat.enemies[0].nextActionAt')===2800,'крыса планирует первый укус через 2800 мс');
-assert(ev('combat.playerNextActionAt')===rate.slash,'игрок планирует первый удар через интервал оружия (2207 мс)');
+assert(ev('combat.playerNextActionAt')===rate.slash,'игрок планирует первый удар через интервал оружия (1765 мс)');
 function runFight(maxTicks){
  const events={enemyHits:[],enemyLosses:[],playerLosses:[]};
  let lastE=ev('combat.enemies[0].hp'),lastP=ev('combat.allies[0].hp'),ticks=0;
@@ -77,12 +77,12 @@ function runFight(maxTicks){
 }
 const r1=runFight();
 assert(ev('combat.finished') && ev('combat.enemies[0].hp')===0,'крыса побеждена');
-assert(r1.enemyLosses.length===2,'крыса умирает за 2 удара (сейчас '+r1.enemyLosses.length+', урон '+r1.enemyLosses.map(x=>x.dmg).join('+')+')');
-assert(r1.enemyLosses[0].t===2400,'первый удар игрока не раньше 2207 мс (тик 2400)');
+assert(r1.enemyLosses.length===3,'крыса умирает за 3 удара (сейчас '+r1.enemyLosses.length+', урон '+r1.enemyLosses.map(x=>x.dmg).join('+')+')');
+assert(r1.enemyLosses[0].t===1800,'первый удар игрока не раньше 1765 мс (тик 1800)');
 assert(r1.playerLosses.length>=1 && r1.playerLosses[0]>=2800,'крыса впервые бьёт не раньше 2800 мс');
 assert(ev('state.xp')===25 && ev('state.credits')===52,'награда за крысу: 25 XP и 2 кр.');
 const hpAfter=ev('state.currentHp');
-assert(hpAfter>=25,'после крысы осталось много HP ('+hpAfter+')');
+assert(hpAfter>0&&hpAfter>=Math.floor(ev('calcDerivedStats(state.baseStats,state.equipped).maxHp')*0.5),'после крысы осталось много HP ('+hpAfter+')');
 cleanupFight();
 
 /* 5. Прогрессия с нуля: новая таблица опыта и 2 уровень */
@@ -122,7 +122,7 @@ assert(ev('JSON.stringify(state.skillQueue)')==='["w_crush",null,null,null]','о
 assert(ev('state.skillPoints')===1,'осталось 1 очко умений');
 ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
-assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Сокрушению — через 4192 мс (timeMult 1.9)');
+assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Сокрушению — через 3354 мс (timeMult 1.9)');
 assert(ev('combat.playerPending.sk.id')==='w_crush','в начале боя выбран слот очереди с Сокрушением');
 ev('combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=10;');
 let firstHitT=0;
@@ -130,7 +130,7 @@ for(let i=0;i<30&&!ev('combat.finished');i++){
  ev('combatTick()');
  if(!firstHitT&&ev('combat.enemies[0].hp')<10)firstHitT=ev('combat.currentTime');
 }
-assert(firstHitT===4200,'Сокрушение применяется на тике 4200 мс, а не мгновенно');
+assert(firstHitT===3400,'Сокрушение применяется на тике 3400 мс, а не мгновенно');
 assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Сокрушение добивает крысу');
 cleanupFight();
 

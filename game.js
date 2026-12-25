@@ -365,6 +365,10 @@ const item=state.inventory[idx];
 if(item.slot==='consumable'){useConsumable(itemId);return}
 if(item.slot==='talisman'){showToast(L('Талисман вставляется в браслет','Talismans are inserted into a bracelet'));return}
 let slot=item.slot;
+if(slot==='earring'||slot==='ring'){
+ const pair=slot==='earring'?['earring1','earring2']:['ring1','ring2'];
+ slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
+}
 if(item.twoHanded){
 if(state.equipped.weapon2){
 state.inventory.push(state.equipped.weapon2);
@@ -417,24 +421,6 @@ if(state.currentHp>maxHp)state.currentHp=maxHp;
 saveState();
 renderAll();
 }
-function getItemSellPrice(item){
-let sum=0;
-if(item.pAtk)sum+=item.pAtk*2;
-if(item.mAtk)sum+=item.mAtk*2;
-if(item.dmgMin)sum+=(item.dmgMin+(item.dmgMax||0))*2;
-if(item.crit)sum+=item.crit*2;
-if(item.armHead)sum+=item.armHead*3;
-if(item.armChest)sum+=item.armChest*3;
-if(item.armBelly)sum+=item.armBelly*3;
-if(item.armLegs)sum+=item.armLegs*3;
-if(item.hp)sum+=item.hp*1.5;
-if(item.acrit)sum+=item.acrit*2;
-if(item.dodge)sum+=item.dodge*2;
-if(item.adodge)sum+=item.adodge*2;
-if(item.heal)sum+=item.heal*1.2;
-if(item.sockets)sum+=item.sockets*25;
-return Math.max(5,Math.floor(sum));
-}
 function sellFromInventory(itemId){
 const idx=state.inventory.findIndex(it=>it.id===itemId);
 if(idx<0)return;
@@ -483,10 +469,7 @@ function equipSlotClick(slot){
 const item=state.equipped[slot];
 if(!item)return;
 let body='<div class="skill-modal-head"><span class="skill-modal-icon">'+item.icon+'</span><div><div class="skill-modal-title">'+tr(item.name)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
-if(item.desc)body+='<div>'+tr(item.desc)+'</div>';
-if(item.speedMult)body+='<div>'+L('Скорость атаки','Attack speed')+': <strong>×'+item.speedMult.toFixed(1)+'</strong></div>';
-if(item.twoHanded)body+='<div style="color:#ff9b9b">'+L('Двуручное — блокирует второй слот','Two-handed — blocks the off-hand slot')+'</div>';
-if(item.sockets)body+='<div>'+L('Гнёзд под талисманы','Talisman sockets')+': <strong>'+item.sockets+'</strong></div>';
+body+=itemDescHtml(item);
 const actions=[];
 if(slot==='bracelet'&&item.sockets){
 actions.push({label:L('🔮 Открыть гнёзда','🔮 Open sockets'),primary:true,onClick:()=>showBraceletModal()});
@@ -527,7 +510,7 @@ let html='<div style="margin-bottom:6px;font-size:0.76rem;color:var(--muted)">'+
 talismans.forEach(t=>{
 html+='<button class="queue-picker-item" onclick="insertTalismanIntoSlot(\''+t.id+'\','+index+')">'+
 '<span class="qp-icon">'+t.icon+'</span>'+
-'<div><div class="qp-name">'+tr(t.name)+'</div><div class="qp-desc">'+tr(t.desc||'')+'</div></div>'+
+'<div><div class="qp-name">'+tr(t.name)+'</div><div class="qp-desc">'+itemDescHtml(t)+'</div></div>'+
 '</button>';
 });
 html+='</div>';
@@ -642,8 +625,8 @@ detail.className='inv-action-panel';
 detail.innerHTML=
 '<div class="item-detail-head"><span class="item-detail-icon">'+item.icon+'</span><span class="item-detail-title">'+tr(item.name)+'</span></div>'+
 '<div style="color:var(--muted);font-size:0.68rem">'+tr(SLOT_NAMES[item.slot]||item.slot)+(g.count>1?' • ×'+g.count:'')+'</div>'+
-'<div>'+tr(item.desc||'')+'</div>'+
-(item.speedMult?'<div style="font-size:0.68rem">'+L('Скорость','Speed')+': ×'+item.speedMult.toFixed(1)+'</div>':'')+
+itemDescHtml(item)+
+
 (isSocketed?'<div style="color:#63b3ed;font-size:0.68rem">'+L('Вставлен в браслет','Inserted into bracelet')+'</div>':'')+
 '<div class="inv-action-buttons">'+actionButtons+'</div>';
 }
@@ -970,7 +953,7 @@ if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Наж�
 const canBuy=state.credits>=offer.price;
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+offer.icon+'</span><span class="item-detail-title">'+tr(offer.name)+'</span></div>'+
-'<div>'+tr(offer.desc)+'</div>'+
+(offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
 '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('кр.','cr.')+'</strong></div>'+
 '<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
 if(typeof applyI18n==='function')applyI18n(grid.parentElement||grid);
@@ -1015,7 +998,7 @@ return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
 '<div>'+tr(r.desc)+'</div>'+
-'<div style="color:var(--accent)">'+tr(r.result.desc)+'</div>'+
+'<div style="color:var(--accent)">'+itemDescHtml(r.result)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
 '<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('🔨 Создать','🔨 Craft')+'</button></div>';
 }
@@ -1071,7 +1054,7 @@ return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
 '<div>'+tr(r.desc)+'</div>'+
-'<div style="color:var(--accent)">'+tr(r.result.desc)+'</div>'+
+'<div style="color:var(--accent)">'+itemDescHtml(r.result)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
 '<div>'+L('Требуемый навык: ','Required skill: ')+'<strong>'+r.reqLevel+'</strong> • '+L('Шанс искл.: ','Exceptional chance: ')+'<strong>'+getExceptionalChance()+'%</strong></div>'+
 '<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftBlacksmith(\''+r.id+'\')">'+(levelOk?L('🔥 Выковать','🔥 Forge'):L('Нужен ур. ','Requires Lv. ')+r.reqLevel)+'</button></div>';
@@ -1166,6 +1149,8 @@ html+=group(L('Скорость и прочее','Speed and Misc'),[
  [L('Шанс дропа','Drop Chance'),'+'+n1(d.dropChanceBonus)+'%'],
  [L('Шанс заточки','Enchant Chance'),'+'+Math.round((d.enchantChanceMult-1)*100)+'% <span class="dr-sub">(×'+d.enchantChanceMult.toFixed(2)+')</span>']
 ]);
+const activeSets=getActiveSets();
+if(activeSets.length){html+=group(L('Активные сеты','Active Sets'),activeSets.map(set=>[tr(set.name),describeSetBonuses(set,uiLang)]));}
 el.innerHTML=html;
 }
 function renderSkillsTab(){
