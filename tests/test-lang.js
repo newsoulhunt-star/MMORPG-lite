@@ -50,7 +50,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(q('#screen-creation').textContent.includes('Humans') && q('#screen-creation').textContent.includes('Male') && q('#screen-creation').textContent.includes('Base Class'),'раса, пол и класс переведены');
  w.confirmCreation();
  assert(w.eval('currentScreen')==='city','создание завершено');
- for(const label of ['Town Square','Forest','Tavern','Trade Quarter','Craft Quarter','Arena','Mine']){
+ for(const label of ['Town Square','Hunting Grounds','Tavern','Trade Quarter','Craft Quarter','Arena','Mine']){
   assert($('screen-city').textContent.includes(label),'карта города: '+label);
  }
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
@@ -112,9 +112,14 @@ const cyr=/[А-Яа-яЁё]/;
  w.switchTab('mine');
  assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:'),'шахта переведена');
  w.switchTab('city');
- /* бой на английском */
- w.switchTab('forest');
- assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS') && $('screen-forest').textContent.includes('Alpha Wolf'),'лес и босс переведены');
+ /* охотничьи угодья и бой на английском */
+ w.enterCityLocation('hunt');
+ assert(!cyr.test($('screen-hunt').textContent) && $('screen-hunt').textContent.includes('Hunting Grounds') && $('screen-hunt').textContent.includes('Dark Forest') && $('screen-hunt').textContent.includes('Lvl 1–10'),'охотничьи угодья переведены');
+ w.openHuntZone('forest');
+ assert(w.eval('currentScreen')==='forest' && !cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS') && $('screen-forest').textContent.includes('Alpha Wolf'),'лес и босс переведены');
+ w.leaveHuntZone();
+ assert(w.eval('currentScreen')==='hunt' && !cyr.test($('screen-hunt').textContent),'возврат в охотничьи угодья');
+ w.openHuntZone('forest');
  w.startCombat('rat','forest');
  assert(w.eval('currentScreen')==='combat' && w.eval('!!combat && !combat.finished'),'бой начался');
  assert($('combat-enemies').textContent.includes('Gray Rat') && $('combat-allies').textContent.includes('Hero'),'имена в бою переведены');

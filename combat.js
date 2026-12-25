@@ -333,27 +333,33 @@ function getSkillSchool(sk){return (sk&&sk.school==='magic')?'magic':'phys';}
 function clearRespawnTimer(){
 if(combat&&combat.respawnTimer){clearTimeout(combat.respawnTimer);combat.respawnTimer=null}
 }
-function pickEliteTrophy(preferred){
-const unowned=ELITE_TROPHIES.filter(id=>(state.materials[id]||0)<=0);
+function getZoneEliteTrophies(zoneId){
+const z=getHuntZone(zoneId);
+return (z&&Array.isArray(z.eliteTrophies)&&z.eliteTrophies.length)?z.eliteTrophies:ELITE_TROPHIES;
+}
+function pickEliteTrophy(preferred,zoneId){
+const pool=getZoneEliteTrophies(zoneId||'forest');
+const unowned=pool.filter(id=>(state.materials[id]||0)<=0);
 if(preferred&&(state.materials[preferred]||0)<=0)return preferred;
 if(unowned.length)return unowned[randInt(0,unowned.length-1)];
-return preferred||ELITE_TROPHIES[randInt(0,ELITE_TROPHIES.length-1)];
+return preferred||pool[randInt(0,pool.length-1)];
 }
 function startCombat(enemyId,source,isRespawn){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 let carryLogs=null;
 if(combat){carryLogs=Array.isArray(combat.logs)?combat.logs.slice():null;clearRespawnTimer();stopCombatTick();combat=null}
 if(state.currentHp<=0){showToast(L('У вас 0 HP. Обратитесь к знахарке','You have 0 HP. Visit the healer'),'error');return}
-const list=source==='forest'?FOREST_ENEMIES:ARENA_BOTS;
+const zone=isHuntZone(source)?HUNT_ZONES[source]:null;
+const list=zone?zone.enemies:ARENA_BOTS;
 const template=list.find(b=>b.id===enemyId);
 if(!template)return;
 if(template.isBoss&&state.bossCooldown&&state.bossCooldown[enemyId]>Date.now()){
 showToast(L('Босс восстанавливается: ','Boss is recovering: ')+Math.ceil((state.bossCooldown[enemyId]-Date.now())/1000)+L('с','s'),'error');
 return;
 }
-if(source==='forest'&&!template.isBoss){
-if(!isRespawn||!farmSession||farmSession.templateId!==enemyId){
-farmSession={templateId:enemyId,kills:0,credits:0,xp:0};
+if(zone&&!template.isBoss){
+if(!isRespawn||!farmSession||farmSession.templateId!==enemyId||farmSession.zoneId!==source){
+farmSession={templateId:enemyId,zoneId:source,kills:0,credits:0,xp:0};
 }
 }else{
 farmSession=null;
@@ -362,11 +368,11 @@ const player=buildPlayerCombatant();
 /* Штраф фарма ниже уровня: 3–5 разница — ×0.5 опыт/лут, 6+ — 0 опыта/лута; кредиты и квесты не штрафуются */
 const levelDiff=(state.level||1)-(template.level||1);
 let xpPenaltyMult=1,dropPenaltyMult=1,penaltyKind=null;
-if(source==='forest'&&levelDiff>=FARM_PENALTY_MIN_DIFF){
+if(zone&&levelDiff>=FARM_PENALTY_MIN_DIFF){
 if(levelDiff>=FARM_ZERO_DIFF){xpPenaltyMult=0;dropPenaltyMult=0;penaltyKind='zero'}
 else{xpPenaltyMult=0.5;dropPenaltyMult=0.5;penaltyKind='half'}
 }
-const elite=source==='forest'&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<ELITE_CHANCE;
+const elite=!!zone&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<ELITE_CHANCE;
 const enemy=buildCombatantFromTemplate(template,0,{elite});
 let drops=null;
 if(enemy.drops&&enemy.drops.length){
@@ -376,7 +382,7 @@ const rolls=randInt(2,3);
 const extra=[];
 for(let i=1;i<rolls;i++)enemy.drops.forEach(d=>extra.push(Object.assign({},d)));
 drops=drops.concat(extra);
-const trophy=pickEliteTrophy(template.trophy||null);
+const trophy=pickEliteTrophy(template.trophy||null,source);
 if(trophy)drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
 }
 }
@@ -934,7 +940,8 @@ playSound('victory');
 const source=combat.source;
 const templateId=combat.templateId;
 const isBoss=combat.isBoss;
-if(source==='forest'&&!isBoss){
+const huntZoneActive=isHuntZone(source);
+if(huntZoneActive&&!isBoss){
 /* НЕПРЕРЫВНЫЙ ФАРМ: зверь заменяется новым сразу после убийства.
    Баг-фикс: раньше проверялось !combat.finished, а finished уже был true,
    поэтому респавн никогда не происходил. */
@@ -953,15 +960,16 @@ addCombatLog('<span class="log-sys">'+L('Новый противник появ�
 const prev=combat;
 combat.respawnTimer=setTimeout(()=>{
 if(combat===prev&&currentScreen==='combat'){
-startCombat(templateId,'forest',true);
+startCombat(templateId,source,true);
 }
 },FOREST_RESPAWN_DELAY_MS);
 } else {
-const btnLabel=source==='forest'?L('Вернуться в Лес','Return to Forest'):L('Вернуться на Арену','Return to Arena');
+const huntZoneDef=getHuntZone(source);
+const btnLabel=huntZoneDef?L('Вернуться в ','Return to ')+L(huntZoneDef.nameRu,huntZoneDef.nameEn):L('Вернуться на Арену','Return to Arena');
 showModal(L('🏆 Победа!','🏆 Victory!'),
 '<div>'+L('Получено: ','Received: ')+'<strong>'+reward+L(' кр.',' cr.')+'</strong> '+L('и','and')+' <strong>'+combat.xpReward+' XP</strong>.</div>'+
 (dropped.length?'<div style="margin-top:4px" class="log-drop">🎁 '+dropResultsToText(dropped)+'</div>':''),
-[{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;showScreen(source);renderAll()}}]);
+[{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;if(huntZoneDef)openHuntZone(source);else{showScreen(source);renderAll()}}}]);
 }
 }
 function endCombatDefeat(){
@@ -1022,8 +1030,8 @@ const source=combat.source||'forest';
 combat=null;
 farmSession=null;
 saveState();
-showScreen(source);
-renderAll();
+if(isHuntZone(source))openHuntZone(source);
+else{showScreen(source);renderAll()}
 showToast(L('Вы покинули бой','You left the battle'));
 }
 function toggleCombatLog(force){
@@ -1206,7 +1214,7 @@ if(text)text.textContent=unit.hp+' / '+unit.maxHp;
 function renderFarmStrip(){
 const el=document.getElementById('farm-strip');
 if(!el)return;
-if(!combat||combat.source!=='forest'||combat.isBoss||!farmSession){
+if(!combat||!isHuntZone(combat.source)||combat.isBoss||!farmSession){
 el.style.display='none';
 return;
 }

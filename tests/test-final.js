@@ -70,6 +70,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  const firstCard=q('#forest-enemy-list .compact-card');
  assert(firstCard && firstCard.textContent.includes('Серая Крыса'),'rat is first in forest list');
  assert(ev('FOREST_ENEMIES[0].id')==='rat','rat is weakest first enemy');
+ w.Math.random=()=>0.5;
  w.startCombat('rat','forest');
  assert(ev('combat.enemies[0].name')==='Серая Крыса','rat combat starts');
  assert(ev('combat.enemies[0].maxHp')===60,'rat has 60 HP');

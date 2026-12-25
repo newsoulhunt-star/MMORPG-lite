@@ -17,8 +17,8 @@ const RU_EN={
 "Голова":"Head","Грудь":"Chest","Живот":"Belly","Ноги":"Legs",
 "Шлем":"Helmet","Маска":"Mask","Венец":"Crown","Нагрудник":"Chestplate","Нижние доспехи":"Leg Armor","Перчатки":"Gloves","Ботинки":"Boots","Пояс":"Belt","Плащ":"Cloak","Наплечники":"Shoulders","Оружие I":"Weapon I","Оружие II":"Weapon II","Амулет":"Amulet","Серьга I":"Earring I","Серьга II":"Earring II","Кольцо I":"Ring I","Кольцо II":"Ring II","Браслет":"Bracelet","Расходник":"Consumable","Талисман":"Talisman",
 /* локации */
-"🏰 Город":"🏰 City","🍺 Таверна":"🍺 Tavern","🏪 Торговый квартал":"🏪 Trade Quarter","🛒 Лавка чудес":"🛒 Wonder Shop","🛒 Лавка":"🛒 Shop","🌲 Лес":"🌲 Forest","⚔ Арена":"⚔ Arena","🛠 Ремесленный квартал":"🛠 Craft Quarter","⛏ Шахта":"⛏ Mine",
-"Лес":"Forest","🌲 Тёмный Лес":"🌲 Dark Forest","Таверна":"Tavern","Торговый квартал":"Trade Quarter","Лавка":"Shop","Лавка чудес":"Wonder Shop","Ремесленный квартал":"Craft Quarter","Арена":"Arena","Шахта":"Mine",
+"🏰 Город":"🏰 City","🍺 Таверна":"🍺 Tavern","🏪 Торговый квартал":"🏪 Trade Quarter","🛒 Лавка чудес":"🛒 Wonder Shop","🛒 Лавка":"🛒 Shop","🏹 Охотничьи угодья":"🏹 Hunting Grounds","⚔ Арена":"⚔ Arena","🛠 Ремесленный квартал":"🛠 Craft Quarter","⛏ Шахта":"⛏ Mine",
+"Охотничьи угодья":"Hunting Grounds","Тёмный лес":"Dark Forest","Таверна":"Tavern","Торговый квартал":"Trade Quarter","Лавка":"Shop","Лавка чудес":"Wonder Shop","Ремесленный квартал":"Craft Quarter","Арена":"Arena","Шахта":"Mine",
 /* классы, расы, умения и создание персонажа */
 "Люди":"Humans",
 "Универсальная раса: доступны Воин и Мистик.":"Versatile race: Warrior and Mystic available.",
@@ -216,7 +216,7 @@ Object.assign(RU_EN,{
 "Штраф фарма: опыт и лут ×0.5":"Farm penalty: XP and loot ×0.5",
 "штраф: без опыта/лута":"penalty: no XP/loot",
 "штраф ×0.5":"penalty ×0.5",
-"Цель: любой зверь в Тёмном лесу":"Target: any beast in the Dark Forest",
+"Цель: любой зверь в Тёмном лесу":"Target: any beast in the Dark Forest","Цель: любой зверь: ":"Target: any beast: ",
 "Цель: ":"Target: ",
 "Цель: уровень ":"Target: level ",
 "Сначала завершите: ":"Complete first: ",

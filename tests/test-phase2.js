@@ -43,6 +43,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('Object.keys(ARCHETYPES)').join(',')==='normal,tank,glass,caster,fast,elite,boss','архетипы сложности заданы');
  assert(ev('ARCHETYPES.tank.hpMult')===1.7&&ev('ARCHETYPES.fast.intervalMult')===0.75&&ev('ARCHETYPES.boss.xpMult')===15,'множители архетипов соответствуют GDD');
  assert(JSON.stringify(ev('FOREST_ENEMIES.map(e=>e.id)'))==='["rat","boar","wolf","bear","alpha_wolf"]','Тёмный лес: 4 моба + босс Альфа-волк');
+ assert(ev('FOREST_ENEMIES.map(e=>e.level).join(",")')==='2,4,6,8,10','уровни мобов леса: крыса 2, кабан 4, волк 6, медведь 8, альфа-волк 10');
+ assert(ev('isHuntZone("forest")&&!isHuntZone("arena")&&getHuntZone("forest")===HUNT_ZONES.forest&&findHuntEnemy("wolf").id==="wolf"')&&ev('FOREST_ENEMIES===HUNT_ZONES.forest.enemies&&ELITE_TROPHIES===HUNT_ZONES.forest.eliteTrophies'),'реестр зон охоты: HUNT_ZONES и обратная совместимость леса');
  assert(ev('FOREST_ENEMIES.find(e=>e.id==="rat").xp')===25&&ev('FOREST_ENEMIES.find(e=>e.id==="boar").xp')===42&&ev('FOREST_ENEMIES.find(e=>e.id==="wolf").xp')===44&&ev('FOREST_ENEMIES.find(e=>e.id==="bear").xp')===73&&ev('FOREST_ENEMIES.find(e=>e.id==="alpha_wolf").xp')===1305,'XP мобов леса согласован с архетипами');
  const mech=ev('FOREST_ENEMIES.find(e=>e.id==="alpha_wolf").mechanic');
  assert(mech&&mech.id==='alpha_howl'&&mech.circlesMin===2&&mech.circlesMax===3&&mech.timerMsMin===3000&&mech.timerMsMax===4000&&mech.damageMult===2.4&&mech.bonusPct===0.10,'механика Альфа-волка: 2–3 круга, 3–4 с, урон ×2.4, бонус 10%');
@@ -118,13 +120,13 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(wolf.maxHp===90&&near(wolf.pAtk,8.1)&&wolf.attackIntervalMs===1125&&ev('combat.xpReward')===44,'архетип быстрого (волк): HP/атака ×0.9, интервал ×0.75, XP 44');
  cleanup();
  /* Штраф фарма diff 3–5: опыт и лут ×0.5, кредиты/квесты без штрафа */
- ev('state.level=4;state.xp=0;saveState();');
+ ev('state.level=6;state.xp=0;saveState();');
  start('rat');
  assert(ev('combat.penaltyKind')==='half'&&ev('combat.xpReward')===13&&ev('combat.rewardCredits')===2&&ev('combat.dropPenaltyMult')===0.5,'diff 3–5: опыт 25→13, лут ×0.5, кредиты 2 без штрафа');
  assert(ev('combat.logs.join(" ")').includes('Фарм ниже уровня'),'предупреждение о штрафе пишется в лог боя');
  cleanup();
  /* diff 6+: опыт 0, лута нет, элитка не спавнится даже при Math.random=0 */
- ev('state.level=7;state.xp=0;state.currentHp=999;');
+ ev('state.level=8;state.xp=0;state.currentHp=999;');
  w.Math.random=()=>0;
  start('rat');
  assert(ev('combat.penaltyKind')==='zero'&&ev('combat.xpReward')===0&&ev('combat.rewardCredits')===2&&!ev('combat.enemies[0].isElite'),'diff 6+: 0 опыта, без элитки и лута, кредиты 2');

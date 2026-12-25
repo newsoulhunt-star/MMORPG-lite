@@ -76,7 +76,7 @@ const ALL_SLOTS=[
 'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet'
 ];
 const CITY_LOCATIONS=[
-{id:'forest',short:'Лес',name:'🌲 Тёмный Лес',icon:'🌲',x:50,y:12,target:'forest'},
+{id:'hunt',short:'Охотничьи угодья',name:'🏹 Охотничьи угодья',icon:'🏹',x:50,y:12,target:'hunt'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},
 {id:'trade',short:'Торговый квартал',name:'🏪 Торговый квартал',icon:'🏪',x:78,y:30,target:'trade'},
 {id:'craft',short:'Ремесленный квартал',name:'🛠 Ремесленный квартал',icon:'🛠',x:20,y:64,target:'craft'},
@@ -266,29 +266,45 @@ rewardCredits:25,xp:50},
 {id:'shadow_cutthroat',name:'Ловкий Головорез',classLabel:'Головорез',level:2,avatar:'🥷',attackIntervalMs:1500,weaponSound:'dagger_swish',hp:120,pAtk:9,pDef:18,critChance:10,critResist:0,
 rewardCredits:45,xp:100}
 ];
-/* Тёмный лес 1–10: hp/pAtk — базовые до множителей архетипа (ARCHETYPES), XP = round(baseXp(ур.) × archetype.xpMult) */
-const FOREST_ENEMIES=[
-{id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:1,archetype:'normal',trophy:'rat_alpha_fang',avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
-drops:[{matId:'leather',chance:0.3,min:1,max:1}],
-xp:25,rewardCredits:2},
-{id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:2,archetype:'tank',trophy:'boar_trophy_tusk',avatar:'🐗',attackIntervalMs:2200,weaponSound:'beast_bite',hp:76,pAtk:8,pDef:16,critChance:5,critResist:0,
-drops:[{matId:'boar_tusk',chance:0.75,min:1,max:2},{matId:'leather',chance:0.6,min:1,max:2}],
-xp:42,rewardCredits:5},
-{id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:4,archetype:'fast',trophy:'silver_wolf_pelt',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:100,pAtk:9,pDef:14,critChance:8,critResist:0,
-drops:[{matId:'wolf_pelt',chance:0.7,min:1,max:2},{matId:'leather',chance:0.5,min:1,max:2}],
-xp:44,rewardCredits:10},
-{id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:6,archetype:'tank',trophy:'bear_trophy_claw',avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:129,pAtk:18,pDef:20,critChance:8,critResist:0,
-drops:[{matId:'bear_claw',chance:0.7,min:1,max:2},{matId:'leather',chance:0.6,min:2,max:3}],
-xp:73,rewardCredits:20},
-{id:'alpha_wolf',name:'Альфа-волк',classLabel:'Вожак стаи',level:10,archetype:'boss',avatar:'🐺',attackIntervalMs:2500,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:560,pAtk:22,pDef:26,critChance:12,critResist:0,
-drops:[
-{matId:'alpha_pelt',chance:0.8,min:2,max:4}
-],
-xp:1305,rewardCredits:250,
-mechanic:{id:'alpha_howl',name:'Яростный вой',icon:'🐺',firstDelayMs:3500,intervalMs:9000,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.4,bonusPct:0.10}}
-];
-/* Коллекционные трофеи редких элитных мобов леса (приоритет — ещё не собранные) */
-const ELITE_TROPHIES=['rat_alpha_fang','boar_trophy_tusk','silver_wolf_pelt','bear_trophy_claw'];
+/* Охотничьи угодья: каждая зона — запись HUNT_ZONES; бой, квесты, дроп и элитки читают её по id.
+   hp/pAtk — базовые до множителей архетипа (ARCHETYPES), XP = round(baseXp(ур.) × archetype.xpMult). */
+const HUNT_ZONES={
+forest:{
+ id:'forest',icon:'🌲',nameRu:'Тёмный лес',nameEn:'Dark Forest',minLevel:1,maxLevel:10,
+ descRu:'Логово лесных зверей: от серых крыс до вожака стаи.',
+ descEn:'Lair of forest beasts: from gray rats to the pack leader.',
+ eliteTrophies:['rat_alpha_fang','boar_trophy_tusk','silver_wolf_pelt','bear_trophy_claw'],
+ enemies:[
+ {id:'rat',name:'Серая Крыса',classLabel:'Зверь',level:2,archetype:'normal',trophy:'rat_alpha_fang',avatar:'🐀',attackIntervalMs:2800,weaponSound:'beast_bite',hp:60,pAtk:4,pDef:10,critChance:5,critResist:0,
+ drops:[{matId:'leather',chance:0.3,min:1,max:1}],
+ xp:25,rewardCredits:2},
+ {id:'boar',name:'Дикий Кабан',classLabel:'Зверь',level:4,archetype:'tank',trophy:'boar_trophy_tusk',avatar:'🐗',attackIntervalMs:2200,weaponSound:'beast_bite',hp:76,pAtk:8,pDef:16,critChance:5,critResist:0,
+ drops:[{matId:'boar_tusk',chance:0.75,min:1,max:2},{matId:'leather',chance:0.6,min:1,max:2}],
+ xp:42,rewardCredits:5},
+ {id:'wolf',name:'Серый Волк',classLabel:'Зверь',level:6,archetype:'fast',trophy:'silver_wolf_pelt',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:100,pAtk:9,pDef:14,critChance:8,critResist:0,
+ drops:[{matId:'wolf_pelt',chance:0.7,min:1,max:2},{matId:'leather',chance:0.5,min:1,max:2}],
+ xp:44,rewardCredits:10},
+ {id:'bear',name:'Бурый Медведь',classLabel:'Зверь',level:8,archetype:'tank',trophy:'bear_trophy_claw',avatar:'🐻',attackIntervalMs:3000,weaponSound:'beast_growl',hp:129,pAtk:18,pDef:20,critChance:8,critResist:0,
+ drops:[{matId:'bear_claw',chance:0.7,min:1,max:2},{matId:'leather',chance:0.6,min:2,max:3}],
+ xp:73,rewardCredits:20},
+ {id:'alpha_wolf',name:'Альфа-волк',classLabel:'Вожак стаи',level:10,archetype:'boss',avatar:'🐺',attackIntervalMs:2500,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:560,pAtk:22,pDef:26,critChance:12,critResist:0,
+ drops:[
+ {matId:'alpha_pelt',chance:0.8,min:2,max:4}
+ ],
+ xp:1305,rewardCredits:250,
+ mechanic:{id:'alpha_howl',name:'Яростный вой',icon:'🐺',firstDelayMs:3500,intervalMs:9000,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.4,bonusPct:0.10}}
+ ]
+}
+};
+const FOREST_ENEMIES=HUNT_ZONES.forest.enemies;
+const ELITE_TROPHIES=HUNT_ZONES.forest.eliteTrophies;
+function getHuntZone(id){return (id&&HUNT_ZONES[id])||null}
+function isHuntZone(id){return !!id&&Object.prototype.hasOwnProperty.call(HUNT_ZONES,id)}
+function findHuntEnemy(enemyId,zoneId){
+ if(zoneId&&isHuntZone(zoneId)){const e=HUNT_ZONES[zoneId].enemies.find(x=>x.id===enemyId);if(e)return e}
+ for(const zid of Object.keys(HUNT_ZONES)){const e=HUNT_ZONES[zid].enemies.find(x=>x.id===enemyId);if(e)return e}
+ return null;
+}
 const MATERIALS={
 boar_tusk:{name:'Кабаний клык',icon:'🦷',desc:'Острый клык.',sellPrice:25},
 wolf_pelt:{name:'Волчья шкура',icon:'🐺',desc:'Прочная шкура.',sellPrice:35},

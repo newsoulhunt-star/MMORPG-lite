@@ -807,11 +807,15 @@ function getQuestProgressText(qid){
 const q=QUESTS[qid];
 if(!q||!q.goal)return '';
 if(q.goal.type==='kill'){
-const t=FOREST_ENEMIES.find(e=>e.id===q.goal.enemyId);
+const t=findHuntEnemy(q.goal.enemyId);
 return t?L('Цель: ','Target: ')+tr(t.name):'';
 }
 if(q.goal.type==='level')return L('Цель: уровень ','Target: level ')+(q.goal.level||1)+' ('+Math.min(state.level,q.goal.level||1)+'/'+(q.goal.level||1)+')';
-if(q.goal.type==='kill_any')return L('Цель: любой зверь в Тёмном лесу','Target: any beast in the Dark Forest');
+if(q.goal.type==='kill_any'){
+const z=getHuntZone(q.goal.zone);
+if(q.goal.zone==='forest')return L('Цель: любой зверь в Тёмном лесу','Target: any beast in the Dark Forest');
+return L('Цель: любой зверь: ','Target: any beast: ')+(z?L(z.nameRu,z.nameEn):'');
+}
 return '';
 }
 function completeQuest(qid){
@@ -1233,12 +1237,46 @@ card.innerHTML=
 botListEl.appendChild(card);
 });
 }
+function openHuntZone(zoneId){
+if(!getHuntZone(zoneId))return;
+huntZone=zoneId;
+showScreen('forest');
+renderAll();
+}
+function leaveHuntZone(){
+if(combat&&!combat.finished)return;
+enterCityLocation('hunt');
+}
+function renderHuntGrounds(){
+const title=document.getElementById('hunt-title');
+if(title)title.textContent='🏹 '+L('Охотничьи угодья','Hunting Grounds');
+const note=document.getElementById('hunt-note');
+if(note)note.textContent=L('Выберите зону охоты: в карточках указаны диапазон уровней и состав зоны.','Choose a hunting zone: cards show the level range and zone roster.');
+const wrap=document.getElementById('hunt-zone-list');
+if(!wrap)return;
+wrap.innerHTML='';
+Object.keys(HUNT_ZONES).forEach(zid=>{
+const z=HUNT_ZONES[zid];
+const card=document.createElement('div');
+card.className='compact-card';
+card.innerHTML='<div class="compact-card-head"><span class="compact-card-icon">'+z.icon+'</span><span class="compact-card-name">'+L(z.nameRu,z.nameEn)+'</span><span class="compact-card-lvl">Lvl '+z.minLevel+'–'+z.maxLevel+'</span></div>'+
+'<div style="font-size:0.66rem;color:var(--muted);margin:2px 0 4px">'+L(z.descRu,z.descEn)+'</div>'+
+'<button class="btn" data-hunt-zone="'+zid+'">'+L('Войти','Enter')+'</button>';
+card.querySelector('[data-hunt-zone]').onclick=function(){openHuntZone(zid)};
+wrap.appendChild(card);
+});
+}
 function renderForestLobby(){
+const zone=getHuntZone(huntZone)||HUNT_ZONES.forest;
+const titleEl=document.getElementById('forest-title');
+if(titleEl)titleEl.textContent=zone.icon+' '+L(zone.nameRu,zone.nameEn);
+const backEl=document.getElementById('forest-back-btn');
+if(backEl)backEl.textContent='← '+L('Охотничьи угодья','Hunting Grounds');
 const listEl=document.getElementById('forest-enemy-list');
 if(!listEl)return;
 listEl.innerHTML='';
 const now=Date.now();
-FOREST_ENEMIES.forEach(enemy=>{
+(zone.enemies||[]).forEach(enemy=>{
 let cdSec=0;
 if(enemy.isBoss&&state.bossCooldown&&state.bossCooldown[enemy.id]>now){
 cdSec=Math.ceil((state.bossCooldown[enemy.id]-now)/1000);
@@ -1247,7 +1285,7 @@ const card=document.createElement('div');
 card.className='compact-card'+(enemy.isBoss?' boss':'');
 let btnHtml=cdSec>0
 ?'<button class="btn" disabled>⏳ '+cdSec+' '+L('с','s')+'</button>'
-:'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\'forest\')">'+L('🏹 Охотиться','🏹 Hunt')+'</button>';
+:'<button class="btn" onclick="startCombat(\''+enemy.id+'\',\''+zone.id+'\')">'+L('🏹 Охотиться','🏹 Hunt')+'</button>';
 const mechHtml=enemy.isBoss&&enemy.mechanic?'<div class="compact-card-note">'+enemy.mechanic.icon+' '+tr(enemy.mechanic.name)+L(': кликайте по кругам, чтобы блокировать и наносить урон',': tap the circles to block and deal damage')+'</div>':'';
 card.innerHTML=
 (enemy.isBoss?'<div class="compact-card-boss-tag">'+L('🐺 БОСС','🐺 BOSS')+'</div>':'')+
@@ -1261,7 +1299,7 @@ btnHtml;
 listEl.appendChild(card);
 });
 const noteEl=document.getElementById('forest-note');
-if(noteEl)noteEl.textContent=L('Редкий элитный противник (3%): усиленные статы, двойные кредиты, больше лута и коллекционный трофей. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits, extra loot and a collectible trophy. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
+if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойные кредиты, больше лута и коллекционный трофей. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double credits, extra loot and a collectible trophy. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
 }
 function renderDerivedStatsList(d){
 const el=document.getElementById('derived-stats-list');
@@ -1626,6 +1664,7 @@ renderHeader();
 updateHud();
 renderCity();
 renderTavern();
+renderHuntGrounds();
 renderTrade();
 renderShop();
 renderCharacter();
@@ -1692,7 +1731,7 @@ validateState();
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
 invSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';craftNpc='crafter';craftRecipeSelected=null;invSubTab='gear';charTab='inventory';
-characterReturnScreen='city';miningCooldownUntil=0;
+characterReturnScreen='city';miningCooldownUntil=0;huntZone='forest';
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
 const hint=document.querySelector('.login-hint');

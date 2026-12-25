@@ -281,6 +281,7 @@ let invSubTab='gear';
 let invSelected=null;
 let miningCooldownUntil=0;
 let forestTimer=null;
+let huntZone='forest';
 let creationClass=null;
 let creationRace='human';
 let creationGender='male';
