@@ -68,7 +68,10 @@ miningSkill:{level:1,xp:0},
 bossCooldown:{},
 skillCooldowns:{},
 quests:getDefaultQuests(),
-skillQueue:[null,null,null,null]
+skillQueue:[null,null,null,null],
+mayorLetterSeen:false,
+tavernIntroShown:false,
+questTracker:{collapsed:true}
 };
 }
 function loadState(){
@@ -228,6 +231,10 @@ while(state.braceletSockets.length<socketCount)state.braceletSockets.push(null);
 if(!state.quests)state.quests=getDefaultQuests();
 const dq=getDefaultQuests();
 Object.keys(dq).forEach(k=>{if(!state.quests[k]||typeof state.quests[k].status!=='string')state.quests[k]=dq[k]});
+if(typeof state.mayorLetterSeen!=='boolean')state.mayorLetterSeen=false;
+if(typeof state.tavernIntroShown!=='boolean')state.tavernIntroShown=false;
+if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true};
+if(typeof state.questTracker.collapsed!=='boolean')state.questTracker.collapsed=true;
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};

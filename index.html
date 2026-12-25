@@ -78,6 +78,10 @@
 </div>
 <span class="hud-gold">💰 <span id="hdr-credits">4031</span></span>
 </div>
+<div id="quest-tracker" class="quest-tracker">
+<button id="quest-tracker-btn" class="hud-btn" onclick="toggleQuestTracker()" title="Квест-трекер / Quest tracker">📜</button>
+<div id="quest-tracker-panel" class="quest-tracker-panel" style="display:none"></div>
+</div>
 </header>
 <section id="screen-creation" class="screen">
 <div class="card">
@@ -128,6 +132,7 @@
 </div>
 <div class="npc-box">
 <div class="npc-avatar">🧙‍♂️</div>
+<span id="npc-quest-badge-aldric" class="npc-quest-badge" style="display:none">!</span>
 <div class="dialogue-box">
 <div class="npc-name">Магистр Алдрик</div>
 <div class="npc-role">Хранитель библиотеки</div>

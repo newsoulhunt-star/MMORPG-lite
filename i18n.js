@@ -89,7 +89,25 @@ const RU_EN={
 /* подписи итоговых параметров */
 "Атака":"Attack","Ф. атака (pAtk)":"P. Attack (pAtk)","М. атака (mAtk)":"M. Attack (mAtk)","Шанс крита":"Crit Chance","Сила крита":"Crit Power","Ф. пробивание":"P. Penetration","М. пробивание":"M. Penetration","Мощн. физ. умений":"Phys. Skill Power","Мощн. маг. умений":"Magic Skill Power","Дабл-атака (физ.)":"Double Attack (phys.)","Двойной каст (маг.)":"Double Cast (magic)","Защита и здоровье":"Defense and Health","Здоровье":"Health","Регенерация":"Regeneration","Ф. защита":"P. Defense","М. защита":"M. Defense","Снижение урона":"Damage Reduction","Сопрот. криту":"Crit Resist","Эффект лечения":"Healing Effect","Длит. баффов":"Buff Duration","Эффект баффов":"Buff Effect","Сопрот. дебаффам":"Debuff Resist","Скорость и прочее":"Speed and Misc","Скор. атаки":"Attack Speed","Скор. каста":"Cast Speed","Сниж. КД физ. умений":"Phys. Skill Cooldown","Сниж. КД маг. умений":"Magic Skill Cooldown","Шанс дропа":"Drop Chance","Шанс заточки":"Enchant Chance",
 /* единицы */
-"рейт.":"rating","резист":"resist","HP/с":"HP/s","с":"s","0.0с":"0.0s","золота":"gold","стат":"stats","умений":"skills","эффект":"effect"
+"рейт.":"rating","резист":"resist","HP/с":"HP/s","с":"s","0.0с":"0.0s","золота":"gold","стат":"stats","умений":"skills","эффект":"effect",
+/* задачи 1: письмо мэра, таверна, трекер квестов */
+"Письмо мэра":"Mayor letter",
+"Уважаемый странник!":"Dear wanderer!",
+"Мы знаем, что ты пришёл в Старый Город.":"We know you have arrived in the Old City.",
+"Совет: загляни в таверну — за первое задание дают награду и опыт.":"Tip: visit the tavern — the first quest gives a reward and XP.",
+"Перейти к таверне":"Go to the tavern",
+"Сюжетный диалог":"Story dialog",
+"Хочешь принять первое задание?":"Do you want to accept the first quest?",
+"Принять задание":"Accept quest",
+"Позже":"Later",
+"Принято":"Accepted",
+"Квест-трекер":"Quest tracker",
+"Скрыть трекер":"Hide tracker",
+"Показать трекер":"Show tracker",
+"Активные квесты":"Active quests",
+"Нет активных квестов.":"No active quests.",
+"К таверне":"Go to the tavern",
+"Закрыть":"Close"
 };
 Object.assign(RU_EN,{
 "Кровотечение":"Bleed",

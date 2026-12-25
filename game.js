@@ -30,6 +30,7 @@ if(tabId==='forest'){
 if(!forestTimer)forestTimer=setInterval(()=>{if(currentScreen==='forest')renderForestLobby()},1000);
 }else if(forestTimer){clearInterval(forestTimer);forestTimer=null}
 if(typeof applyI18n==='function'&&el)applyI18n(el);
+if(tabId==='tavern'&&!state.tavernIntroShown){state.tavernIntroShown=true;saveState();showTavernIntroDialog();}
 if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){if(!soundMuted&&typeof startMenuMusic==='function')startMenuMusic()}else if(typeof stopMenuMusic==='function')stopMenuMusic();
 }
 function openCharacter(){
@@ -228,9 +229,17 @@ const p=calcDerivedStats(state.baseStats,state.equipped);
 state.currentHp=p.maxHp;
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
+const hadLetter=state.mayorLetterSeen;
+state.mayorLetterSeen=true;
 saveState();
 showScreen('city');
 renderAll();
+if(!hadLetter){
+showModal(L('Письмо мэра','Mayor letter'),
+'<div>'+L('Уважаемый странник!','Dear wanderer!')+'<br>'+L('Мы знаем, что ты пришёл в Старый Город.','We know you have arrived in the Old City.')+'<br>'+L('Совет: загляни в таверну — за первое задание дают награду и опыт.','Tip: visit the tavern — the first quest gives a reward and XP.')+'</div>',
+[{label:L('К таверне','Go to the tavern'),primary:true,onClick:()=>{showScreen('tavern');renderAll();}},
+{label:L('Закрыть','Close'),onClick:()=>{}}]);
+}
 }
 /* ============ CLASS / SKILLS ============ */
 function getActiveSkill(skillId){
@@ -832,6 +841,7 @@ if(!isQuestUnlocked(qid)){showToast(getQuestLockReason(qid)||L('Сначала �
 state.quests[qid].status='active';
 if(state.quests[qid].ready===undefined)state.quests[qid].ready=false;
 saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
+renderQuestTracker();
 }
 function checkQuestReady(qid){
 const q=QUESTS[qid];
@@ -1005,6 +1015,8 @@ btn.style.left=loc.x+'%';
 btn.style.top=loc.y+'%';
 btn.onclick=function(){enterCityLocation(loc.target)};
 btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-label">'+tr(loc.short)+'</span>';
+if(getQuestNodeBadge(loc.target))btn.innerHTML+='<span class="node-badge">!</span>';
+if(loc.target==='tavern'&&state.mayorLetterSeen)btn.classList.add('tavern-glow');
 nodesWrap.appendChild(btn);
 });
 }
@@ -1022,6 +1034,66 @@ const pz=getQuestZoneId(q.after);
 if(pz)return pz;
 }
 return 'forest';
+}
+function hasAvailableQuest(){
+return Object.keys(QUESTS).some(qid=>{
+if(!isQuestUnlocked(qid))return false;
+const st=state.quests[qid];
+return !st||st.status==='none';
+});
+}
+function getQuestNodeBadge(target){
+const qids=Object.keys(QUESTS).filter(qid=>{
+if(!isQuestUnlocked(qid))return false;
+const st=state.quests[qid];
+if(st&&st.status!=='none')return false;
+if(target==='tavern')return qid.indexOf('story')===0;
+if(target==='hunt')return isHuntZone(getQuestZoneId(qid));
+return getQuestZoneId(qid)===target;
+});
+return qids.length?L('Новый доступный квест','New quest available'):null;
+}
+function setTavernNpcBadges(){
+const b=document.getElementById('npc-quest-badge-aldric');
+if(b)b.style.display=hasAvailableQuest()?'block':'none';
+}
+function showTavernIntroDialog(){
+showModal(L('Сюжетный диалог','Story dialog'),
+'<div>'+L('Магистр Алдрик: ','Magister Aldric: ')+L('Хочешь принять первое задание?','Do you want to accept the first quest?')+'</div>',
+[{label:L('Принять задание','Accept quest'),primary:true,onClick:()=>{if(isQuestUnlocked('story1'))acceptQuest('story1');closeModal();}},
+{label:L('Позже','Later'),onClick:()=>{}}]);
+}
+function getQuestTrackerActive(){
+const ids=[];
+Object.keys(QUESTS).forEach(qid=>{
+const st=state.quests[qid];
+if(st&&(st.status==='active'||st.ready===true))ids.push(qid);
+});
+return ids;
+}
+function renderQuestTracker(){
+const btn=document.getElementById('quest-tracker-btn');
+const panel=document.getElementById('quest-tracker-panel');
+if(!btn||!panel)return;
+const collapsed=state.questTracker?state.questTracker.collapsed!==false:true;
+btn.title=tr(L('Квест-трекер','Quest tracker'));
+const active=getQuestTrackerActive();
+const hasWork=active.length>0;
+btn.classList.toggle('pulse',hasWork);
+btn.textContent='📜';
+panel.style.display=collapsed?'none':'block';
+if(!collapsed){
+let html='<div>'+L('Активные квесты','Active quests')+'</div>';
+if(active.length){
+active.forEach(qid=>{const q=QUESTS[qid];html+='<div class="qt-row">'+tr(q.name)+': '+(state.quests[qid].ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</div>';});
+}else{html+='<div>'+L('Нет активных квестов.','No active quests.')+'</div>';}
+panel.innerHTML=html;
+}
+}
+function toggleQuestTracker(){
+if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true};
+state.questTracker.collapsed=!state.questTracker.collapsed;
+renderQuestTracker();
 }
 function renderTavern(){
 const container=document.getElementById('tavern-quests');
@@ -1071,6 +1143,7 @@ details.appendChild(card);
 });
 container.appendChild(details);
 });
+setTavernNpcBadges();
 }
 function isJewelryShopItem(it){
  if(!it||typeof it!=='object')return false;
@@ -1789,6 +1862,7 @@ renderCharacter();
 renderCraftQuarter();
 renderMine();
 renderWorkshop();
+renderQuestTracker();
 if(!combat){
 renderArenaLobby();
 renderForestLobby();
