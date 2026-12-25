@@ -865,39 +865,33 @@ if(leveled)showToast(L('Навык добычи: ур. ','Mining skill: Lv. ')+s
 else showToast(L('Добыто: ','Mined: ')+tr(ore.name),'success');
 setTimeout(()=>{if(currentScreen==='mine')renderMine()},850);
 }
-function craftBlacksmith(recipeId){
-const r=BLACKSMITH_RECIPES.find(x=>x.id===recipeId);
-if(!r)return;
-if(state.blacksmithSkill.level<r.reqLevel){showToast(L('Нужен навык кузнеца ур. ','Blacksmith skill required: Lv. ')+r.reqLevel,'error');return}
-const matsOk=Object.keys(r.cost).every(m=>(state.materials[m]||0)>=r.cost[m]);
-if(!matsOk){showToast(L('Недостаточно руды','Not enough ore'),'error');return}
-Object.keys(r.cost).forEach(m=>{state.materials[m]-=r.cost[m]});
-const chance=getExceptionalChance();
-const isExc=Math.random()*100<chance;
-let item=JSON.parse(JSON.stringify(r.result));
-if(isExc)item=makeExceptionalItem(item);
-state.inventory.push(item);
-addBlacksmithXp(30);
-saveState();
-renderAll();
-if(isExc){
-showModal(L('✨ Исключительный предмет!','✨ Exceptional Item!'),
-'<div>'+L('Вы выковали ','You forged ')+'<strong>'+itemDisplayName(item)+'</strong>!'+L('<br>Характеристики улучшены на 20%.','<br>Stats improved by 20%.')+'</div>',
-[{label:'OK',primary:true,onClick:()=>{}}]);
-} else {
-showToast(L('Создано: ','Created: ')+itemDisplayName(item),'success');
+function findCraftRecipe(recipeId){
+for(const npcId of Object.keys(CRAFT_NPCS)){
+const r=(CRAFT_NPCS[npcId].recipes||[]).find(x=>x.id===recipeId);
+if(r)return r;
 }
+return null;
 }
 function craftRecipe(recipeId){
-const recipe=RECIPES.find(r=>r.id===recipeId);
+const recipe=findCraftRecipe(recipeId);
 if(!recipe)return;
-const canCraft=Object.keys(recipe.cost).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]);
+const cost=recipe.cost||{};
+const canCraft=Object.keys(cost).every(matId=>(state.materials[matId]||0)>=cost[matId]);
 if(!canCraft){showToast(L('Недостаточно материалов','Not enough materials'),'error');return}
-Object.keys(recipe.cost).forEach(matId=>{state.materials[matId]-=recipe.cost[matId]});
-state.inventory.push(JSON.parse(JSON.stringify(recipe.result)));
+Object.keys(cost).forEach(matId=>{state.materials[matId]-=cost[matId]});
+let item=JSON.parse(JSON.stringify(recipe.result));
+if(typeof recipe.exceptionalChance==='number'&&recipe.exceptionalChance>0&&Math.random()*100<recipe.exceptionalChance)item=makeExceptionalItem(item);
+state.inventory.push(item);
 saveState();
-showToast(L('Создано: ','Created: ')+tr(recipe.name),'success');
+if(item.quality==='exceptional'){
 renderAll();
+showModal(L('✨ Исключительный предмет!','✨ Exceptional Item!'),
+'<div>'+L('Вы создали ','You crafted ')+'<strong>'+itemDisplayName(item)+'</strong>!'+L('<br>Характеристики улучшены на 20%.','<br>Stats improved by 20%.')+'</div>',
+[{label:'OK',primary:true,onClick:()=>{}}]);
+}else{
+showToast(L('Создано: ','Created: ')+itemDisplayName(item),'success');
+renderAll();
+}
 }
 
 /* ============ RENDERERS ============ */
@@ -1122,25 +1116,72 @@ chip.innerHTML='<span style="font-size:0.78rem">'+mat.icon+'</span><span>'+tr(ma
 el.appendChild(chip);
 });
 }
-function renderCraftsman(){
-renderMaterialsStrip('craft-materials');
-const grid=document.getElementById('recipe-grid');
+function renderCraftQuarter(){
+const title=document.getElementById('craft-title');
+if(title)title.textContent='🛠 '+L('Ремесленный квартал','Craft Quarter');
+const wrap=document.getElementById('craft-quarter-npcs');
+if(!wrap)return;
+wrap.innerHTML='';
+Object.keys(CRAFT_NPCS).forEach(npcId=>{
+const n=CRAFT_NPCS[npcId];
+const card=document.createElement('div');
+card.className='compact-card';
+card.innerHTML='<div class="compact-card-head"><span class="compact-card-icon">'+n.icon+'</span><span class="compact-card-name">'+L(n.nameRu,n.nameEn)+'</span></div>'+
+'<div style="font-size:0.66rem;color:var(--muted);margin:2px 0 4px">'+L(n.roleRu,n.roleEn)+'</div>'+
+'<button class="btn" data-craft-npc="'+npcId+'">'+L('Войти','Enter')+'</button>';
+card.querySelector('[data-craft-npc]').onclick=function(){openCraftNpc(npcId)};
+wrap.appendChild(card);
+});
+}
+function getCraftNpcDef(npcId){return CRAFT_NPCS[npcId]||CRAFT_NPCS.crafter}
+function openCraftNpc(npcId){
+if(!CRAFT_NPCS[npcId])return;
+craftNpc=npcId;craftRecipeSelected=null;
+showScreen('workshop');
+renderWorkshop();
+}
+function leaveWorkshop(){
+craftRecipeSelected=null;
+enterCityLocation('craft');
+}
+function renderWorkshop(){
+const n=getCraftNpcDef(craftNpc);
+const title=document.getElementById('workshop-title');
+if(title)title.textContent=n.icon+' '+L(n.nameRu,n.nameEn);
+const back=document.getElementById('workshop-back-btn');
+if(back)back.textContent='← '+L('Ремесленный квартал','Craft Quarter');
+const vIcon=document.getElementById('workshop-vendor-icon');
+if(vIcon)vIcon.textContent=n.npcIcon;
+const vName=document.getElementById('workshop-vendor-name');
+if(vName)vName.textContent=L(n.npcRu,n.npcEn);
+const viName=document.getElementById('workshop-vendor-info-name');
+if(viName)viName.textContent=n.npcIcon+' '+L(n.npcRu,n.npcEn);
+const viDesc=document.getElementById('workshop-vendor-info-desc');
+if(viDesc)viDesc.textContent=L(n.descRu,n.descEn);
+renderMaterialsStrip('workshop-materials');
+const grid=document.getElementById('workshop-recipe-grid');
 if(!grid)return;
 grid.innerHTML='';
-RECIPES.forEach(recipe=>{
-const canCraft=Object.keys(recipe.cost).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]);
+const recipes=Array.isArray(n.recipes)?n.recipes:[];
+recipes.forEach(recipe=>{
+const canCraft=Object.keys(recipe.cost||{}).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]);
 const btn=document.createElement('button');
-btn.className='compact-item'+(recipeSelected===recipe.id?' selected':'');
-btn.onclick=function(){recipeSelected=recipe.id;renderCraftsman()};
+btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
+btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop()};
 btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+tr(recipe.name)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });
-const detail=document.getElementById('recipe-detail');
+const detail=document.getElementById('workshop-detail');
 if(!detail)return;
-const r=RECIPES.find(x=>x.id===recipeSelected);
-if(!r){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на рецепт.','Tap a recipe.');return}
-const canCraft=Object.keys(r.cost).every(matId=>(state.materials[matId]||0)>=r.cost[matId]);
-const costHtml=Object.keys(r.cost).map(matId=>{
+const r=recipes.find(x=>x.id===craftRecipeSelected);
+if(!r){
+detail.className='inv-action-panel empty';
+detail.innerHTML=recipes.length?L('Нажмите на рецепт.','Tap a recipe.'):'<div>'+L('Рецептов пока нет.','No recipes yet.')+'</div><div style="color:var(--muted);font-size:0.68rem;margin-top:4px">'+L('Ассортимент будет пополняться.','The assortment will be expanded.')+'</div>';
+return;
+}
+const cost=Object.keys(r.cost||{});
+const canCraft=cost.every(matId=>(state.materials[matId]||0)>=r.cost[matId]);
+const costHtml=cost.map(matId=>{
 const need=r.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
 const cls=have>=need?'have-enough':'not-enough';
 return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+have+'/'+need+'</span>';
@@ -1150,7 +1191,7 @@ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'
 '<div>'+tr(r.desc)+'</div>'+
 '<div style="color:var(--accent)">'+itemDescHtml(r.result)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('🔨 Создать','🔨 Craft')+'</button></div>';
+'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('Создать','Craft')+'</button></div>';
 }
 function renderMine(){
 const info=document.getElementById('mine-skill-info');
@@ -1174,41 +1215,7 @@ card.innerHTML=
 list.appendChild(card);
 });
 }
-function renderBlacksmith(){
-const info=document.getElementById('blacksmith-skill-info');
-const grid=document.getElementById('blacksmith-recipe-grid');
-const detail=document.getElementById('blacksmith-detail');
-if(!info||!grid||!detail)return;
-const bs=state.blacksmithSkill;
-const need=blacksmithXpNeeded(bs.level);
-info.innerHTML=L('Навык «Кузнец»: ','Skill “Blacksmith”: ')+'<strong>'+L('ур. ','Lv. ')+bs.level+'</strong> • '+L('Опыт: ','XP: ')+'<strong>'+bs.xp+' / '+(bs.level>=10?L('МАКС','MAX'):need)+'</strong> • '+L('Шанс искл.: ','Exceptional chance: ')+'<strong>'+getExceptionalChance()+'%</strong>';
-grid.innerHTML='';
-BLACKSMITH_RECIPES.forEach(recipe=>{
-const canCraft=bs.level>=recipe.reqLevel&&Object.keys(recipe.cost).every(m=>(state.materials[m]||0)>=recipe.cost[m]);
-const btn=document.createElement('button');
-btn.className='compact-item'+(blacksmithSelected===recipe.id?' selected':'');
-btn.onclick=function(){blacksmithSelected=recipe.id;renderBlacksmith()};
-btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+tr(recipe.name)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
-grid.appendChild(btn);
-});
-const r=BLACKSMITH_RECIPES.find(x=>x.id===blacksmithSelected);
-if(!r){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на рецепт.','Tap a recipe.');return}
-const levelOk=bs.level>=r.reqLevel;
-const matsOk=Object.keys(r.cost).every(m=>(state.materials[m]||0)>=r.cost[m]);
-const canCraft=levelOk&&matsOk;
-const costHtml=Object.keys(r.cost).map(m=>{
-const need=r.cost[m];const have=state.materials[m]||0;const mat=MATERIALS[m];
-const cls=have>=need?'have-enough':'not-enough';
-return '<span class="recipe-cost-item '+cls+'">'+mat.icon+' '+tr(mat.name)+': '+have+'/'+need+'</span>';
-}).join('');
-detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
-'<div>'+tr(r.desc)+'</div>'+
-'<div style="color:var(--accent)">'+itemDescHtml(r.result)+'</div>'+
-'<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+costHtml+'</div>'+
-'<div>'+L('Требуемый навык: ','Required skill: ')+'<strong>'+r.reqLevel+'</strong> • '+L('Шанс искл.: ','Exceptional chance: ')+'<strong>'+getExceptionalChance()+'%</strong></div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftBlacksmith(\''+r.id+'\')">'+(levelOk?L('🔥 Выковать','🔥 Forge'):L('Нужен ур. ','Requires Lv. ')+r.reqLevel)+'</button></div>';
-}
+
 function renderArenaLobby(){
 const botListEl=document.getElementById('bot-list');
 if(!botListEl)return;
@@ -1622,9 +1629,9 @@ renderTavern();
 renderTrade();
 renderShop();
 renderCharacter();
-renderCraftsman();
+renderCraftQuarter();
 renderMine();
-renderBlacksmith();
+renderWorkshop();
 if(!combat){
 renderArenaLobby();
 renderForestLobby();
@@ -1684,7 +1691,7 @@ state=getDefaultState();
 validateState();
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
-invSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';recipeSelected=null;blacksmithSelected=null;invSubTab='gear';charTab='inventory';
+invSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';craftNpc='crafter';craftRecipeSelected=null;invSubTab='gear';charTab='inventory';
 characterReturnScreen='city';miningCooldownUntil=0;
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();

@@ -109,7 +109,6 @@
 <path d="M50 50 L80 60"></path>
 <path d="M50 50 L20 64"></path>
 <path d="M50 50 L34 86"></path>
-<path d="M50 50 L66 86"></path>
 </svg>
 <div class="map-center"><span>📍</span>Площадь</div>
 <div id="city-map-nodes"></div>
@@ -184,20 +183,11 @@
 </div>
 </div>
 </section>
-<section id="screen-craftsman" class="screen">
+<section id="screen-craft" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">🔨 Мастерская Ремесленника</span></div>
+<div class="card-header"><span class="card-title" id="craft-title"></span></div>
 <div class="card-body">
-<div class="vendor-bar">
-<button class="vendor-chip" onclick="toggleVendorInfo('craftsman')"><span class="vendor-avatar">🧔</span><span class="vendor-name">Мастер Борг</span><span class="vendor-chevron">▾</span></button>
-</div>
-<div id="vendor-info-craftsman" class="vendor-info" style="display:none">
-<div class="vendor-info-name">🧔 Мастер Борг</div>
-<div class="vendor-info-desc">«Принёс шкуры и клыки? Сделаю крепкое снаряжение.»</div>
-</div>
-<div class="materials-strip" id="craft-materials"></div>
-<div class="compact-grid" id="recipe-grid"></div>
-<div id="recipe-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
+<div id="craft-quarter-npcs" class="compact-cards cols-3"></div>
 </div>
 </div>
 </section>
@@ -210,20 +200,20 @@
 </div>
 </div>
 </section>
-<section id="screen-blacksmith" class="screen">
+<section id="screen-workshop" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">🔥 Кузница</span></div>
+<div class="card-header"><span class="card-title" id="workshop-title"></span><button class="btn-secondary" id="workshop-back-btn" onclick="leaveWorkshop()"></button></div>
 <div class="card-body">
 <div class="vendor-bar">
-<button class="vendor-chip" onclick="toggleVendorInfo('blacksmith')"><span class="vendor-avatar">🧔‍♂️</span><span class="vendor-name">Кузнец Дорин</span><span class="vendor-chevron">▾</span></button>
+<button class="vendor-chip" onclick="toggleVendorInfo('workshop')"><span class="vendor-avatar" id="workshop-vendor-icon"></span><span class="vendor-name" id="workshop-vendor-name"></span><span class="vendor-chevron">▾</span></button>
 </div>
-<div id="vendor-info-blacksmith" class="vendor-info" style="display:none">
-<div class="vendor-info-name">🧔‍♂️ Кузнец Дорин</div>
-<div class="vendor-info-desc">«Руда — основа. Иногда выходит нечто исключительное!»</div>
+<div id="vendor-info-workshop" class="vendor-info" style="display:none">
+<div class="vendor-info-name" id="workshop-vendor-info-name"></div>
+<div class="vendor-info-desc" id="workshop-vendor-info-desc"></div>
 </div>
-<div class="skills-info" id="blacksmith-skill-info">Навык «Кузнец»: <strong>ур. 6</strong> • Опыт: <strong>180 / 240</strong> • Шанс искл.: <strong>25%</strong></div>
-<div class="compact-grid" id="blacksmith-recipe-grid"></div>
-<div id="blacksmith-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на рецепт.</div>
+<div class="materials-strip" id="workshop-materials"></div>
+<div class="compact-grid" id="workshop-recipe-grid"></div>
+<div id="workshop-detail" class="inv-action-panel empty" style="margin-top:6px"></div>
 </div>
 </div>
 </section>

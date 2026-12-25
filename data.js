@@ -79,10 +79,9 @@ const CITY_LOCATIONS=[
 {id:'forest',short:'Лес',name:'🌲 Тёмный Лес',icon:'🌲',x:50,y:12,target:'forest'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},
 {id:'trade',short:'Торговый квартал',name:'🏪 Торговый квартал',icon:'🏪',x:78,y:30,target:'trade'},
-{id:'craftsman',short:'Мастерская',name:'🔨 Мастерская',icon:'🔨',x:20,y:64,target:'craftsman'},
+{id:'craft',short:'Ремесленный квартал',name:'🛠 Ремесленный квартал',icon:'🛠',x:20,y:64,target:'craft'},
 {id:'arena',short:'Арена',name:'⚔ Арена',icon:'⚔',x:80,y:60,target:'arena'},
-{id:'mine',short:'Шахта',name:'⛏ Шахта',icon:'⛏',x:34,y:86,target:'mine'},
-{id:'blacksmith',short:'Кузница',name:'🔥 Кузница',icon:'🔥',x:66,y:86,target:'blacksmith'}
+{id:'mine',short:'Шахта',name:'⛏ Шахта',icon:'⛏',x:34,y:86,target:'mine'}
 ];
 /* Расы и пол: пока играбельны только люди, остальные расы — тизеры на будущее */
 const RACES={
@@ -309,8 +308,15 @@ const ORES=[
 {id:'iron_ore',name:'Железная руда',icon:'⚙️',reqLevel:3,xp:25},
 {id:'mithril_ore',name:'Мифриловая руда',icon:'💎',reqLevel:5,xp:40}
 ];
-const BLACKSMITH_RECIPES=[];
-const RECIPES=[];
+/* Ремесленный квартал: три НПС, ассортимент рецептов наполняется вручную */
+const CRAFTER_RECIPES=[]; /* крафтер: оружие и доспехи */
+const ALCHEMIST_RECIPES=[]; /* алхимик: зелья усиления и улучшенные зелья лечения */
+const JEWELER_RECIPES=[]; /* ювелир: бижутерия и аксессуары */
+const CRAFT_NPCS={
+crafter:{id:'crafter',icon:'⚒️',nameRu:'Крафтер',nameEn:'Crafter',roleRu:'Крафт оружия и доспехов',roleEn:'Weapons & armor crafting',npcIcon:'🧑‍🏭',npcRu:'Мастер Гаррет',npcEn:'Master Garrett',descRu:'«Кую оружие и доспехи на заказ.»',descEn:'“I forge weapons and armor to order.”',recipes:CRAFTER_RECIPES},
+alchemist:{id:'alchemist',icon:'⚗️',nameRu:'Алхимик',nameEn:'Alchemist',roleRu:'Зелья усиления и улучшенные зелья лечения',roleEn:'Buff elixirs & improved healing potions',npcIcon:'🧙‍♀️',npcRu:'Алхимик Веста',npcEn:'Alchemist Vesta',descRu:'«Варю зелья усиления и улучшенные зелья лечения.»',descEn:'“I brew buff elixirs and improved healing potions.”',recipes:ALCHEMIST_RECIPES},
+jeweler:{id:'jeweler',icon:'💎',nameRu:'Ювелир',nameEn:'Jeweler',roleRu:'Бижутерия и аксессуары',roleEn:'Jewelry & accessories',npcIcon:'🧝‍♀️',npcRu:'Ювелир Лира',npcEn:'Jeweler Lyra',descRu:'«Делаю бижутерию и аксессуары.»',descEn:'“I craft jewelry and accessories.”',recipes:JEWELER_RECIPES}
+};
 function ngShopPrice(it){
  let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
  return Math.max(20,Math.round(sum));

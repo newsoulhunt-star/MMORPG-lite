@@ -22,7 +22,7 @@ function makeBuild(w,cfg){
  }
  if(gear==='crafted'){
   for(const [slot,id] of [['helmet','hunter_helmet'],['armor','wolf_jacket'],['boots','bear_paws']]){
-   const it=w.eval(`(()=>{const arr=[...RECIPES,...BLACKSMITH_RECIPES].map(r=>r.result).find(x=>x.id==='${id}');return arr?JSON.parse(JSON.stringify(arr)):null})()`);
+   const it=w.eval(`(()=>{const arr=[].find(x=>x.id==='${id}');return arr?JSON.parse(JSON.stringify(arr)):null})()`);
    if(it)w.eval(`state.equipped.${slot}=${JSON.stringify(it)};`);
   }
  }

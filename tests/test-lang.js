@@ -50,7 +50,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(q('#screen-creation').textContent.includes('Humans') && q('#screen-creation').textContent.includes('Male') && q('#screen-creation').textContent.includes('Base Class'),'раса, пол и класс переведены');
  w.confirmCreation();
  assert(w.eval('currentScreen')==='city','создание завершено');
- for(const label of ['Town Square','Forest','Tavern','Trade Quarter','Workshop','Arena','Mine','Forge']){
+ for(const label of ['Town Square','Forest','Tavern','Trade Quarter','Craft Quarter','Arena','Mine']){
   assert($('screen-city').textContent.includes(label),'карта города: '+label);
  }
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
@@ -100,12 +100,18 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('inv-detail').textContent.includes("Healer's Tonic") && $('inv-detail').textContent.includes('Restores 25 HP.') && $('inv-detail').textContent.includes('Use') && $('inv-detail').textContent.includes('Sell'),'детали предмета в инвентаре переведены');
  assert(!cyr.test($('inv-detail').textContent) && !cyr.test($('doll-area').textContent),'инвентарь и кукла без русских строк');
  w.closeCharacter();
- w.switchTab('craftsman');
- assert(!cyr.test($('screen-craftsman').textContent) && $('screen-craftsman').textContent.includes("Tap a recipe."),'мастерская переведена');
+ w.enterCityLocation('craft');
+ assert(!cyr.test($('screen-craft').textContent) && $('screen-craft').textContent.includes('Craft Quarter') && $('screen-craft').textContent.includes('Crafter') && $('screen-craft').textContent.includes('Alchemist') && $('screen-craft').textContent.includes('Jeweler'),'ремесленный квартал переведён');
+ for(const [npcId,npcName] of [['crafter','Master Garrett'],['alchemist','Alchemist Vesta'],['jeweler','Jeweler Lyra']]){
+  w.openCraftNpc(npcId);
+  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('screen-workshop').textContent.includes('No recipes yet.'),'ремесленник переведён: '+npcId);
+ }
+ w.leaveWorkshop();
+ assert(w.eval('currentScreen')==='craft' && !cyr.test($('screen-craft').textContent),'возврат в ремесленный квартал');
+ w.switchTab('city');
  w.switchTab('mine');
  assert(!cyr.test($('screen-mine').textContent) && $('mine-skill-info').textContent.includes('Skill “Mining”:'),'шахта переведена');
- w.switchTab('blacksmith');
- assert(!cyr.test($('screen-blacksmith').textContent) && $('screen-blacksmith').textContent.includes('Skill “Blacksmith”:') && $('screen-blacksmith').textContent.includes('Exceptional chance:'),'кузница переведена');
+ w.switchTab('city');
  /* бой на английском */
  w.switchTab('forest');
  assert(!cyr.test($('screen-forest').textContent) && $('screen-forest').textContent.includes('Gray Rat') && $('screen-forest').textContent.includes('BOSS') && $('screen-forest').textContent.includes('Alpha Wolf'),'лес и босс переведены');

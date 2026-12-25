@@ -65,7 +65,6 @@ inventory:JSON.parse(JSON.stringify(STARTER_ITEMS)),
 materials:(()=>{const m={};Object.keys(MATERIALS).forEach(k=>{m[k]=0});return m})(),
 skills:getDefaultSkills(),
 miningSkill:{level:1,xp:0},
-blacksmithSkill:{level:1,xp:0},
 bossCooldown:{},
 skillCooldowns:{},
 quests:getDefaultQuests(),
@@ -216,7 +215,6 @@ Object.keys(dq).forEach(k=>{if(!state.quests[k]||typeof state.quests[k].status!=
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
-if(!state.blacksmithSkill)state.blacksmithSkill={level:1,xp:0};
 if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
 if(!GENDERS[state.gender])state.gender='male';
 if(!CLASSES[state.classId])state.classId='warrior';
@@ -277,8 +275,8 @@ let charTab='inventory';
 let shopSelectedOffer=null;
 let shopVendor='wonder';
 let shopTab='consumables';
-let recipeSelected=null;
-let blacksmithSelected=null;
+let craftNpc='crafter';
+let craftRecipeSelected=null;
 let invSubTab='gear';
 let invSelected=null;
 let miningCooldownUntil=0;
@@ -296,7 +294,6 @@ const FOREST_RESPAWN_DELAY_MS=800;
 function getPlayerLevel(){return state.level||1}
 function xpNeeded(level){if(level>=MAX_LEVEL)return Infinity;return XP_TABLE[level-1]||0}
 function miningXpNeeded(level){return level*20}
-function blacksmithXpNeeded(level){return level*40}
 function getActiveSets(equippedObj){
  const eq=equippedObj||((typeof state!=='undefined'&&state)?state.equipped:null)||{};
  const owned={};
@@ -549,15 +546,6 @@ while(ms.level<10&&ms.xp>=miningXpNeeded(ms.level)){ms.xp-=miningXpNeeded(ms.lev
 if(ms.level>=10)ms.xp=0;
 return leveled;
 }
-function addBlacksmithXp(amount){
-const bs=state.blacksmithSkill;
-bs.xp+=amount;
-let leveled=false;
-while(bs.level<10&&bs.xp>=blacksmithXpNeeded(bs.level)){bs.xp-=blacksmithXpNeeded(bs.level);bs.level++;leveled=true}
-if(bs.level>=10)bs.xp=0;
-return leveled;
-}
-function getExceptionalChance(){return Math.min(40,10+(state.blacksmithSkill.level-1)*3)}
 /* Авто-описания предметов: строки строятся строго из фактических статов (без скрытых бонусов) */
 function itemLang(lang){return (lang||(typeof uiLang!=='undefined'?uiLang:'ru'))==='en'?'en':'ru'}
 function itemNum(v){return String(Math.round(v*100)/100)}
