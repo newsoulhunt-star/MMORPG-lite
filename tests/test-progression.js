@@ -25,15 +25,15 @@ w.confirmCreation();
 assert(ev('currentScreen')==='city','после создания — город');
 assert(ev('state.classId')==='warrior' && ev('state.level')===1,'создан Воин 1 уровня');
 const eq=ev('state.equipped');
-assert(eq.weapon1===null&&eq.weapon2===null&&eq.helmet===null&&eq.armor===null&&eq.boots===null,'снаряжение удалено: старт без экипировки');
+assert(eq.weapon1&&eq.weapon1.id==='st_short_sword'&&eq.weapon2===null&&eq.helmet&&eq.helmet.id==='st_hood'&&eq.armor&&eq.armor.id==='st_shirt'&&eq.pants&&eq.pants.id==='st_pants'&&eq.boots&&eq.boots.id==='st_boots'&&eq.gloves&&eq.gloves.id==='st_gloves'&&eq.ring1&&eq.ring2&&eq.earring1&&eq.earring2&&eq.amulet&&eq.amulet.id==='st_necklace','Воин стартует в стартовом NG-наборе');
 assert(ev('state.inventory.length')===0,'в сумке не осталось стартовых вещей');
 assert(ev('state.baseStats.str')===13,'10 свободных очков вложены в STR');
 
 /* 2. Плоские + процентные бонусы статов */
 const d=ev('calcDerivedStats(state.baseStats,state.equipped)');
-assert(near(d.pAtk,20.34),'STR 13: Ф. атака = (5+0+13)×1.13 = 20.34 (сейчас '+d.pAtk.toFixed(2)+')');
+assert(near(d.pAtk,29.38),'STR 13 + меч 8: Ф. атака = (5+8+13)×1.13 = 29.38 (сейчас '+d.pAtk.toFixed(2)+')');
 assert(d.maxHp===23,'END 3: HP = floor((20+3)×1.03) = 23 (сейчас '+d.maxHp+')');
-assert(near(d.pDef,13.39),'END 3: Ф. защита = (10+0+3)×1.03 = 13.39 (сейчас '+d.pDef.toFixed(2)+')');
+assert(near(d.pDef,101.97),'END 3 + лёгкие доспехи 86: Ф. защита = (10+86+3)×1.03 = 101.97 (сейчас '+d.pDef.toFixed(2)+')');
 assert(near(d.atkSpd,33.99),'AGI 3: скорость атаки = (30+3)×1.0×1.03 = 33.99 (сейчас '+d.atkSpd.toFixed(2)+')');
 assert(near(d.buffDurationFlat,0.3),'SPR 3: +0.3 с к длительности баффов (сейчас '+d.buffDurationFlat+')');
 w.openCharacter();w.switchCharTab('stats');

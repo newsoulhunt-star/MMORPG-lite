@@ -213,9 +213,16 @@ state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
 state.equipped=getDefaultEquipped();
 state.inventory=[];
 getStarterItems(creationClass).forEach(it=>{
- const copy=JSON.parse(JSON.stringify(it));
- if(copy.slot&&ALL_SLOTS.includes(copy.slot))state.equipped[copy.slot]=copy;
- else state.inventory.push(copy);
+ const copy=normalizeItem(JSON.parse(JSON.stringify(it)));
+ let slot=copy.slot;
+ if(slot==='ring'||slot==='earring'){
+  const pair=slot==='earring'?['earring1','earring2']:['ring1','ring2'];
+  slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
+ }
+ if(slot&&ALL_SLOTS.includes(slot)){
+  if(state.equipped[slot])state.inventory.push(state.equipped[slot]);
+  state.equipped[slot]=copy;
+ } else state.inventory.push(copy);
 });
 const p=calcDerivedStats(state.baseStats,state.equipped);
 state.currentHp=p.maxHp;
