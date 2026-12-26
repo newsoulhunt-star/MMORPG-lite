@@ -56,7 +56,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
  w.switchTab('tavern');
  assert(!cyr.test($('screen-tavern').textContent),'таверна без русских строк');
- for(const s of ['The Drunken Boar Tavern','First Hunt','Defeat any beast in the Dark Forest.']){
+ for(const s of ['The Drunken Boar Tavern','Hunter’s First Step','At dawn, enter the Dark Forest and defeat any beast that dares to bar your way.']){
   assert($('screen-tavern').textContent.includes(s),'таверна: '+s);
  }
  /* квест ещё не принят: проверим кнопку Accept, затем примем квест */

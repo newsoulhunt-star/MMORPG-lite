@@ -319,9 +319,11 @@ container.appendChild(toast);
 const dur=duration||2400;
 setTimeout(()=>{toast.style.animation='toastOut .2s ease forwards';setTimeout(()=>toast.remove(),200)},dur);
 }
-function showModal(title,bodyHtml,actions){
+function showModal(title,bodyHtml,actions,options){
 const backdrop=document.getElementById('modal-backdrop');
 if(!backdrop)return;
+const win=backdrop.querySelector('.modal-window');
+if(win)win.className='modal-window'+(options&&options.className?' '+options.className:'');
 document.getElementById('modal-title').textContent=title;
 document.getElementById('modal-body').innerHTML=bodyHtml;
 const actionsEl=document.getElementById('modal-actions');

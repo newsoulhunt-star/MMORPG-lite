@@ -668,7 +668,8 @@ btn.style.left=loc.x+'%';
 btn.style.top=loc.y+'%';
 btn.onclick=function(){enterCityLocation(loc.target)};
 btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-label">'+tr(loc.short)+'</span>';
-if(getQuestNodeBadge(loc.target))btn.innerHTML+='<span class="node-badge">!</span>';
+const marker=getQuestNodeMarker(loc.target);
+if(marker)btn.innerHTML+=questMarkerHtml(marker,'node-badge');
 if(loc.target==='tavern'&&state.mayorLetterSeen)btn.classList.add('tavern-glow');
 nodesWrap.appendChild(btn);
 });
@@ -688,32 +689,53 @@ if(pz)return pz;
 }
 return 'forest';
 }
-function hasAvailableQuest(){
-return Object.keys(QUESTS).some(qid=>{
-if(!isQuestUnlocked(qid))return false;
+function getQuestMarker(qid){
+const q=QUESTS[qid];
+if(!q||!isQuestUnlocked(qid))return null;
 const st=state.quests[qid];
-return !st||st.status==='none';
-});
+const status=st&&st.status?st.status:'none';
+if(status==='completed')return null;
+const repeat=!!q.repeatable;
+if(status==='none'){
+return {symbol:'!',tone:'available',priority:repeat?2:3,repeat:repeat,label:repeat?L('Доступно повторяемое задание','Repeatable quest available'):L('Доступен новый квест','New quest available')};
 }
-function getQuestNodeBadge(target){
+if(status==='active'){
+if(checkQuestReady(qid))return {symbol:'?',tone:'ready',priority:repeat?5:6,repeat:repeat,label:L('Квест готов к сдаче','Quest ready to turn in')};
+return {symbol:'…',tone:'active',priority:1,repeat:repeat,label:L('Квест в процессе','Quest in progress')};
+}
+return null;
+}
+function pickQuestMarker(qids){
+let best=null;
+(qids||[]).forEach(qid=>{const m=getQuestMarker(qid);if(m&&(!best||m.priority>best.priority))best=m});
+return best;
+}
+function questMarkerHtml(marker,extraClass){
+if(!marker)return '';
+const cls='quest-marker quest-marker-'+marker.tone+(marker.repeat?' quest-marker-repeat':'');
+return '<span class="'+extraClass+' '+cls+'" title="'+marker.label+'">'+marker.symbol+'</span>';
+}
+function getQuestNodeMarker(target){
 const qids=Object.keys(QUESTS).filter(qid=>{
-if(!isQuestUnlocked(qid))return false;
-const st=state.quests[qid];
-if(st&&st.status!=='none')return false;
 if(target==='tavern')return qid.indexOf('story')===0;
 if(target==='hunt')return isHuntZone(getQuestZoneId(qid));
 return getQuestZoneId(qid)===target;
 });
-return qids.length?L('Новый доступный квест','New quest available'):null;
+return pickQuestMarker(qids);
+}
+function hasAvailableQuest(){
+return Object.keys(QUESTS).some(qid=>{const m=getQuestMarker(qid);return m&&m.symbol==='!'});
+}
+function getQuestNodeBadge(target){
+const m=getQuestNodeMarker(target);
+return m?m.label:null;
+}
+function getZoneQuestMarker(zoneId){
+return pickQuestMarker(Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zoneId));
 }
 function getZoneQuestBadge(zoneId){
-const has=Object.keys(QUESTS).some(qid=>{
-if(!isQuestUnlocked(qid))return false;
-const st=state.quests[qid];
-if(st&&st.status!=='none')return false;
-return getQuestZoneId(qid)===zoneId;
-});
-return has?L('Новый доступный квест','New quest available'):null;
+const m=getZoneQuestMarker(zoneId);
+return m?m.label:null;
 }
 function isChainHidden(qid){
 const q=QUESTS[qid];
@@ -723,12 +745,21 @@ return !prev||prev.status!=='completed';
 }
 function setTavernNpcBadges(){
 const b=document.getElementById('npc-quest-badge-aldric');
-if(b)b.style.display=hasAvailableQuest()?'block':'none';
+if(!b)return;
+const m=pickQuestMarker(Object.keys(QUESTS).filter(qid=>qid.indexOf('story')===0));
+if(!m){b.style.display='none';return}
+b.style.display='block';
+b.textContent=m.symbol;
+b.title=m.label;
+b.className='npc-quest-badge quest-marker quest-marker-'+m.tone+(m.repeat?' quest-marker-repeat':'');
 }
 function showTavernIntroDialog(){
-showModal(L('Сюжетный диалог','Story dialog'),
-'<div>'+L('Магистр Алдрик: ','Magister Aldric: ')+L('Хочешь принять первое задание?','Do you want to accept the first quest?')+'</div>',
-[{label:L('Принять задание','Accept quest'),primary:true,onClick:()=>{if(isQuestUnlocked('story1'))acceptQuest('story1');closeModal();}},
+const body='<div class="dialogue-scene">'+
+'<div class="dialogue-quote">«'+L('Приветствую, странник. Старый Город давно не видел столь смелого взгляда. Тёмный лес уже пробудился — прими первое испытание, и пусть твой клинок не дрогнет.','Greetings, wanderer. The Old City has not seen such a bold gaze in many a year. The Dark Forest has already stirred — take up the first trial, and may your blade hold true.')+'»</div>'+
+'<div class="dialogue-speaker">— '+L('Магистр Алдрик','Magister Aldric')+'</div>'+
+'</div>';
+showModal(L('Разговор у очага','Fireside Talk'),body,
+[{label:L('Принять испытание','Take up the trial'),primary:true,onClick:()=>{if(isQuestUnlocked('story1'))acceptQuest('story1');closeModal();}},
 {label:L('Позже','Later'),onClick:()=>{}}]);
 }
 function getQuestTrackerActive(){
@@ -744,17 +775,27 @@ const btn=document.getElementById('quest-tracker-btn');
 const panel=document.getElementById('quest-tracker-panel');
 if(!btn||!panel)return;
 const collapsed=state.questTracker?state.questTracker.collapsed!==false:true;
-btn.title=tr(L('Квест-трекер','Quest tracker'));
+btn.title=L(collapsed?'Показать трекер':'Скрыть трекер',collapsed?'Show tracker':'Hide tracker');
+btn.setAttribute('aria-expanded',collapsed?'false':'true');
 const active=getQuestTrackerActive();
 const hasWork=active.length>0;
 btn.classList.toggle('pulse',hasWork);
 btn.textContent='📜';
 panel.style.display=collapsed?'none':'block';
 if(!collapsed){
-let html='<div>'+L('Активные квесты','Active quests')+'</div>';
+const header=document.querySelector('header');
+const bottom=header&&header.getBoundingClientRect?header.getBoundingClientRect().bottom:40;
+const top=Math.max(6,Math.round(bottom||40)+4);
+panel.style.top=top+'px';
+if(typeof window!=='undefined'&&window.innerHeight)panel.style.maxHeight=Math.max(90,Math.min(320,window.innerHeight-top-12))+'px';
+let html='<div class="qt-title">📜 '+L('Активные квесты','Active quests')+'</div>';
 if(active.length){
-active.forEach(qid=>{const q=QUESTS[qid];html+='<div class="qt-row">'+tr(q.name)+': '+(state.quests[qid].ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</div>';});
-}else{html+='<div>'+L('Нет активных квестов.','No active quests.')+'</div>';}
+active.forEach(qid=>{
+const q=QUESTS[qid];
+const ready=!!(state.quests[qid]&&state.quests[qid].ready);
+html+='<div class="qt-row'+(ready?' ready':'')+'"><span class="qt-mark">'+(ready?'?':'…')+'</span><span class="qt-name">'+tr(q.name)+'</span><span class="qt-status">'+(ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</span></div>';
+});
+}else{html+='<div class="qt-empty">'+L('Нет активных квестов.','No active quests.')+'</div>';}
 panel.innerHTML=html;
 }
 }
@@ -1033,12 +1074,12 @@ wrap.innerHTML='';
 Object.keys(HUNT_ZONES).forEach(zid=>{
 const z=HUNT_ZONES[zid];
 const card=document.createElement('div');
-card.className='compact-card';
+const zoneMarker=getZoneQuestMarker(zid);
+card.className='compact-card'+(zoneMarker?' has-quest-badge':'');
 card.innerHTML='<div class="compact-card-head"><span class="compact-card-icon">'+z.icon+'</span><span class="compact-card-name">'+L(z.nameRu,z.nameEn)+'</span><span class="compact-card-lvl">Lvl '+z.minLevel+'–'+z.maxLevel+'</span></div>'+
 '<div style="font-size:0.66rem;color:var(--muted);margin:2px 0 4px">'+L(z.descRu,z.descEn)+'</div>'+
 '<button class="btn" data-hunt-zone="'+zid+'">'+L('Войти','Enter')+'</button>';
-const zoneBadge=getZoneQuestBadge(zid);
-if(zoneBadge)card.innerHTML+='<span class="compact-quest-badge" title="'+zoneBadge+'">!</span>';
+if(zoneMarker)card.innerHTML+=questMarkerHtml(zoneMarker,'compact-quest-badge');
 card.querySelector('[data-hunt-zone]').onclick=function(){openHuntZone(zid)};
 wrap.appendChild(card);
 });
@@ -1283,7 +1324,7 @@ function chooseProfession(profId){
 const prof=PROFESSIONS[profId];
 if(!prof)return false;
 if(state.level<10){showToast(L('Профессия откроется на 10 уровне','Profession unlocks at level 10'),'error');return false}
-if(!isProfessionUnlocked()){showToast(L('Сначала завершите квест «Испытание Альфа-волка»','Complete the Alpha Wolf Trial quest first'),'error');return false}
+if(!isProfessionUnlocked()){showToast(L('Сначала завершите квест «Испытание вожака стаи»','Complete the Trial of the Pack Leader quest first'),'error');return false}
 if(prof.baseClass!==state.classId){showToast(L('Эта ветка недоступна для вашего класса','This branch is unavailable for your class'),'error');return false}
 if(state.profession===profId)return true;
 if(state.profession){showToast(L('Профессия уже выбрана','Profession already chosen'),'error');return false}

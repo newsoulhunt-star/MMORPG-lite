@@ -569,6 +569,72 @@ will-change:transform,opacity;
 .modal-actions{display:flex;flex-direction:column;gap:4px}
 .modal-actions .btn,.modal-actions .btn-secondary,.modal-actions .btn-danger{width:100%;padding:5px 10px;font-size:0.76rem}
 .modal-close{position:absolute;top:4px;right:8px;background:transparent;border:none;color:var(--accent);font-size:1.6rem;line-height:1;cursor:pointer;padding:0 4px}
+/* Письмо мэра: средневековый свиток */
+.modal-window.mayor-scroll-window{
+position:relative;width:min(420px,calc(100vw - 18px));max-width:420px;padding:24px 20px 16px;
+color:#35220f;font-family:Georgia,'Times New Roman',serif;gap:7px;overflow:visible;
+background:
+radial-gradient(ellipse at 18% 12%,rgba(255,250,220,.65),transparent 36%),
+radial-gradient(ellipse at 82% 86%,rgba(112,72,30,.24),transparent 42%),
+repeating-linear-gradient(0deg,rgba(91,60,24,.055) 0 2px,transparent 2px 5px),
+linear-gradient(100deg,#d7b77a 0%,#f1dbab 18%,#e6c98f 48%,#f4e2b8 74%,#cfae72 100%);
+border:2px solid #6b4520;border-radius:3px;
+box-shadow:inset 0 0 26px rgba(96,58,20,.45),inset 0 0 0 2px rgba(255,240,196,.35),0 14px 38px rgba(0,0,0,.78);
+animation:scrollUnroll .28s ease-out;
+}
+.modal-window.mayor-scroll-window::before,.modal-window.mayor-scroll-window::after{
+content:'';position:absolute;left:-14px;right:-14px;height:16px;z-index:4;border-radius:9px;
+background:linear-gradient(180deg,#8a6235 0%,#4e3218 28%,#8b5f30 52%,#3c2510 80%,#6d4722 100%);
+border:1px solid #2f1b09;
+box-shadow:0 2px 5px rgba(0,0,0,.65),inset 0 1px 1px rgba(255,226,170,.42),inset 0 -1px 2px rgba(0,0,0,.5);
+}
+.modal-window.mayor-scroll-window::before{top:-8px}
+.modal-window.mayor-scroll-window::after{bottom:-8px}
+.mayor-scroll-window .modal-title{
+position:relative;z-index:3;color:#4d2a0e;font-size:1rem;letter-spacing:.12em;text-transform:uppercase;
+text-shadow:0 1px 0 rgba(255,244,208,.75);border-bottom:1px solid rgba(92,58,24,.4);padding:0 18px 6px;
+}
+.mayor-scroll-window .modal-body{
+position:relative;z-index:3;max-height:54vh;overflow-y:auto;overflow-x:hidden;color:#3a2410;
+font-size:0.77rem;line-height:1.55;padding:2px 2px 6px;text-align:justify;scrollbar-color:#8a5a22 rgba(120,80,35,.18);
+}
+.mayor-scroll-window .modal-close{color:#4d2a0e;top:8px;right:10px;z-index:6;text-shadow:0 1px 0 rgba(255,245,210,.6)}
+.mayor-scroll-window .modal-actions{position:relative;z-index:3;flex-direction:row;gap:6px;justify-content:center}
+.mayor-scroll-window .modal-actions .btn,.mayor-scroll-window .modal-actions .btn-secondary{
+width:auto;flex:1 1 0;padding:6px 8px;font-size:0.74rem;font-family:Georgia,'Times New Roman',serif;letter-spacing:.04em;
+}
+.mayor-scroll-window .modal-actions .btn{
+background:linear-gradient(180deg,#8d2a22,#5c1712);color:#ffe8c0;border:1px solid #3d0e0b;
+box-shadow:0 2px 0 #2a0907,inset 0 1px 0 rgba(255,210,170,.35);text-shadow:0 1px 1px rgba(0,0,0,.5);
+}
+.mayor-scroll-window .modal-actions .btn:hover{background:linear-gradient(180deg,#a9362c,#6e1d16)}
+.mayor-scroll-window .modal-actions .btn-secondary{
+background:linear-gradient(180deg,#c7a36b,#9b743e);color:#2e1a09;border:1px solid #5f3e1c;box-shadow:0 2px 0 #3e2710;
+}
+.mayor-letter-body{display:flex;flex-direction:column;gap:6px}
+.mayor-letter-flourish{text-align:center;color:#8c5c22;font-size:0.72rem;letter-spacing:.35em;line-height:1}
+.mayor-letter-salutation{font-size:0.85rem;font-weight:bold;color:#4a270b;text-align:left;line-height:1.35}
+.mayor-letter-body p{margin:0}
+.mayor-letter-drop::first-letter{
+float:left;font-size:2.25rem;line-height:.82;padding:2px 6px 0 0;color:#7a1f14;font-family:Georgia,serif;font-weight:bold;
+text-shadow:0 1px 0 rgba(255,235,190,.6);
+}
+.mayor-letter-tip{
+margin-top:2px;padding:5px 8px;border-left:2px solid #8a5a22;background:rgba(102,64,22,.1);
+font-style:italic;color:#4b2e12;
+}
+.mayor-letter-sign{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-weight:bold;color:#4a270b;line-height:1.25;margin-top:2px}
+.mayor-letter-seal{
+display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;flex-shrink:0;
+background:radial-gradient(circle at 35% 30%,#d9574e 0%,#a9231e 52%,#66100e 100%);color:#ffd9b0;font-size:0.95rem;
+border:2px solid #5a1612;box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,210,180,.55);
+text-shadow:0 1px 1px rgba(60,8,5,.8);transform:rotate(-8deg);
+}
+@keyframes scrollUnroll{from{opacity:0;transform:translateY(8px) scaleY(.9)}to{opacity:1;transform:none}}
+.dialogue-scene{padding:2px 2px 4px}
+.dialogue-quote{font-style:italic;line-height:1.5;color:var(--text)}
+.dialogue-speaker{margin-top:6px;text-align:right;color:var(--accent);font-weight:bold}
+@media (prefers-reduced-motion:reduce){.modal-window.mayor-scroll-window{animation:none}}
 .skill-modal-head{display:flex;align-items:center;gap:6px;padding-right:20px;margin-bottom:4px}
 .skill-modal-icon{font-size:1.4rem;flex-shrink:0}
 .skill-modal-title{font-weight:bold;color:var(--accent);font-size:0.86rem}
@@ -727,22 +793,53 @@ will-change:transform,opacity;
 .boss-circle.hit{border-color:#68d391;background:#1c3a28;animation:none}
 .boss-circle.miss{border-color:#ff6b6b;background:#3a1414;animation:none;opacity:.8}
 @keyframes bossPulse{from{box-shadow:0 0 4px rgba(255,120,120,.4)}to{box-shadow:0 0 16px rgba(255,120,120,.9)}}
-/* задачи 1: бейджи квестов на карте и у NPC */
-.map-node .node-badge,.npc-quest-badge,.compact-quest-badge{position:absolute;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:linear-gradient(180deg,#ffe1a0,var(--accent));color:#161412;font-size:0.72rem;font-weight:bold;line-height:22px;text-align:center;z-index:3;box-shadow:0 0 10px rgba(200,157,84,.9);animation:questBadgePulse 1.4s ease-in-out infinite;pointer-events:none}
-.map-node .node-badge{top:-9px;left:50%;transform:translateX(-50%)}
+/* задачи 1/4: объёмные WoW-маркеры квестов на карте, в зонах охоты и у НПС */
+.map-node .node-badge,.npc-quest-badge,.compact-quest-badge{
+position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;
+width:26px;height:26px;padding:0;border-radius:50%;
+border:2px solid #4a2b08;
+background:radial-gradient(circle at 35% 28%,#fff7c7 0%,#ffd95e 26%,#e2a321 62%,#8a560b 100%);
+color:#2b1600;font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:0.96rem;line-height:1;
+text-shadow:0 1px 0 rgba(255,245,200,.9);
+box-shadow:0 2px 0 #2d1904,0 5px 10px rgba(0,0,0,.65),0 0 14px var(--qm-glow,rgba(255,201,74,.8)),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -3px 4px rgba(82,45,4,.55);
+pointer-events:none;animation:questBadgePulse 1.8s ease-in-out infinite;
+}
+.map-node .node-badge::before,.npc-quest-badge::before,.compact-quest-badge::before{
+content:'';position:absolute;inset:2px;border-radius:50%;border:1px solid rgba(255,248,200,.65);
+box-shadow:inset 0 0 4px rgba(83,45,4,.45);pointer-events:none;
+}
+.map-node .node-badge::after,.npc-quest-badge::after,.compact-quest-badge::after{
+content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;
+background:linear-gradient(135deg,#a96c14,#6e3f06);border-right:2px solid #3d2306;border-bottom:2px solid #3d2306;
+transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0;box-shadow:2px 2px 3px rgba(0,0,0,.45);z-index:-1;
+}
+.quest-marker-ready{--qm-glow:rgba(255,230,120,.95);background:radial-gradient(circle at 35% 28%,#ffffe0 0%,#ffe873 24%,#f0b323 58%,#995f09 100%)}
+.quest-marker-active{--qm-glow:rgba(160,190,220,.55);border-color:#33404c;background:radial-gradient(circle at 35% 28%,#e8eef4 0%,#a9b8c6 30%,#6d7d8c 65%,#39444f 100%);color:#1a222a;text-shadow:0 1px 0 rgba(240,248,255,.8);animation:none;opacity:.94}
+.quest-marker-repeat{--qm-glow:rgba(86,169,255,.85);border-color:#0c2a4c;background:radial-gradient(circle at 35% 28%,#e6f7ff 0%,#8fd0ff 24%,#3a8ed6 58%,#123d70 100%);color:#f2fbff;text-shadow:0 1px 2px #071a30}
+.quest-marker-repeat::before{border-color:rgba(220,244,255,.65);box-shadow:inset 0 0 4px rgba(5,30,60,.45)}
+.quest-marker-repeat::after{background:linear-gradient(135deg,#2e6fa8,#102f55);border-color:#09203b}
+.map-node .node-badge{top:-17px;left:50%;transform:translateX(-50%)}
 .map-node.tavern-glow{animation:tavernGlowPulse 1.6s ease-in-out infinite}
 @keyframes tavernGlowPulse{0%,100%{box-shadow:0 0 0 2px rgba(200,157,84,.45),0 3px 10px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 3px rgba(200,157,84,.9),0 3px 14px rgba(0,0,0,.6)}}
-@keyframes questBadgePulse{0%,100%{transform:translateX(-50%) scale(1);box-shadow:0 0 6px rgba(200,157,84,.75)}50%{transform:translateX(-50%) scale(1.16);box-shadow:0 0 15px rgba(255,216,140,1)}}
+@keyframes questBadgePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18) drop-shadow(0 0 5px var(--qm-glow,rgba(255,201,74,.8)))}}
 .npc-box{position:relative}
 .npc-avatar-wrap{position:relative;flex-shrink:0}
-.npc-avatar-wrap .npc-quest-badge{top:-9px;left:50%;transform:translateX(-50%)}
+.npc-avatar-wrap .npc-quest-badge{top:-16px;left:50%;transform:translateX(-50%)}
 .compact-card{position:relative}
-.compact-quest-badge{top:-8px;right:-5px}
-/* задачи 1: квест-трекер */
+.compact-quest-badge{top:4px;right:4px;width:24px;height:24px;font-size:0.88rem}
+.compact-card.has-quest-badge .compact-card-head{padding-right:27px}
+/* задачи 1/4: квест-трекер — фиксированная панель, не распирает шапку и не создаёт горизонтальный скролл */
 #quest-tracker{position:relative;display:flex;align-items:center;gap:4px;flex-shrink:0}
 #quest-tracker .hud-btn{padding:3px 6px;font-size:0.74rem;line-height:1}
-#quest-tracker-panel{position:absolute;top:100%;right:0;left:auto;margin-top:4px;min-width:min(180px,calc(100vw - 16px));max-width:min(260px,calc(100vw - 16px));background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px;font-size:0.68rem;box-shadow:0 6px 18px rgba(0,0,0,.55);z-index:60;overflow-wrap:anywhere}
-#quest-tracker-panel .qt-row{padding:2px 0}
+#quest-tracker-panel{position:fixed;top:50px;right:8px;left:auto;width:min(270px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(320px,45vh);overflow-x:hidden;overflow-y:auto;background:var(--panel);border:1px solid var(--accent);border-radius:7px;padding:7px 8px;font-size:0.68rem;box-shadow:0 8px 24px rgba(0,0,0,.65);z-index:70;overflow-wrap:anywhere;scrollbar-width:thin}
+#quest-tracker-panel .qt-title{font-weight:bold;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:4px;letter-spacing:.02em}
+#quest-tracker-panel .qt-row{display:flex;align-items:flex-start;gap:4px;padding:3px 0;min-width:0;border-bottom:1px solid rgba(74,66,56,.45)}
+#quest-tracker-panel .qt-row:last-child{border-bottom:none}
+#quest-tracker-panel .qt-mark{flex:0 0 auto;color:var(--accent);font-weight:bold}
+#quest-tracker-panel .qt-row.ready .qt-mark,#quest-tracker-panel .qt-row.ready .qt-status{color:#68d391}
+#quest-tracker-panel .qt-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+#quest-tracker-panel .qt-status{flex:0 0 auto;color:var(--muted);font-size:0.62rem;white-space:nowrap}
+#quest-tracker-panel .qt-empty{color:var(--muted);padding:2px 0}
 #quest-tracker-btn.pulse{animation:questTrackerPulse 1.2s ease-in-out infinite}
 @keyframes questTrackerPulse{0%,100%{box-shadow:0 0 0 rgba(200,157,84,.35)}50%{box-shadow:0 0 10px rgba(200,157,84,.9)}}
 @media (prefers-reduced-motion:reduce){

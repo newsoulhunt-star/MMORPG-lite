@@ -8,7 +8,7 @@ const prof=profId&&PROFESSIONS[profId]&&PROFESSIONS[profId].baseClass===classId?
 if(!prof)return Object.assign({},base,{profession:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,bonuses:{},active:base.active,passive:base.passive});
 return Object.assign({},base,{profession:prof.id,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,bonuses:prof.bonuses||{},active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
 }
-/* 1-я профессия открывается только после квеста 10 уровня «Испытание Альфа-волка» (убийство alpha_wolf). */
+/* 1-я профессия открывается только после квеста 10 уровня «Испытание вожака стаи» (убийство alpha_wolf). */
 const PROFESSION_QUEST_ID='story6';
 function isProfessionQuestCompleted(quests){
 const qs=quests||(typeof state!=='undefined'&&state?state.quests:null);
@@ -214,7 +214,7 @@ if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.lev
 if(!state.quests||typeof state.quests!=='object')state.quests=getDefaultQuests();
 const dq=getDefaultQuests();
 Object.keys(dq).forEach(k=>{if(!state.quests[k]||typeof state.quests[k].status!=='string')state.quests[k]=dq[k]});
-/* Профессия допустима только на 10+ уровне и после сдачи квеста «Испытание Альфа-волка» */
+/* Профессия допустима только на 10+ уровне и после сдачи квеста «Испытание вожака стаи» */
 if(state.profession){
  const prof=PROFESSIONS[state.profession];
  if(!prof||prof.baseClass!==state.classId||!isProfessionUnlocked())state.profession=null;
