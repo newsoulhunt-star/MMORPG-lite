@@ -232,21 +232,18 @@ function swingLerpPose(a,b,t){return {x:swingLerp(a.x,b.x,t),y:swingLerp(a.y,b.y
 function swingEaseOutCubic(t){const u=1-t;return 1-u*u*u}
 function swingEaseInQuad(t){return t*t}
 function swingEaseInOutSine(t){return -(Math.cos(Math.PI*t)-1)/2}
+/* Одна непрерывная дуга на весь цикл атаки: 0–70% — плавный отвод от точки прошлого удара
+   (или базы для первого удара) сразу к замаху, без остановки в базе; 70–100% — слитный выпад
+   с дугой sin² к точке удара. Обе фазы на easeInOutSine: скорость на стыках (0, 70%, 100%) нулевая,
+   поэтому нет рывков/ступенек, а удар приходится ровно на p=1 (тик урона). */
+const SWING_WINDUP_END=0.7;
 function swingPhasePose(sw,p){
- /* Фазы: плавное возвращение из точки прошлого удара (0–18%), замах (18–78%),
-   ускоренный выпад с дугой (78–100%). В стыках фаз скорость нулевая — без рывков;
-   удар приходится ровно на p=1 (тик урона). */
- const RECOVER=0.18,WINDUP_END=0.78;
  const base=sw.base;
- if(p<RECOVER){
-  const t=sw.from?swingEaseInOutSine(p/RECOVER):1;
-  return swingLerpPose(sw.from||base,base,t);
+ if(p<SWING_WINDUP_END){
+  const t=swingEaseInOutSine(p/SWING_WINDUP_END);
+  return swingLerpPose(sw.from||base,sw.pull,t);
  }
- if(p<WINDUP_END){
-  const t=swingEaseInOutSine((p-RECOVER)/(WINDUP_END-RECOVER));
-  return swingLerpPose(base,sw.pull,t);
- }
- const t=swingEaseInQuad((p-WINDUP_END)/(1-WINDUP_END));
+ const t=swingEaseInOutSine((p-SWING_WINDUP_END)/(1-SWING_WINDUP_END));
  const pose=swingLerpPose(sw.pull,sw.hit,t);
  if(sw.arc){
   const s=Math.sin(Math.PI*t);
@@ -258,12 +255,12 @@ function swingTransform(pose){
 return 'translate3d('+pose.x.toFixed(2)+'px,'+pose.y.toFixed(2)+'px,0) rotate('+pose.rot.toFixed(2)+'deg) scale('+pose.scale.toFixed(3)+')';
 }
 /* Ключевые кадры для Web Animations API: сэмплируем кривую фаз с частотой ~60 Гц плюс
-   точные границы фаз (18%/78%/100%), чтобы композитор вёл transform без участия main-thread rAF.
+   точные границы фаз (0/70%/100%), чтобы композитор вёл transform без участия main-thread rAF.
    Плотная сетка исключает «ломаные» линейные отрезки между редкими кадрами. */
 function swingKeyframes(sw){
  const dur=Math.max(1,Number(sw.dur)||1);
  const parts=Math.max(2,Math.ceil(dur/(1000/60)));
- const offsets=[0,0.18,0.78,1];
+ const offsets=[0,SWING_WINDUP_END,1];
  for(let i=1;i<parts;i++)offsets.push(i/parts);
  offsets.sort((a,b)=>a-b);
  const frames=[];let last=-1;
@@ -303,7 +300,7 @@ function applyUnitSwingPose(unit,el,p){
   const transform=swingTransform(pose);
   if(sw._lastTransform!==transform){sw._lastTransform=transform;poseEl.style.transform=transform;}
  }
- const striking=clamped>=0.78&&clamped<1;
+ const striking=clamped>=SWING_WINDUP_END&&clamped<1;
  if(striking!==!!sw.striking){
   sw.striking=striking;
   el.classList.toggle('swing-striking',striking);
@@ -340,7 +337,7 @@ function updateCombatAnimations(now){
     unit._swingPose={x:sw.hit.x,y:sw.hit.y,rot:sw.hit.rot,scale:sw.hit.scale};
     continue;
    }
-   const striking=clamped>=0.78;
+   const striking=clamped>=SWING_WINDUP_END;
    if(striking!==!!sw.striking){sw.striking=striking;el.classList.toggle('swing-striking',striking)}
    continue;
   }

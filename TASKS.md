@@ -79,3 +79,9 @@
 После задачи 8 замах оружия всё ещё подёргивался: `transform` каждый кадр писал main-thread rAF, конкурируя с каст-баром и остальным JS.
 
 Итоги: замах оружия/тела в браузере переведён на композиторную Web Animations API (`startSwingAnimation`/`swingKeyframes`: плотная сетка ~60 Гц + точные фазы 18%/78%/100%, длительность = времени каста, `fill:'forwards'`); `updateCombatAnimations` в WAAPI-режиме не пишет transform, только переключает `swing-striking` и фиксирует точную позу удара, а без `Element.animate` работает прежний rAF-fallback. Полоска каста тоже ведётся WAAPI `scaleX(0→1)` с синхронизацией `currentTime` от `pending.startReal`, создаётся один раз на каст и отменяется при новом касте/очистке; fallback — `style.transform`. Обновлены `sound.js`, `combat.js`, `tests/test-combat-layout.js`, `sw.js`/`tests/pwa.js` (`old-city-shell-v37`), `docs/gdd.md`; `npm test` зелёный.
+
+## 10. Непрерывная дуга замаха и изоляция тик-текстов — выполнена (26.12.2026)
+
+Меч всё ещё двигался рывками, хотя WAAPI уже не зависела от тиков боя: цикл делился на три отрезка с остановками в базе/на подхвате и выпадом на `easeInQuad` с максимальной скоростью прямо перед ударом (скачок скорости), а тик-тексты обновлялись каждые 100–200 мс без layout-изоляции.
+
+Итоги: `swingPhasePose` — одна непрерывная дуга: 0–70% плавный отвод от точки прошлого удара (или базы для первого удара) сразу к замаху без остановки в базе, 70–100% слитный выпад с дугой `sin²`; обе фазы на `easeInOutSine` с нулевой скоростью на стыках, удар точно в тик. `swingKeyframes` используют границу `SWING_WINDUP_END=0.7`, вспышка `swing-striking` с 70%. Тик-тексты каста/КД/HP изолированы `contain:layout paint style`. Обновлены `sound.js`, `style.css`, `tests/test-combat-layout.js`, `sw.js`/`tests/pwa.js` (`old-city-shell-v38`), `docs/gdd.md`, `TASKS.md`; `npm test` зелёный.

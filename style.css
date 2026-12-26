@@ -432,7 +432,7 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .cu-lvl{font-size:0.6rem;color:var(--muted);white-space:nowrap}
 .cu-hp{position:relative;height:16px;background:var(--hp-bg);border:1px solid #692424;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
 .cu-hp-fill{height:100%;width:100%;transform-origin:left center;transform:scaleX(1);background:linear-gradient(180deg,#c94a4a,#8f2626);transition:transform 0.16s ease-out;will-change:transform}
-.cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.62rem;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000}
+.cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.62rem;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000;contain:layout paint style}
 /* Панель применяемого умения и прогресс каста */
 .combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px;position:relative}
 .combat-cast.hidden{display:none}
@@ -441,7 +441,7 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-cast-name{font-size:0.64rem;font-weight:bold;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combat-cast-track{position:relative;height:9px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
 .combat-cast-fill{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:transform}
-.combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
+.combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;width:34px;text-align:right;contain:layout paint style}
 .combat-cast::after{content:'';position:absolute;inset:-1px;border-radius:5px;pointer-events:none;opacity:0;box-shadow:0 0 0 1px rgba(255,230,170,.95),0 0 14px rgba(224,180,104,.85)}
 .combat-cast.cast-hit{border-color:var(--accent)}
 .combat-cast.cast-hit::after{animation:castHitFlash .24s ease-out}
@@ -459,7 +459,7 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-skill-slot .css-icon{font-size:1.05rem;line-height:1.1}
 .combat-skill-slot .css-name{font-size:0.54rem;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 1px;line-height:1.15}
 .combat-skill-slot.empty .css-name{color:var(--muted)}
-.combat-skill-slot .css-cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.68);color:#ffd27a;font-weight:bold;font-size:0.72rem;font-variant-numeric:tabular-nums}
+.combat-skill-slot .css-cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.68);color:#ffd27a;font-weight:bold;font-size:0.72rem;font-variant-numeric:tabular-nums;contain:layout paint style}
 .combat-skill-slot.cooling .css-cd{display:flex}
 .combat-skill-slot.active .css-cd{background:rgba(10,8,6,.35)}
 /* Лог боя: свёрнут в нижнюю панель, разворачивается поверх поля боя */

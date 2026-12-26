@@ -40,6 +40,7 @@ assert(pUnit.classList.contains('attacking-right'),'анимация удара 
 assert(pUnit.style.getPropertyValue('--atk-dur')==='1800ms','анимация длится 1800 мс — ровно время применения умения (сейчас '+pUnit.style.getPropertyValue('--atk-dur')+')');
 assert(eUnit.classList.contains('attacking-left')&&eUnit.style.getPropertyValue('--atk-dur')==='2800ms','крыса тоже анимирует удар 2800 мс');
 assert(ev('typeof updateCombatAnimations')==='function'&&ev('typeof swingPhasePose')==='function'&&ev('typeof swingKeyframes')==='function'&&ev('typeof startSwingAnimation')==='function','анимация удара ведётся WAAPI-композитором с rAF-fallback и подстраивается под длительность каста');
+assert(css.includes('.combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;width:34px;text-align:right;contain:layout paint style}')&&css.includes('.combat-skill-slot .css-cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.68);color:#ffd27a;font-weight:bold;font-size:0.72rem;font-variant-numeric:tabular-nums;contain:layout paint style}'),'тик-тексты каста/КД изолированы contain без пересчёта layout всей боевой сцены');
 assert(css.includes('.combat-unit.swing-striking .cu-avatar::before{animation:strikeFlash')&&!css.includes('@keyframes weaponSwingRight')&&!css.includes('@keyframes bodySwingLeft'),'плавная rAF-анимация без старых keyframes + дешёвая вспышка удара');
 assert(!css.includes('.cu-weapon{transition:filter')&&!css.includes('.combat-unit.swing-striking .cu-weapon{filter:'),'анимация не трогает filter/box-shadow огромных emoji-слоёв');
 assert(!css.includes('.combat-unit.attacking-right .cu-body{animation'),'модель персонажа в атаке не двигается');
@@ -176,14 +177,17 @@ assert(Number.isFinite(castAnim.currentTime)&&castAnim.currentTime>=0&&castAnim.
 const swingDur=ev('combat.allies[0]._swing.dur');
 const weaponAnim=animLog.find(a=>a.target.classList&&a.target.classList.contains('cu-weapon'));
 assert(weaponAnim&&weaponAnim.options.duration===swingDur&&weaponAnim.options.easing==='linear'&&weaponAnim.options.fill==='forwards','замах оружия в браузере — композиторная WAAPI transform-анимация длительностью каста ('+swingDur+' мс): '+JSON.stringify(weaponAnim&&weaponAnim.options));
-assert(weaponAnim.keyframes.length>=90&&weaponAnim.keyframes[0].offset===0&&weaponAnim.keyframes[weaponAnim.keyframes.length-1].offset===1&&weaponAnim.keyframes.some(k=>k.offset===0.18)&&weaponAnim.keyframes.some(k=>k.offset===0.78),'WAAPI-замах плотный (~60 Гц) с точными границами фаз 18%/78%/100%: '+weaponAnim.keyframes.length+' кадров');
+assert(weaponAnim.keyframes.length>=90&&weaponAnim.keyframes[0].offset===0&&weaponAnim.keyframes[weaponAnim.keyframes.length-1].offset===1&&weaponAnim.keyframes.some(k=>k.offset===0.7),'WAAPI-замах плотный (~60 Гц) с точной границей фаз 70%/100%: '+weaponAnim.keyframes.length+' кадров');
+const kfW=weaponAnim.keyframes;
+let smooth=true;for(let i=1;i<kfW.length-1;i++){const p0=kfW[i-1].transform,p1=kfW[i].transform,p2=kfW[i+1].transform;if(!p0||!p1||!p2){smooth=false;break}}
+assert(smooth&&kfW[1].offset<0.02&&!ev('combat.allies[0]._swing.from===null&&swingPhasePose(combat.allies[0]._swing,0.05).x===combat.allies[0]._swing.base.x'),'первый замах стартует плавно без паузы в базе, а кадры идут непрерывной дугой');
 assert(weaponAnim.keyframes[0].transform.includes('translate3d(')&&weaponAnim.keyframes[weaponAnim.keyframes.length-1].transform!==weaponAnim.keyframes[0].transform,'WAAPI-кадры несут плавный translate3d/rotate/scale от базы к точке удара');
 const pW2=w.document.querySelector('[data-combat-id="player"] .cu-weapon');
 const baseTf=pW2.style.transform;
 ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur*0.5)');
 assert(pW2.style.transform===baseTf&&!pW2.closest('.combat-unit').classList.contains('swing-striking'),'при активной WAAPI-анимации rAF не перезаписывает transform оружия');
 ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur*0.8)');
-assert(pW2.closest('.combat-unit').classList.contains('swing-striking'),'на выпаде (78%+) включается вспышка swing-striking');
+assert(pW2.closest('.combat-unit').classList.contains('swing-striking'),'на выпаде (70%+) включается вспышка swing-striking');
 ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur)');
 const hitDone=ev('combat.allies[0]._swing.done')===true;
 const hitCancelled=weaponAnim.cancelled;
