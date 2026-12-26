@@ -150,6 +150,127 @@ ash_graveyard:{
  minion:{id:'risen_skeleton',name:'Восставший скелет',classLabel:'Скелет',level:29,archetype:'normal',avatar:'💀',attackIntervalMs:2200,weaponSound:'blunt_hit',hp:360,pAtk:62,pDef:100,critChance:5,critResist:0,xp:0,rewardCredits:0},
  startRu:'прервите круги призыва, иначе призовёт скелетов! ',startEn:'disrupt the summoning circles or skeletons will rise! ',missRu:'круг призыва сработал! ',missEn:'summoning circle triggered! ',hitRu:'круг призыва разрушен! ',hitEn:'summoning circle disrupted! ',tapRu:'Нажмите, чтобы прервать призыв',tapEn:'Tap to disrupt the summon',descRu:'Фазовый бой: круги призыва — успейте прервать, иначе появятся скелеты',descEn:'Phased fight: disrupt summoning circles or skeletons will rise',summonRu:'восстаёт из круга! ',summonEn:'rises from the circle! '}}
  ]
+},
+dragon_cliffs:{
+ id:'dragon_cliffs',icon:'🐉',nameRu:'Драконьи утёсы',nameEn:'Dragon Cliffs',minLevel:31,maxLevel:35,
+ descRu:'Раскалённые утёсы, где гнездятся виверны, дрейки и культисты пламени.',
+ descEn:'Scorched cliffs where wyverns, drakes and flame cultists make their nests.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'cliff_wyvern',name:'Скальный виверн',classLabel:'Виверна',level:32,archetype:'fast',avatar:'🦎',attackIntervalMs:1700,weaponSound:'beast_bite',hp:1550,pAtk:96,pDef:162,critChance:11,critResist:0,
+ xp:2114,rewardCredits:460},
+ {id:'drake_guardian',name:'Дрейк-страж',classLabel:'Дрейк',level:33,archetype:'tank',avatar:'🐉',attackIntervalMs:2900,weaponSound:'beast_growl',hp:2900,pAtk:104,pDef:205,critChance:9,critResist:0,
+ xp:3061,rewardCredits:510},
+ {id:'flame_cultist',name:'Культист пламени',classLabel:'Культист',level:33,archetype:'caster',avatar:'🧙',attackIntervalMs:2400,weaponSound:'spell_cast',hp:1600,pAtk:108,pDef:162,critChance:10,critResist:0,
+ xp:2639,rewardCredits:500},
+ {id:'ember_zealot',name:'Огненный фанатик',classLabel:'Фанатик',level:34,archetype:'glass',avatar:'🪓',attackIntervalMs:1900,weaponSound:'sword_swish',hp:1450,pAtk:118,pDef:175,critChance:13,critResist:0,
+ xp:3153,rewardCredits:530},
+ {id:'flame_dragon',name:'Огнедышащий дракон',classLabel:'Дракон',level:35,archetype:'boss',avatar:'🐉',attackIntervalMs:2700,isBoss:true,bossMechanic:true,weaponSound:'beast_growl',hp:42000,pAtk:295,pDef:275,critChance:14,critResist:0,
+ xp:41790,rewardCredits:9000,
+ mechanic:{id:'dragon_breath',name:'Дыхание пламени',icon:'🔥',hitIcon:'💨',missIcon:'🔥',firstDelayMs:3200,intervalMs:9500,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.6,bonusPct:0.09,missEffect:'poison',poisonPct:0.35,poisonMs:5000,phase2Pct:0.5,phase2IntervalMult:0.75,phase2ExtraCircles:1,
+ startRu:'уклонитесь от выдоха дракона, иначе пламя обожжёт! ',startEn:'dodge the dragon’s breath or the flames will scorch you! ',missRu:'пламя опаляет! ',missEn:'flames scorch you! ',hitRu:'пламя отражено! ',hitEn:'flames deflected! ',tapRu:'Нажмите, чтобы отразить пламя',tapEn:'Tap to deflect the flames',descRu:'Фазовый бой: круги пламени — успейте отразить, иначе получите ожог; на 50% HP дракон свирепеет',descEn:'Phased fight: deflect flame circles in time or get burned; at 50% HP the dragon turns ferocious',poisonRu:'пламя обжигает! ',poisonEn:'flames burn! ',phaseRu:'дракон впадает в ярость! ',phaseEn:'the dragon flies into a rage! '}}
+ ]
+},
+lost_temple:{
+ id:'lost_temple',icon:'🏛',nameRu:'Затерянный храм',nameEn:'Lost Temple',minLevel:34,maxLevel:38,
+ descRu:'Затерянный в джунглях храм: каменные стражи, жрецы-отступники и древние идолы.',
+ descEn:'A temple lost in the jungle: stone guardians, renegade priests and ancient idols.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'temple_guardian',name:'Страж храма',classLabel:'Страж храма',level:35,archetype:'tank',avatar:'🗿',attackIntervalMs:3000,weaponSound:'blunt_hit',hp:3300,pAtk:118,pDef:230,critChance:9,critResist:0,
+ xp:4040,rewardCredits:560},
+ {id:'jungle_stalker',name:'Джунглевый хищник',classLabel:'Хищник',level:36,archetype:'fast',avatar:'🐆',attackIntervalMs:1600,weaponSound:'beast_bite',hp:2000,pAtk:125,pDef:205,critChance:12,critResist:0,
+ xp:3680,rewardCredits:600},
+ {id:'temple_priest',name:'Жрец-отступник',classLabel:'Жрец',level:36,archetype:'caster',avatar:'🧙‍♂️',attackIntervalMs:2400,weaponSound:'spell_cast',hp:2050,pAtk:128,pDef:215,critChance:10,critResist:0,
+ xp:4000,rewardCredits:610},
+ {id:'temple_assassin',name:'Убийца храма',classLabel:'Убийца',level:37,archetype:'glass',avatar:'🥷',attackIntervalMs:1800,weaponSound:'dagger_swish',hp:1900,pAtk:150,pDef:225,critChance:14,critResist:0,
+ xp:4779,rewardCredits:660},
+ {id:'high_priest',name:'Верховный жрец',classLabel:'Верховный жрец',level:38,archetype:'boss',avatar:'🧙',attackIntervalMs:2600,isBoss:true,bossMechanic:true,weaponSound:'spell_cast',hp:52000,pAtk:360,pDef:335,critChance:15,critResist:0,
+ xp:63330,rewardCredits:12000,
+ mechanic:{id:'temple_sigils',name:'Знаки храма',icon:'🔯',hitIcon:'✅',missIcon:'❌',mode:'rune',runes:['☀️','🌙','⭐','🔱','🕯','💀'],firstDelayMs:3500,intervalMs:9500,circlesMin:3,circlesMax:4,timerMsMin:4000,timerMsMax:5000,damageMult:2.1,bonusPct:0.10,
+ startRu:'нажмите верный знак, чтобы разрушить чары жреца! ',startEn:'tap the correct sigil to break the priest’s spell! ',missRu:'неверный знак! ',missEn:'wrong sigil! ',hitRu:'верный знак — чары жреца рассеяны! ',hitEn:'correct sigil — the priest’s spell is broken! ',tapRu:'Нажмите на верный знак',tapEn:'Tap the correct sigil',runeRu:'Нажмите знак: ',runeEn:'Tap the sigil: ',descRu:'Знаки храма: найдите и нажмите правильный знак',descEn:'Temple sigils: find and tap the correct sigil'}}
+ ]
+},
+frost_bastion:{
+ id:'frost_bastion',icon:'❄️',nameRu:'Мёрзлый бастион',nameEn:'Frozen Bastion',minLevel:36,maxLevel:40,
+ descRu:'Промёрзшая крепость на краю мира: ледяные големы, призраки и морозные волки.',
+ descEn:'A frozen fortress at the edge of the world: ice golems, revenants and frost wolves.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'frost_wolf',name:'Морозный волк',classLabel:'Зверь',level:37,archetype:'fast',avatar:'🐺',attackIntervalMs:1500,weaponSound:'beast_bite',hp:2100,pAtk:130,pDef:222,critChance:12,critResist:0,
+ xp:4227,rewardCredits:650},
+ {id:'ice_golem',name:'Ледяной голем',classLabel:'Голем',level:38,archetype:'tank',avatar:'🧊',attackIntervalMs:3200,weaponSound:'blunt_hit',hp:4000,pAtk:140,pDef:285,critChance:9,critResist:0,
+ xp:6122,rewardCredits:740},
+ {id:'frost_revenant',name:'Морозный призрак',classLabel:'Призрак',level:39,archetype:'caster',avatar:'👻',attackIntervalMs:2400,weaponSound:'spell_cast',hp:2550,pAtk:150,pDef:265,critChance:11,critResist:0,
+ xp:6063,rewardCredits:790},
+ {id:'snow_hunter',name:'Снежный охотник',classLabel:'Охотник',level:39,archetype:'normal',avatar:'🏹',attackIntervalMs:2300,weaponSound:'sword_swish',hp:2530,pAtk:150,pDef:258,critChance:10,critResist:0,
+ xp:4850,rewardCredits:770},
+ {id:'frost_king',name:'Король Стужи',classLabel:'Король Стужи',level:40,archetype:'boss',avatar:'👑',attackIntervalMs:2800,isBoss:true,bossMechanic:true,weaponSound:'sword_swish',hp:66000,pAtk:420,pDef:380,critChance:15,critResist:0,
+ xp:83580,rewardCredits:15000,
+ mechanic:{id:'frost_armor',name:'Ледяная броня',icon:'❄️',hitIcon:'💥',missIcon:'🧊',firstDelayMs:3400,intervalMs:10000,circlesMin:2,circlesMax:4,timerMsMin:2800,timerMsMax:3800,damageMult:2.7,bonusPct:0.08,armorReduction:0.4,armorBreakMs:6000,phase2Pct:0.4,phase2IntervalMult:0.8,phase2ExtraCircles:1,
+ startRu:'разбейте ледяные круги и пробейте броню короля! ',startEn:'shatter the ice circles and break the king’s armor! ',missRu:'ледяной удар! ',missEn:'icy strike! ',hitRu:'лёд расколот! ',hitEn:'the ice is shattered! ',tapRu:'Нажмите, чтобы разбить лёд',tapEn:'Tap to shatter the ice',descRu:'Ледяные круги: успейте разбить их, чтобы снять броню короля; на 40% HP стужа усиливается',descEn:'Ice circles: shatter them in time to strip the king’s armor; at 40% HP the frost intensifies',armorRu:'Ледяная броня короля: получаемый урон снижен на 40%',armorEn:'The Frost King’s ice armor: damage taken reduced by 40%',phaseRu:'король сковывает всё вокруг льдом! ',phaseEn:'the king freezes everything around him! '}}
+ ]
+},
+dark_cathedral:{
+ id:'dark_cathedral',icon:'⛪',nameRu:'Тёмный собор',nameEn:'Dark Cathedral',minLevel:41,maxLevel:45,
+ descRu:'Осквернённый собор Бездны: падшие жрецы, гаргульи и кровавые рыцари.',
+ descEn:'A desecrated cathedral of the Abyss: fallen priests, gargoyles and blood knights.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'cathedral_gargoyle',name:'Гаргулья собора',classLabel:'Гаргулья',level:42,archetype:'tank',avatar:'🗿',attackIntervalMs:3000,weaponSound:'blunt_hit',hp:5320,pAtk:188,pDef:345,critChance:10,critResist:0,
+ xp:10660,rewardCredits:1000},
+ {id:'fallen_priest',name:'Падший жрец',classLabel:'Жрец',level:43,archetype:'caster',avatar:'🧙',attackIntervalMs:2400,weaponSound:'spell_cast',hp:3350,pAtk:200,pDef:330,critChance:11,critResist:0,
+ xp:10556,rewardCredits:1050},
+ {id:'shadow_hound',name:'Теневой пёс',classLabel:'Тварь',level:43,archetype:'fast',avatar:'🐕',attackIntervalMs:1500,weaponSound:'beast_bite',hp:3000,pAtk:200,pDef:330,critChance:12,critResist:0,
+ xp:9712,rewardCredits:1030},
+ {id:'blood_knight',name:'Кровавый рыцарь',classLabel:'Рыцарь',level:44,archetype:'glass',avatar:'⚔️',attackIntervalMs:1900,weaponSound:'sword_swish',hp:3200,pAtk:245,pDef:360,critChance:15,critResist:0,
+ xp:12611,rewardCredits:1110},
+ {id:'abyss_lord',name:'Владыка Бездны',classLabel:'Владыка Бездны',level:45,archetype:'boss',avatar:'😈',attackIntervalMs:2600,isBoss:true,bossMechanic:true,weaponSound:'spell_cast',hp:92000,pAtk:585,pDef:535,critChance:16,critResist:0,
+ xp:167145,rewardCredits:22000,
+ mechanic:{id:'abyss_rift',name:'Разлом Бездны',icon:'🌀',hitIcon:'✨',missIcon:'🌑',firstDelayMs:3200,intervalMs:9500,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.8,bonusPct:0.09,missEffect:'heal',healPct:0.06,ragePct:0.10,phase2Pct:0.5,phase2IntervalMult:0.75,phase2ExtraCircles:1,healRu:'разлом исцеляет Владыку: ',healEn:'the rift heals the Lord: ',
+ startRu:'закройте разломы, иначе Владыка восстановит силы! ',startEn:'seal the rifts or the Lord will restore his strength! ',missRu:'разлом открыт! ',missEn:'the rift opens! ',hitRu:'разлом закрыт! ',hitEn:'the rift is sealed! ',tapRu:'Нажмите, чтобы закрыть разлом',tapEn:'Tap to seal the rift',descRu:'Разломы Бездны: успейте закрыть, иначе босс лечится и усиливает атаку; на 50% HP вторая фаза',descEn:'Abyss rifts: seal them in time or the boss heals and grows stronger; at 50% HP phase two begins',phaseRu:'Владыка призывает всю мощь Бездны! ',phaseEn:'the Lord calls upon the full might of the Abyss! '}}
+ ]
+},
+sky_fortress:{
+ id:'sky_fortress',icon:'☁️',nameRu:'Заоблачная крепость',nameEn:'Sky Fortress',minLevel:44,maxLevel:48,
+ descRu:'Парящая в облаках цитадель: небесные стражи, грозовые грифоны и великаны.',
+ descEn:'A citadel floating among the clouds: sky sentinels, storm griffins and giants.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'sky_sentinel',name:'Небесный стражник',classLabel:'Стражник',level:45,archetype:'normal',avatar:'🛡',attackIntervalMs:2300,weaponSound:'sword_swish',hp:3860,pAtk:226,pDef:389,critChance:11,critResist:0,
+ xp:11143,rewardCredits:1200},
+ {id:'storm_griffin',name:'Грозовой грифон',classLabel:'Грифон',level:46,archetype:'fast',avatar:'🦅',attackIntervalMs:1600,weaponSound:'beast_bite',hp:3550,pAtk:255,pDef:380,critChance:13,critResist:0,
+ xp:14720,rewardCredits:1270},
+ {id:'cloud_giant',name:'Облачный великан',classLabel:'Великан',level:46,archetype:'tank',avatar:'🌩',attackIntervalMs:3100,weaponSound:'blunt_hit',hp:7100,pAtk:245,pDef:500,critChance:10,critResist:0,
+ xp:18560,rewardCredits:1320},
+ {id:'wind_acolyte',name:'Ветряной послушник',classLabel:'Послушник',level:47,archetype:'caster',avatar:'🧙‍♀️',attackIntervalMs:2400,weaponSound:'spell_cast',hp:4200,pAtk:270,pDef:425,critChance:12,critResist:0,
+ xp:18379,rewardCredits:1400},
+ {id:'sky_keeper',name:'Хранитель Неба',classLabel:'Хранитель Неба',level:48,archetype:'boss',avatar:'🦅',attackIntervalMs:2700,isBoss:true,bossMechanic:true,weaponSound:'spell_cast',hp:118000,pAtk:720,pDef:660,critChance:16,critResist:0,
+ xp:253350,rewardCredits:29000,
+ mechanic:{id:'sky_storm',name:'Небесная буря',icon:'🌩',hitIcon:'💨',missIcon:'⚡',firstDelayMs:3200,intervalMs:9500,circlesMin:2,circlesMax:3,timerMsMin:3000,timerMsMax:4000,damageMult:2.5,bonusPct:0.09,missEffect:'summon',maxAdds:2,phase2Pct:0.45,phase2IntervalMult:0.75,phase2ExtraCircles:1,
+ minion:{id:'storm_sprite',name:'Грозовой дух',classLabel:'Дух',level:46,archetype:'fast',avatar:'⚡',attackIntervalMs:1800,weaponSound:'spell_cast',hp:1300,pAtk:220,pDef:300,critChance:8,critResist:0,xp:0,rewardCredits:0},
+ startRu:'разгоните круги бури, иначе призовёт грозовых духов! ',startEn:'dispel the storm circles or storm spirits will be summoned! ',missRu:'удар молнии! ',missEn:'lightning strike! ',hitRu:'буря отведена! ',hitEn:'the storm is deflected! ',tapRu:'Нажмите, чтобы развеять бурю',tapEn:'Tap to dispel the storm',descRu:'Фазовый бой: круги бури — успейте развеять, иначе появятся грозовые духи; на 45% HP буря усиливается',descEn:'Phased fight: dispel storm circles in time or storm spirits appear; at 45% HP the storm intensifies',summonRu:'вырывается из бури! ',summonEn:'bursts out of the storm! ',phaseRu:'небеса содрогаются от бури! ',phaseEn:'the heavens shake with the storm! '}}
+ ]
+},
+halls_of_ancients:{
+ id:'halls_of_ancients',icon:'🏛',nameRu:'Чертоги Древних',nameEn:'Halls of the Ancients',minLevel:47,maxLevel:50,
+ descRu:'Чертоги угасшей цивилизации: древние стражи, рунные призраки и колоссы.',
+ descEn:'Halls of a fallen civilisation: ancient sentinels, rune wraiths and colossi.',
+ eliteTrophies:[],
+ enemies:[
+ {id:'ancient_sentinel',name:'Древний часовой',classLabel:'Страж',level:48,archetype:'tank',avatar:'🗿',attackIntervalMs:3200,weaponSound:'blunt_hit',hp:8100,pAtk:276,pDef:520,critChance:11,critResist:0,
+ xp:24491,rewardCredits:1500},
+ {id:'rune_wraith',name:'Рунный призрак',classLabel:'Призрак',level:49,archetype:'caster',avatar:'👻',attackIntervalMs:2400,weaponSound:'spell_cast',hp:4900,pAtk:296,pDef:500,critChance:12,critResist:0,
+ xp:24251,rewardCredits:1600},
+ {id:'obsidian_assassin',name:'Обсидиановый убийца',classLabel:'Убийца',level:49,archetype:'glass',avatar:'🥷',attackIntervalMs:1800,weaponSound:'dagger_swish',hp:4500,pAtk:360,pDef:490,critChance:16,critResist:0,
+ xp:25221,rewardCredits:1620},
+ {id:'marble_colossus',name:'Мраморный колосс',classLabel:'Колосс',level:50,archetype:'normal',avatar:'🏛',attackIntervalMs:2900,weaponSound:'blunt_hit',hp:5500,pAtk:318,pDef:548,critChance:11,critResist:0,
+ xp:22286,rewardCredits:1700},
+ {id:'ancient_guardian',name:'Древний Страж',classLabel:'Древний Страж',level:50,archetype:'boss',bossGrade:'A',avatar:'🗿',attackIntervalMs:2700,isBoss:true,bossMechanic:true,weaponSound:'blunt_hit',hp:145000,pAtk:840,pDef:760,critChance:18,critResist:0,
+ xp:334290,rewardCredits:36000,
+ mechanic:{id:'ancient_wrath',name:'Гнев Древних',icon:'🏛',hitIcon:'✨',missIcon:'💥',firstDelayMs:3200,intervalMs:9500,circlesMin:3,circlesMax:4,timerMsMin:3000,timerMsMax:4000,damageMult:2.8,bonusPct:0.08,armorReduction:0.35,armorBreakMs:6000,missEffect:'poison',poisonPct:0.35,poisonMs:6000,phase2Pct:0.5,phase2IntervalMult:0.65,phase2ExtraCircles:1,
+ startRu:'отразите гнев Древних и пробейте каменную броню стража! ',startEn:'deflect the wrath of the Ancients and break the guardian’s stone armor! ',missRu:'древнее пламя опаляет! ',missEn:'ancient flame scorches you! ',hitRu:'удар Древних отражён! ',hitEn:'the ancient blow is deflected! ',tapRu:'Нажмите, чтобы отразить удар',tapEn:'Tap to deflect the blow',descRu:'Финальный босс: круги гнева, каменная броня и вторая фаза на 50% HP',descEn:'Final boss: circles of wrath, stone armor and a second phase at 50% HP',armorRu:'Каменная броня стража: получаемый урон снижен на 35%',armorEn:'The guardian’s stone armor: damage taken reduced by 35%',poisonRu:'древнее пламя обжигает! ',poisonEn:'ancient flames burn! ',phaseRu:'страж пробуждает всю мощь Чертогов! ',phaseEn:'the guardian awakens the full might of the Halls! '}}
+ ]
 }
 };
 const FOREST_ENEMIES=HUNT_ZONES.forest.enemies;
@@ -163,23 +284,27 @@ function findHuntEnemy(enemyId,zoneId){
 }
 /* Грейд зон 1–30 и Top-дропы существующих мобов/боссов (раскладка утверждена игроком).
    Top-кинжалы падают только с боссов; Top-броня/бижутерия — с обычных мобов своего грейда. */
-const ZONE_GRADES={forest:'NG',gnoll_camp:'D',ruins:'D',swamps:'D',flooded_mines:'C',smugglers_bay:'C',ash_graveyard:'C'};
+const ZONE_GRADES={forest:'NG',gnoll_camp:'D',ruins:'D',swamps:'D',flooded_mines:'C',smugglers_bay:'C',ash_graveyard:'C',
+ dragon_cliffs:'C',lost_temple:'C',frost_bastion:'C',dark_cathedral:'B',sky_fortress:'B',halls_of_ancients:'B'};
 const MOB_TOP_DROPS={
  rat:['ng_97','ng_29'],boar:['ng_28','ng_98'],wolf:['ng_26','ng_99'],bear:['ng_27','ng_30'],
  bone_hound:['ng_44'],cursed_acolyte:['ng_106'],rune_golem:['ng_41'],bog_lurker:['ng_45'],mire_hydra:['ng_42'],swamp_witch:['ng_108'],miner_spirit:['ng_107'],stone_golem:['ng_43'],
- ash_zombie:['ng_59'],ash_ghoul:['ng_116']
+ ash_zombie:['ng_59'],ash_ghoul:['ng_116'],
+ drake_guardian:['ng_56'],flame_cultist:['ng_115'],temple_guardian:['ng_57'],temple_assassin:['ng_60'],
+ ice_golem:['ng_58'],frost_revenant:['ng_117'],cathedral_gargoyle:['ng_71'],fallen_priest:['ng_125'],blood_knight:['ng_74'],
+ sky_sentinel:['ng_72'],storm_griffin:['ng_75'],wind_acolyte:['ng_124'],ancient_sentinel:['ng_73'],rune_wraith:['ng_126']
 };
-const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D]]};
-/* Свитки заточки: NG/D/C падают с обычных мобов (броня 8–15%, оружие 4–8%),
-   B/A — редко с высокоуровневых мобов (броня 0.5–1.5%, оружие 0.2–0.5%),
-   в основном с боссов/элиток (партии 3–10) и сложных повторяемых квестов. */
-const SCROLL_DROP_CHANCES={NG:{armor:0.15,weapon:0.08},D:{armor:0.12,weapon:0.06},C:{armor:0.08,weapon:0.04}};
+const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D]],flame_dragon:[['ng_9',BOSS_TOP_CHANCE.C]],abyss_lord:[['ng_12',BOSS_TOP_CHANCE.B]],ancient_guardian:[['ng_15',BOSS_TOP_CHANCE.A]]};
+/* Свитки заточки: NG/D/C/B падают с обычных мобов (броня 15/12/8/5%, оружие 8/6/4/2.5%),
+   A и B вне B-зон — редко с высокоуровневых мобов (25+/29+), в основном с боссов/элиток
+   (партии 3–10) и сложных/повторяемых квестов. */
+const SCROLL_DROP_CHANCES={NG:{armor:0.15,weapon:0.08},D:{armor:0.12,weapon:0.06},C:{armor:0.08,weapon:0.04},B:{armor:0.05,weapon:0.025}};
 const HIGH_MOB_B_SCROLL_CHANCE={armor:0.01,weapon:0.004};
 const HIGH_MOB_A_SCROLL_CHANCE={armor:0.005,weapon:0.002};
 function buildEnemyScrollDrops(zoneGrade,enemy){
  const list=[];
  if(!enemy)return list;
- const g=zoneGrade,lower=g.toLowerCase();
+ const g=(enemy.bossGrade||zoneGrade),lower=g.toLowerCase();
  if(enemy.isBoss){
   list.push({scrollId:'scroll_'+lower+'_armor',chance:1,min:3,max:10,guaranteed:true});
   list.push({scrollId:'scroll_'+lower+'_weapon',chance:1,min:3,max:10,guaranteed:true});
@@ -190,16 +315,19 @@ function buildEnemyScrollDrops(zoneGrade,enemy){
     list.push({scrollId:'scroll_a_armor',chance:0.5,min:1,max:2});
     list.push({scrollId:'scroll_a_weapon',chance:0.25,min:1,max:1});
    }
+  }else if(g==='B'){
+   list.push({scrollId:'scroll_a_armor',chance:0.5,min:1,max:2});
+   list.push({scrollId:'scroll_a_weapon',chance:0.25,min:1,max:1});
   }
  }else{
   const ch=SCROLL_DROP_CHANCES[g]||SCROLL_DROP_CHANCES.C;
   list.push({scrollId:'scroll_'+lower+'_armor',chance:ch.armor,min:1,max:1});
   list.push({scrollId:'scroll_'+lower+'_weapon',chance:ch.weapon,min:1,max:1});
-  if((enemy.level||0)>=25){
+  if(g!=='B'&&(enemy.level||0)>=25){
    list.push({scrollId:'scroll_b_armor',chance:HIGH_MOB_B_SCROLL_CHANCE.armor,min:1,max:1});
    list.push({scrollId:'scroll_b_weapon',chance:HIGH_MOB_B_SCROLL_CHANCE.weapon,min:1,max:1});
   }
-  if((enemy.level||0)>=29){
+  if(g!=='A'&&(enemy.level||0)>=29){
    list.push({scrollId:'scroll_a_armor',chance:HIGH_MOB_A_SCROLL_CHANCE.armor,min:1,max:1});
    list.push({scrollId:'scroll_a_weapon',chance:HIGH_MOB_A_SCROLL_CHANCE.weapon,min:1,max:1});
   }
@@ -209,38 +337,20 @@ function buildEnemyScrollDrops(zoneGrade,enemy){
 Object.keys(HUNT_ZONES).forEach(zid=>{
  const zone=HUNT_ZONES[zid],grade=ZONE_GRADES[zid];
  zone.enemies.forEach(e=>{
+  const dg=e.bossGrade||grade;
   if(e.isBoss){
    const top=(BOSS_TOP_DROPS[e.id]||[]).map(x=>({itemId:x[0],chance:x[1]}));
-   e.drops=buildBossDrops(grade,top);
+   e.drops=buildBossDrops(dg,top);
   }else{
    const top=(MOB_TOP_DROPS[e.id]||[]).map(id=>({itemId:id,chance:GRADE_DROP_CHANCE[NG_CATALOG[id].grade]}));
-   e.drops=buildRegularDrops(grade,top);
+   e.drops=buildRegularDrops(dg,top);
   }
-  e.scrollDrops=buildEnemyScrollDrops(grade,e);
+  e.scrollDrops=buildEnemyScrollDrops(dg,e);
  });
 });
-/* Будущие зоны 31–60 (GDD 7.1): заготовки id/названий/диапазонов/Top-дропов без мобов и боёв.
-   C: Драконьи утёсы, Затерянный храм, Мёрзлый бастион; B: Тёмный собор, Заоблачная крепость, Чертоги Древних;
+/* Будущие зоны 51–60 (GDD 7.1): заготовки id/названий/диапазонов/Top-дропов без мобов и боёв.
    A: четыре зоны 50–60. У боссов — Top-кинжал своего грейда (если задан) и 2–4 материала грейда босса. */
 const PLANNED_ZONES=[
-{id:'dragon_cliffs',icon:'🐉',nameRu:'Драконьи утёсы',nameEn:'Dragon Cliffs',minLevel:31,maxLevel:35,grade:'C',
- topDrops:[{itemId:'ng_56',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_115',chance:GRADE_DROP_CHANCE.C}],
- boss:{id:'flame_dragon',nameRu:'Огнедышащий дракон',nameEn:'Fire-Breathing Dragon',level:35,grade:'C',topDrop:{itemId:'ng_9',chance:BOSS_TOP_CHANCE.C}}},
-{id:'lost_temple',icon:'🏛',nameRu:'Затерянный храм',nameEn:'Lost Temple',minLevel:34,maxLevel:38,grade:'C',
- topDrops:[{itemId:'ng_57',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_60',chance:GRADE_DROP_CHANCE.C}],
- boss:{id:'high_priest',nameRu:'Верховный жрец',nameEn:'High Priest',level:38,grade:'C'}},
-{id:'frost_bastion',icon:'❄️',nameRu:'Мёрзлый бастион',nameEn:'Frozen Bastion',minLevel:36,maxLevel:40,grade:'C',
- topDrops:[{itemId:'ng_58',chance:GRADE_DROP_CHANCE.C},{itemId:'ng_117',chance:GRADE_DROP_CHANCE.C}],
- boss:{id:'frost_king',nameRu:'Король Стужи',nameEn:'Frost King',level:40,grade:'C'}},
-{id:'dark_cathedral',icon:'⛪',nameRu:'Тёмный собор',nameEn:'Dark Cathedral',minLevel:41,maxLevel:45,grade:'B',
- topDrops:[{itemId:'ng_71',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_74',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_125',chance:GRADE_DROP_CHANCE.B}],
- boss:{id:'abyss_lord',nameRu:'Владыка Бездны',nameEn:'Abyss Lord',level:45,grade:'B',topDrop:{itemId:'ng_12',chance:BOSS_TOP_CHANCE.B}}},
-{id:'sky_fortress',icon:'☁️',nameRu:'Заоблачная крепость',nameEn:'Sky Fortress',minLevel:44,maxLevel:48,grade:'B',
- topDrops:[{itemId:'ng_72',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_75',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_124',chance:GRADE_DROP_CHANCE.B}],
- boss:{id:'sky_keeper',nameRu:'Хранитель Неба',nameEn:'Sky Keeper',level:48,grade:'B'}},
-{id:'halls_of_ancients',icon:'🏛',nameRu:'Чертоги Древних',nameEn:'Halls of the Ancients',minLevel:47,maxLevel:50,grade:'B',
- topDrops:[{itemId:'ng_73',chance:GRADE_DROP_CHANCE.B},{itemId:'ng_126',chance:GRADE_DROP_CHANCE.B}],
- boss:{id:'ancient_guardian',nameRu:'Древний Страж',nameEn:'Ancient Guardian',level:50,grade:'A',topDrop:{itemId:'ng_15',chance:BOSS_TOP_CHANCE.A}}},
 {id:'ashen_frontier',icon:'🌋',nameRu:'Пепельный предел',nameEn:'Ashen Frontier',minLevel:50,maxLevel:52,grade:'A',
  topDrops:[{itemId:'ng_86',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_133',chance:GRADE_DROP_CHANCE.A}]},
 {id:'glass_wastes',icon:'🏜',nameRu:'Стеклянная пустошь',nameEn:'Glass Wastes',minLevel:53,maxLevel:55,grade:'A',

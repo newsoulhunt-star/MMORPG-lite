@@ -264,6 +264,23 @@ if(goal.type==='kill')return enemyId===goal.enemyId;
 if(goal.type==='kill_any')return (zoneId||'forest')===(goal.zone||'forest');
 return false;
 }
+function questGoalCount(goal){
+ const n=Math.floor(Number(goal&&goal.count)||1);
+ return n>1?n:1;
+}
+function questGoalProgress(st,index){
+ if(index===undefined)return Math.max(0,Math.floor(Number(st&&st.killCount)||0));
+ const arr=st&&Array.isArray(st.goalCounts)?st.goalCounts:[];
+ return Math.max(0,Math.floor(Number(arr[index])||0));
+}
+function questGoalKillProgressText(goal,st,index){
+ const need=questGoalCount(goal);
+ if(need<=1)return '';
+ let cur=questGoalProgress(st,index);
+ if(index===undefined&&st&&st.ready===true&&cur<need)cur=need;
+ if(index!==undefined&&st&&st.goalDone&&st.goalDone[index]===true&&cur<need)cur=need;
+ return ' ('+Math.min(cur,need)+'/'+need+')';
+}
 function questGoalDone(qid,q,st){
 if(!q||!q.goal)return !!(st&&st.ready===true);
 const goal=q.goal;
@@ -276,12 +293,17 @@ if(goal.type==='all'){
  });
 }
 if(goal.type==='level')return state.level>=(goal.level||1);
+if(goal.type==='kill'||goal.type==='kill_any'){
+ if(st&&st.ready===true)return true;
+ return questGoalProgress(st)>=questGoalCount(goal);
+}
 return !!(st&&st.ready===true);
 }
-function markQuestGoalKill(qid,enemyId,zoneId){
+function markQuestGoalKill(qid,enemyId,zoneId,count){
 const q=QUESTS[qid],st=state.quests[qid];
 if(!q||!st||!q.goal)return {changed:false,ready:false};
 if(st.status==='completed')return {changed:false,ready:false};
+const step=Math.max(1,Math.floor(Number(count)||1));
 const goal=q.goal;
 if(goal.type==='all'){
  if(st.status!=='active'&&st.status!=='none')return {changed:false,ready:false};
@@ -289,15 +311,27 @@ if(goal.type==='all'){
  if(!Array.isArray(st.goalDone))st.goalDone=goals.map(()=>false);
  let changed=false;
  goals.forEach((g,i)=>{
-  if(questGoalKillMatches(g,enemyId,zoneId)&&!st.goalDone[i]){st.goalDone[i]=true;changed=true}
+  if(!questGoalKillMatches(g,enemyId,zoneId)||st.goalDone[i])return;
+  const need=questGoalCount(g);
+  if(need<=1){st.goalDone[i]=true;changed=true;return}
+  if(!Array.isArray(st.goalCounts))st.goalCounts=goals.map(()=>0);
+  const cur=Math.max(0,Math.floor(Number(st.goalCounts[i])||0));
+  const next=Math.min(need,cur+step);
+  if(next!==cur){st.goalCounts[i]=next;changed=true}
+  if(next>=need)st.goalDone[i]=true;
  });
  if(st.status==='active')st.ready=questGoalDone(qid,q,st);
- return {changed,ready:st.status==='active'&&st.ready};
+ return {changed,ready:st.status==='active'&&st.ready===true};
 }
 if(st.status!=='active'||st.ready)return {changed:false,ready:false};
 if(!questGoalKillMatches(goal,enemyId,zoneId))return {changed:false,ready:false};
-st.ready=true;
-return {changed:true,ready:true};
+const need=questGoalCount(goal);
+const cur=Math.max(0,Math.floor(Number(st.killCount)||0));
+const next=Math.min(need,cur+step);
+if(next!==cur)st.killCount=next;
+const done=next>=need;
+if(done)st.ready=true;
+return {changed:next!==cur||done,ready:done};
 }
 function refreshQuestGoalStates(){
 if(typeof state==='undefined'||!state||!state.quests)return;
@@ -311,6 +345,13 @@ function acceptQuest(qid){
 if(!state.quests[qid]||!QUESTS[qid])return;
 if(!isQuestUnlocked(qid)){showToast(getQuestLockReason(qid)||L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
 state.quests[qid].status='active';
+if(QUESTS[qid].goal&&QUESTS[qid].goal.type==='all'){
+ const n=(QUESTS[qid].goal.goals||[]).length;
+ state.quests[qid].goalDone=Array(n).fill(false);
+ state.quests[qid].goalCounts=Array(n).fill(0);
+}else{
+ state.quests[qid].killCount=0;
+}
 state.quests[qid].ready=questGoalDone(qid,QUESTS[qid],state.quests[qid]);
 saveState();renderTavern();if(currentScreen==='forest'&&typeof renderForestLobby==='function')renderForestLobby();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
 renderQuestTracker();
@@ -348,10 +389,11 @@ const st=state.quests[qid]||{};
 if(q.goal.type==='all'){
 return L('Цель: ','Target: ')+(q.goal.goals||[]).map((g,i)=>{
  const ok=g.type==='level'?state.level>=(g.level||1):!!(st.goalDone&&st.goalDone[i]);
- return (ok?'✓ ':'• ')+getGoalLabel(g);
+ const suffix=(g.type==='kill'||g.type==='kill_any')?questGoalKillProgressText(g,st,i):'';
+ return (ok?'✓ ':'• ')+getGoalLabel(g)+suffix;
 }).join(' + ');
 }
-return L('Цель: ','Target: ')+getGoalLabel(q.goal);
+return L('Цель: ','Target: ')+getGoalLabel(q.goal)+questGoalKillProgressText(q.goal,st);
 }
 function rollQuestScrollRewards(q){
  const out=[];
@@ -377,7 +419,11 @@ if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','
 if(q.cost)Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
 state.quests[qid].status=q.repeatable?'none':'completed';
 state.quests[qid].ready=false;
-if(q.repeatable&&Array.isArray(state.quests[qid].goalDone))state.quests[qid].goalDone=state.quests[qid].goalDone.map(()=>false);
+if(q.repeatable){
+ if(Array.isArray(state.quests[qid].goalDone))state.quests[qid].goalDone=state.quests[qid].goalDone.map(()=>false);
+ if(Array.isArray(state.quests[qid].goalCounts))state.quests[qid].goalCounts=state.quests[qid].goalCounts.map(()=>0);
+ state.quests[qid].killCount=0;
+}
 const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
 if(totalGold)state.credits+=totalGold;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}

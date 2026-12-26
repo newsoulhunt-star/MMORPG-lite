@@ -59,7 +59,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('QUESTS.story6.after')==='story3'&&ev('QUESTS.story6.minLevel')===9&&ev('QUESTS.story6.unlockProfession')===true,'story6 «Испытание вожака стаи» доступен с 9 ур. после story3 и открывает профессию');
  assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story5.after')==='story3','сюжетные квесты выстроены в цепочку');
  assert(ev('QUESTS.gnoll1.minLevel')===10,'первый квест лагеря гнолов доступен с 10 ур.');
- assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===37'),'побочный квест свитка сохранён, квест материалов удалён; добавлены story6 и 31 квест зон 11–30 (всего 37)');
+ assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===68'),'побочный квест свитка сохранён, квест материалов удалён; 5 сюжетных + 1 побочный + 62 зонных квеста (всего 68)');
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
  assert(!html.includes('Молодой Дракон')&&!html.includes('young_dragon')&&!html.includes('Драконья чешуя'),'в разметке нет старого дракона');
  assert(html.includes('id="boss-mechanic"'),'в бою есть контейнер кругов босса');

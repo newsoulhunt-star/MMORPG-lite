@@ -26,7 +26,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
 /* 1. Данные зон 11–30, квесты, i18n */
 {
  const {w,errs,close}=mount();const ev=c=>w.eval(c);
- assert(ev('Object.keys(HUNT_ZONES).join(",")')==='forest,gnoll_camp,ruins,swamps,flooded_mines,smugglers_bay,ash_graveyard','в HUNT_ZONES добавлены 6 зон 11–30');
+ assert(ev('Object.keys(HUNT_ZONES).join(",")')==='forest,gnoll_camp,ruins,swamps,flooded_mines,smugglers_bay,ash_graveyard,dragon_cliffs,lost_temple,frost_bastion,dark_cathedral,sky_fortress,halls_of_ancients','в HUNT_ZONES 13 зон: лес, 11–30 и 31–50');
  const ranges={gnoll_camp:[11,15],ruins:[13,17],swamps:[17,20],flooded_mines:[20,25],smugglers_bay:[23,27],ash_graveyard:[26,30]};
  for(const zid of ZONES){
   const z=ev(`HUNT_ZONES.${zid}`);
@@ -61,7 +61,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  assert(necro.missEffect==='summon'&&necro.minion&&necro.minion.id==='risen_skeleton'&&necro.maxAdds===2&&necro.phase2Pct===0.5&&necro.phase2ExtraCircles===1,'Кладбище: призыв скелетов (до 2) и вторая фаза на 50% HP');
  /* Квесты зон */
  const newQuests=ev('Object.keys(QUESTS).filter(q=>!["story1","story2","story3","story4","story5","story6","scroll"].includes(q))');
- assert(newQuests.length===31&&ev('QUESTS.story4')===undefined,'добавлен 31 зонный квест (4–5 сюжетных + 1 повторяемое на зону), story4 удалён');
+ assert(newQuests.length===62&&ev('QUESTS.story4')===undefined,'добавлены 62 зонных квеста (зоны 11–50), story4 удалён');
  for(const zid of ZONES){
   const qids=ev(`Object.keys(QUESTS).filter(q=>getQuestZoneId(q)==='${zid}')`);
   assert(qids.length>=5,'зона '+zid+': не менее 5 квестов в группе');
@@ -74,8 +74,8 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  assert(ev('QUESTS.ash5.goal.type==="level"&&QUESTS.ash5.goal.level===30&&QUESTS.ash5.after==="ash4"'),'кладбище: финальный квест ведёт к 30 уровню (цепочка ко 2-й профессии)');
  assert(ev('Object.keys(state.quests).length===Object.keys(QUESTS).length'),'state.quests по умолчанию содержит все новые квесты');
  assert(ev('getTavernQuestIds().sort().join(",")')==='scroll,story1,story2,story3,story5,story6','в таверне классифицированы только 5 сюжетных (без story4) и побочный квест');
- assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===31'),'31 зонный квест распределён по 6 зонам 11–30, лесных зонных квестов нет');
- assert(ev('Object.keys(HUNT_ZONES).every(z=>!!HUNT_ZONES[z].npc&&HUNT_ZONES[z].npc.id&&HUNT_ZONES[z].npc.avatar&&HUNT_ZONES[z].npc.nameRu&&HUNT_ZONES[z].npc.nameEn&&HUNT_ZONES[z].npc.roleRu&&HUNT_ZONES[z].npc.roleEn&&HUNT_ZONES[z].npc.descRu&&HUNT_ZONES[z].npc.descEn)'),'у всех 7 зон охоты есть НПС-квестодатель с RU/EN полями');
+ assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===62'),'62 зонных квеста распределены по 12 зонам 11–50, лесных зонных квестов нет');
+ assert(ev('Object.keys(HUNT_ZONES).every(z=>!!HUNT_ZONES[z].npc&&HUNT_ZONES[z].npc.id&&HUNT_ZONES[z].npc.avatar&&HUNT_ZONES[z].npc.nameRu&&HUNT_ZONES[z].npc.nameEn&&HUNT_ZONES[z].npc.roleRu&&HUNT_ZONES[z].npc.roleEn&&HUNT_ZONES[z].npc.descRu&&HUNT_ZONES[z].npc.descEn)'),'у всех 13 зон охоты есть НПС-квестодатель с RU/EN полями');
  /* EN-словарь покрывает все новые имена/квесты */
  w.setLang('en');
  const cyr=/[А-Яа-яЁё]/;
@@ -144,13 +144,18 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  assert(repCard&&repCard.textContent.includes('Повторяемое')&&repCard.textContent.includes('Принять'),'повторяемое задание перенесено в зону и доступно');
  assert(ev('getQuestTrackerCompleted().includes("gnoll1")'),'выполненный квест попадает в историю трекера');
  w.acceptQuest('gnoll_rep');
+ assert(ev('state.quests.gnoll_rep.status')==='active'&&ev('state.quests.gnoll_rep.killCount')===0,'повторяемое задание принято с нулевым счётчиком убийств');
  cleanup();
  ev('startCombat("gnoll_brute","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
- assert(ev('state.quests.gnoll_rep.ready')===true,'kill_any засчитывает любого моба зоны');
+ assert(ev('state.quests.gnoll_rep.ready')===false&&ev('state.quests.gnoll_rep.killCount')===1&&ev('getQuestProgressText("gnoll_rep")').includes('1/3'),'kill_any копит убийства и показывает прогресс 1/3');
+ ev('startCombat("gnoll_brute","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
+ assert(ev('state.quests.gnoll_rep.ready')===false&&ev('state.quests.gnoll_rep.killCount')===2,'после второго убийства квест ещё не готов (2/3)');
+ ev('startCombat("gnoll_brute","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
+ assert(ev('state.quests.gnoll_rep.ready')===true&&ev('state.quests.gnoll_rep.killCount')===3&&ev('checkQuestReady("gnoll_rep")')===true,'третье убийство закрывает повторяемое задание (3/3)');
  w.closeModal();
  const c0=ev('state.credits'),xp0=ev('state.xp'),lvl0=ev('state.level');
  w.completeQuest('gnoll_rep');w.closeModal();
- assert(ev('state.quests.gnoll_rep.status')==='none'&&ev('state.quests.gnoll_rep.ready')===false,'повторяемое задание после сдачи снова доступно');
+ assert(ev('state.quests.gnoll_rep.status')==='none'&&ev('state.quests.gnoll_rep.ready')===false&&ev('state.quests.gnoll_rep.killCount')===0,'повторяемое задание после сдачи снова доступно и счётчик сброшен');
  assert(ev('state.credits')===c0+120&&(ev('state.xp')===xp0+250||ev('state.level')>lvl0),'повторяемое задание выдаёт награду');
  cleanup();
  w.openHuntZone('gnoll_camp');

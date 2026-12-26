@@ -10,7 +10,7 @@
 
 ## Бэклог (не в работе)
 
-- Контент зон 31–60 (данные `PLANNED_ZONES` с Top-дропами уже есть) и 2-я профессия на 30 ур.
+- Контент зон 50–60 (4 A-зоны в `PLANNED_ZONES` с Top-дропами уже есть) и 2-я профессия на 30 ур.
 - Камни зачарования, коллекции, обменник «2 части → 1», дейлики, аукцион.
 - Руды шахты (`ORES=[]`), рецепты Алхимика (`ALCHEMIST_RECIPES=[]`), браслеты/талисманы в каталоге.
 - Именованные элиты/трофеи (`eliteTrophies=[]`), сервер этапов B (облачные сейвы/рынок) и C (кооп/PvP/Олимпиада).
@@ -33,3 +33,4 @@
 14. **Кулдаун умения начинается с момента старта применения** — выполнена (26.12.2026). `startSkillCooldown` при выборе первого/следующего действия; КД тикает во время каста и не переустанавливается в момент удара. Тест: `tests/test-combat-layout.js`.
 15. **Порядок предметов и единый вид у торговцев и крафтера** — выполнена (26.12.2026). Сортировка `TRADE_TYPE_ORDER` (light→heavy→robe→weapon→jewelry→other) и грейдов NG→S в `getShopOffers`/`renderWorkshop`; единые бейдж и `[Грейд]` в названии, `data-item-type`/`data-grade`; правило обязательного `git push` в `AGENTS.md`. Тесты: `test-catalog`, `test-phase2`.
 16. **Офлайн-фарм: урон врага только дискретными ударами** — выполнена (26.12.2026). `offlineFarmEnemyAttackIntervalMs`, `offlineFarmEnemyHitDamage`, `offlineFarmEnemyHitsBeforeKill`; удар на границе тика убийства не проходит (игрок бьёт раньше), лечение/реген по таймлайну, автозелья не отменяют смертельный удар; ложная гибель воина 9 ур. на медведе устранена. Тест: `tests/test-offline-farm.js`.
+17. **Зоны охоты 31–50, боссы, квесты и счётчик повторяемых** — выполнена (27.12.2026). 6 новых зон (`dragon_cliffs`, `lost_temple`, `frost_bastion`, `dark_cathedral`, `sky_fortress`, `halls_of_ancients`) на 31–50 ур., C/B, финальный босс `ancient_guardian` 50 ур. с `bossGrade:'A'`; механики `dragon_breath`/`temple_sigils`/`frost_armor`/`abyss_rift`/`sky_storm`/`ancient_wrath`; 31 новый квест (всего 68); `goal.count` у 12 `*_rep` (3→15), прогресс `killCount`/`goalCounts`/`goalDone` с миграцией в `validateState`; B/A-свитки, Top-дропы 45/45, RU/EN. Тесты: `test-zones50`, `test-zones30`, `test-catalog`, `test-enchant`, `test-offline-farm`, `test-phase2`.

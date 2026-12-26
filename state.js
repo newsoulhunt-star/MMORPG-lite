@@ -462,6 +462,12 @@ Object.keys(dq).forEach(k=>{
  if(typeof st.status!=='string'||['none','active','completed'].indexOf(st.status)<0)st.status='none';
  if(typeof st.ready!=='boolean')st.ready=false;
  const goal=QUESTS[k]&&QUESTS[k].goal;
+ st.killCount=Math.max(0,Math.floor(Number(st.killCount)||0));
+ if(goal&&(goal.type==='kill'||goal.type==='kill_any')){
+  const need=Math.max(1,Math.floor(Number(goal.count)||1));
+  if(st.ready===true&&st.killCount<need)st.killCount=need;
+  if(st.killCount>need)st.killCount=need;
+ }else delete st.killCount;
  if(goal&&goal.type==='all'){
   const goals=goal.goals||[];
   const migratedKill=st.ready===true&&!Array.isArray(st.goalDone);
@@ -470,7 +476,15 @@ Object.keys(dq).forEach(k=>{
    if(migratedKill&&(g.type==='kill'||g.type==='kill_any'))return true;
    return done[i]===true;
   });
- }else delete st.goalDone;
+  st.goalCounts=goals.map((g,i)=>{
+   const need=Math.max(1,Math.floor(Number(g.count)||1));
+   let c=Math.max(0,Math.floor(Number(Array.isArray(st.goalCounts)?st.goalCounts[i]:0)||0));
+   if(st.goalDone[i]&&c<need)c=need;
+   c=Math.min(c,need);
+   if((g.type==='kill'||g.type==='kill_any')&&c>=need)st.goalDone[i]=true;
+   return c;
+  });
+ }else{delete st.goalDone;delete st.goalCounts;}
  if(k==='story6'&&st.status==='completed')st.ready=false;
 });
 /* Профессия допустима только на 10+ уровне и после сдачи квеста «Испытание вожака стаи» */

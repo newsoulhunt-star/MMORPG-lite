@@ -1325,7 +1325,7 @@ if(report.kills>0&&typeof markQuestGoalKill==='function'){
  Object.keys(QUESTS).forEach(qid=>{
   const q=QUESTS[qid],st=state.quests&&state.quests[qid];
   if(!q||!st)return;
-  markQuestGoalKill(qid,template.id,zoneId);
+  markQuestGoalKill(qid,template.id,zoneId,report.kills);
  });
 }
 if(typeof refreshQuestGoalStates==='function')refreshQuestGoalStates();
@@ -1547,7 +1547,7 @@ const heal=Math.max(1,Math.round(enemy.maxHp*(def.healPct||0)));
 enemy.hp=Math.min(enemy.maxHp,enemy.hp+heal);
 let extra='';
 if(def.ragePct){enemy.pAtk=Math.round(enemy.pAtk*(1+def.ragePct)*100)/100;extra=' '+L('Ярость: атака +','Rage: attack +')+Math.round(def.ragePct*100)+'%';}
-addCombatLog('<span class="log-boss">'+L('Тотем упущен: ','Totem lost: ')+formatUnitName(enemy)+' +'+heal+' HP'+extra+'</span>');
+addCombatLog('<span class="log-boss">'+bossMechText(def,'heal','Тотем упущен: ','Totem lost: ')+formatUnitName(enemy)+' +'+heal+' HP'+extra+'</span>');
 updateCombatBars();
 }else if(def.missEffect==='poison'){
 const pdmg=Math.max(1,Math.round((enemy.mAtk||enemy.pAtk||1)*(def.poisonPct||0.4)));

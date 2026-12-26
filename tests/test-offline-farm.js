@@ -116,6 +116,9 @@ const HOUR=3600000;
  const bearReport=ev("(function(){const old=Math.random;Math.random=function(){return 0.5};const r=simulateOfflineFarm('forest','bear',20000);Math.random=old;return r})()");
  assert(bearReport&&bearReport.kills>=5&&bearReport.stoppedReason===null,'офлайн-фарм медведя идёт без преждевременной смерти');
  assert(ev('state.currentHp')===bearMaxHp&&ev('state.level')===9,'медведь не успевает ударить: HP и уровень в офлайне не пострадали');
+ ev("state.quests=getDefaultQuests();state.quests.gnoll_rep.status='active';state.quests.gnoll_rep.ready=false;state.quests.gnoll_rep.killCount=0;state.baseStats={str:5000,agi:100,end:500,int:10,wis:10,spr:10,luk:10};state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;");
+ const repQuest=ev("(function(){const old=Math.random;Math.random=function(){return 0.5};const r=simulateOfflineFarm('gnoll_camp','gnoll_hunter',20000);Math.random=old;return r})()");
+ assert(repQuest.kills>=3&&ev('state.quests.gnoll_rep.killCount')===3&&ev('state.quests.gnoll_rep.ready')===true&&repQuest.questsReady.includes('gnoll_rep'),'офлайн-фарм засчитывает все убийства в счётчик kill_any (3/3) и попадает в отчёт');
 
  assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
  process.exit(process.exitCode||0);
