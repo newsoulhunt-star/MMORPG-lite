@@ -354,6 +354,27 @@ if(unowned.length)return unowned[randInt(0,unowned.length-1)];
 if(preferred&&pool.indexOf(preferred)>=0)return preferred;
 return pool[randInt(0,pool.length-1)];
 }
+function buildHuntEnemyDrops(template,source,elite){
+let drops=null;
+const base=(template&&template.drops)||null;
+if(base&&base.length){
+drops=base.map(d=>Object.assign({},d));
+if(elite){
+const rolls=randInt(2,3);
+const extra=[];
+for(let i=1;i<rolls;i++)base.forEach(d=>extra.push(Object.assign({},d)));
+drops=drops.concat(extra);
+}
+}
+if(elite){
+const trophy=pickEliteTrophy(template.trophy||null,source);
+if(trophy&&Object.prototype.hasOwnProperty.call(MATERIALS,trophy)){
+if(!drops)drops=[];
+drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
+}
+}
+return drops;
+}
 function startCombat(enemyId,source,isRespawn){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 let carryLogs=null;
@@ -374,6 +395,7 @@ farmSession={templateId:enemyId,zoneId:source,kills:0,credits:0,xp:0};
 }else{
 farmSession=null;
 }
+const trackingChanged=zone&&!template.isBoss?setOfflineFarmActive(source,enemyId):clearOfflineFarmTracking();
 const player=buildPlayerCombatant();
 /* Штраф фарма ниже уровня: 3–5 разница — ×0.5 опыт/лут, 6+ — 0 опыта/лута; кредиты и квесты не штрафуются */
 const levelDiff=(state.level||1)-(template.level||1);
@@ -384,23 +406,7 @@ else{xpPenaltyMult=0.5;dropPenaltyMult=0.5;penaltyKind='half'}
 }
 const elite=!!zone&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<ELITE_CHANCE;
 const enemy=buildCombatantFromTemplate(template,0,{elite});
-let drops=null;
-if(enemy.drops&&enemy.drops.length){
-drops=enemy.drops.map(d=>Object.assign({},d));
-if(elite){
-const rolls=randInt(2,3);
-const extra=[];
-for(let i=1;i<rolls;i++)enemy.drops.forEach(d=>extra.push(Object.assign({},d)));
-drops=drops.concat(extra);
-}
-}
-if(elite){
-const trophy=pickEliteTrophy(template.trophy||null,source);
-if(trophy&&Object.prototype.hasOwnProperty.call(MATERIALS,trophy)){
-if(!drops)drops=[];
-drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
-}
-}
+const drops=buildHuntEnemyDrops(template,source,elite);
 startGeneralCombat({
 source,mode:'1v1',
 allies:[player],enemies:[enemy],
@@ -415,11 +421,13 @@ penaltyKind:penaltyKind,
 dropPenaltyMult:dropPenaltyMult,
 elite:elite
 });
+if(trackingChanged)saveState();
 }
 function start2v2Combat(){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 if(combat){clearRespawnTimer();stopCombatTick();combat=null}
 farmSession=null;
+const trackingCleared=clearOfflineFarmTracking();
 if(state.currentHp<=0){showToast(L('У вас 0 HP','You have 0 HP'),'error');return}
 const player=buildPlayerCombatant();
 const ally=buildCombatantFromTemplate(ALLY_TEMPLATE,0);
@@ -432,6 +440,7 @@ allies:[player,ally],enemies:[e1,e2],
 rewardCredits:50,xpReward:100,drops:null,
 templateId:null,isBoss:false
 });
+if(trackingCleared)saveState();
 }
 function startGeneralCombat(cfg){
 if(combat){clearRespawnTimer();stopCombatTick()}
@@ -995,6 +1004,236 @@ const mat=MATERIALS[d.matId];
 return (mat?mat.icon+' '+tr(mat.name):String(d.matId||''))+' ×'+(d.qty||0);
 }).filter(Boolean).join(', ');
 }
+function offlineFarmExpectedHit(atk,def,pen,critChance,critPower,mult,power,dmgTakenReduction){
+const c=Math.max(0,Math.min(100,critChance||0))/100;
+const critMult=Math.max(0,(critPower||BASE_PARAMS.critPower)/100);
+let raw=(atk||0)*(mult||1)*(power||1)*(1+c*Math.max(0,critMult-1));
+const resist=((def||0)/((def||0)+500))*100-(pen||0);
+raw*=1-resist/100;
+const red=Math.max(0,Math.min(0.8,dmgTakenReduction||0));
+if(red>0)raw*=1-red;
+return Math.max(1,raw);
+}
+function offlineFarmRotationDps(player,d,cls,enemy){
+const queue=Array.isArray(state.skillQueue)?state.skillQueue:[];
+const skills=(cls&&cls.active)||[];
+const basic=skills.find(s=>cls&&s.id===cls.basicAttackId)||skills.find(s=>s.isBasic)||skills[0];
+if(!player||!basic||!enemy)return {dps:0,lifesteal:0};
+let maxCd=0;
+queue.forEach(id=>{const sk=skills.find(s=>s.id===id);const lv=sk?(state.skills[sk.id]||0):0;if(lv>0&&sk.cd)maxCd=Math.max(maxCd,sk.cd*1000);});
+const baseIv=Math.max(200,getAttackIntervalMs(basic,d)||2000);
+const horizon=Math.max(30000,maxCd*3+baseIv*4);
+let t=0,total=0,totalHeal=0,guard=0;
+const cds={};
+while(t<horizon&&guard++<3000){
+ let chosen=null,chosenLv=0;
+ for(let i=0;i<queue.length;i++){
+  const id=queue[i];if(!id)continue;
+  const sk=skills.find(s=>s.id===id);
+  if(!sk||sk.isBasic)continue;
+  if((state.skills[sk.id]||0)<1)continue;
+  if((cds[sk.id]||0)>0)continue;
+  chosen=sk;chosenLv=state.skills[sk.id];break;
+ }
+ if(!chosen){chosen=basic;chosenLv=state.skills[basic.id]||1;}
+ const iv=Math.max(200,getAttackIntervalMs(chosen,d)||baseIv);
+ const lv=Math.max(1,chosenLv);
+ if(chosen.type==='attack'||chosen.type==='heavy'||chosen.type==='lifesteal_attack'){
+  const school=getSkillSchool(chosen);
+  const atk=school==='magic'?player.mAtk:player.pAtk;
+  const def=school==='magic'?enemy.mDef:enemy.pDef;
+  const pen=school==='magic'?player.mPen:player.pPen;
+  const power=(school==='magic'?player.magSkillPower:player.physSkillPower)||1;
+  const mult=(chosen.baseMult||1)+(lv-1)*(chosen.perLvl||0);
+  const critBonus=(lv-1)*(chosen.critBonusPerLvl||0);
+  const critChance=(player.critRate||0)/10+critBonus-(enemy.critResist||0);
+  let dmg=offlineFarmExpectedHit(atk,def,pen,critChance,player.critPower,mult,power,enemy.dmgTakenReduction||0);
+  const dbl=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
+  dmg*=1+Math.max(0,Math.min(0.5,dbl));
+  total+=dmg;
+  let lsPct=player.lifesteal||0;
+  if(chosen.lifestealBase)lsPct+=chosen.lifestealBase+(lv-1)*(chosen.lifestealPerLvl||0);
+  if(lsPct>0)totalHeal+=dmg*lsPct*(player.healingEff||1);
+ }
+ if(chosen.cd>0){
+  const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
+  cds[chosen.id]=chosen.cd*1000*(1-Math.max(0,Math.min(0.9,red)));
+ }
+ Object.keys(cds).forEach(id=>{cds[id]=Math.max(0,cds[id]-iv)});
+ t+=iv;
+}
+return {dps:t>0?total/(t/1000):0,lifesteal:t>0?totalHeal/(t/1000):0};
+}
+function offlineFarmEnemyDps(enemy,player){
+/* ожидаемый физический удар врага с учётом крита/резиста — как resolveStrike, но без случайности */
+const dmg=offlineFarmExpectedHit(enemy.pAtk||0,player.pDef||0,enemy.pPen||0,
+ ((enemy.critRate||0)/10-(player.critResist||0)),enemy.critPower,1,1,player.dmgTakenReduction||0);
+const iv=Math.max(400,enemy.attackIntervalMs||2000);
+return dmg/(iv/1000);
+}
+function simulateOfflineFarm(zoneId,templateId,rawElapsedMs){
+const zone=isHuntZone(zoneId)?getHuntZone(zoneId):null;
+const template=zone&&Array.isArray(zone.enemies)?zone.enemies.find(e=>e&&e.id===templateId&&!e.isBoss):null;
+if(!zone||!template)return null;
+const elapsed=Math.max(0,Number(rawElapsedMs)||0);
+const farmLimitMs=OFFLINE_FARM_CAP_MS;
+const farmMs=Math.min(elapsed,farmLimitMs);
+const report={
+ zoneId:zoneId,templateId:templateId,
+ rawElapsedMs:elapsed,farmMs:farmMs,runMs:0,capMs:OFFLINE_FARM_CAP_MS,capped:elapsed>OFFLINE_FARM_CAP_MS,
+ kills:0,elites:0,credits:0,xp:0,potionsUsed:0,
+ levelBefore:state.level||1,levelAfter:state.level||1,levelUps:0,
+ drops:{materials:{},items:{}},questsReady:[],stoppedReason:null
+};
+const readyBefore={};
+Object.keys(QUESTS).forEach(qid=>{
+ const st=state.quests&&state.quests[qid];
+ if(st)readyBefore[qid]=st.status==='active'&&st.ready===true;
+});
+const enemyReg=buildCombatantFromTemplate(template,0,{elite:false});
+const enemyElite=buildCombatantFromTemplate(template,0,{elite:true});
+const regularDrops=buildHuntEnemyDrops(template,zoneId,false);
+let cache=null;
+const refreshCache=()=>{
+ const d=calcDerivedStats(state.baseStats,state.equipped);
+ const player=buildPlayerCombatant();
+ const cls=getClassDef();
+ const regOff=offlineFarmRotationDps(player,d,cls,enemyReg);
+ const eliteOff=offlineFarmRotationDps(player,d,cls,enemyElite);
+ cache={
+  d:d,player:player,dropMult:d.dropChanceMult||1,
+  regOff:regOff,eliteOff:eliteOff,
+  regDpsIn:offlineFarmEnemyDps(enemyReg,player),
+  eliteDpsIn:offlineFarmEnemyDps(enemyElite,player)
+ };
+};
+refreshCache();
+let maxHp=Math.max(1,cache.player.maxHp||1);
+let hp=Math.max(1,Math.min(maxHp,Math.round(state.currentHp||maxHp)));
+let remaining=farmMs;
+const safeKills=200000;
+const findPotion=()=>{
+ if(!Array.isArray(state.inventory))return -1;
+ for(let i=0;i<state.inventory.length;i++){
+  const it=state.inventory[i];
+  if(it&&it.slot==='consumable'&&(it.heal||0)>0)return i;
+ }
+ return -1;
+};
+while(remaining>=TICK_MS&&report.kills<safeKills&&!report.stoppedReason){
+ const levelDiff=(state.level||1)-(template.level||1);
+ let xpMult=1,dropPenalty=1;
+ if(levelDiff>=FARM_PENALTY_MIN_DIFF){
+  if(levelDiff>=FARM_ZERO_DIFF){xpMult=0;dropPenalty=0}
+  else{xpMult=0.5;dropPenalty=0.5}
+ }
+ const pElite=levelDiff<FARM_ZERO_DIFF?ELITE_CHANCE:0;
+ const isElite=pElite>0&&Math.random()<pElite;
+ const enemy=isElite?enemyElite:enemyReg;
+ const off=isElite?cache.eliteOff:cache.regOff;
+ const incDps=isElite?cache.eliteDpsIn:cache.regDpsIn;
+ const dps=Math.max(0.001,off.dps||0.001);
+ const killMs=Math.max(TICK_MS,Math.ceil((enemy.hp/dps*1000)/TICK_MS)*TICK_MS);
+ const cycleMs=killMs+FOREST_RESPAWN_DELAY_MS;
+ if(remaining<cycleMs)break;
+ const killSec=killMs/1000;
+ const regen=Math.max(0,cache.d.hpRegen||0);
+ const netDrain=(incDps-(off.lifesteal||0)-regen)*killSec;
+ hp=Math.min(maxHp,hp-netDrain);
+ const autoEnabled=!!(state.autoPotion&&state.autoPotion.enabled);
+ if(autoEnabled){
+  const thresholdPct=Math.max(5,Math.min(95,state.autoPotion.threshold||35));
+  const maxPotions=Math.max(1,Math.ceil(killMs/TICK_MS));
+  let usedThisKill=0;
+  while(usedThisKill<maxPotions&&(hp<=0||(hp*100/maxHp)<=thresholdPct)){
+   const pi=findPotion();
+   if(pi<0)break;
+   const item=state.inventory[pi];
+   const heal=Math.max(1,Math.round((item.heal||20)*(cache.player.healingEff||1)));
+   state.inventory.splice(pi,1);
+   hp=Math.min(maxHp,hp+heal);
+   report.potionsUsed++;usedThisKill++;
+  }
+ }
+ if(hp<=0){
+  report.stoppedReason='death';
+  report.runMs+=Math.min(remaining,killMs);
+  hp=1;
+  break;
+ }
+ remaining-=cycleMs;
+ report.runMs+=cycleMs;
+ report.kills++;
+ if(isElite)report.elites++;
+ report.credits+=enemy.rewardCredits||0;
+ const xpReward=Math.max(0,Math.round((enemy.xp||0)*xpMult));
+ if(xpReward>0){
+  report.xp+=xpReward;
+  const lvBefore=state.level;
+  addXp(xpReward);
+  if(state.level!==lvBefore){
+   refreshCache();
+   maxHp=Math.max(1,cache.player.maxHp||1);
+   hp=maxHp;
+  }
+ }
+ const drops=isElite?buildHuntEnemyDrops(template,zoneId,true):regularDrops;
+ if(drops&&drops.length){
+  for(let i=0;i<drops.length;i++){
+   const drop=drops[i];
+   if(!drop)continue;
+   const chance=drop.guaranteed?1:Math.min(1,(drop.chance||0)*cache.dropMult*dropPenalty);
+   if(drop.guaranteed||(dropPenalty>0&&cache.dropMult>0&&Math.random()<chance)){
+    if(drop.itemId){
+     const item=drop.item||((typeof NG_CATALOG!=='undefined'&&NG_CATALOG[drop.itemId])||null);
+     if(item){
+      const key=drop.itemId;
+      report.drops.items[key]=(report.drops.items[key]||0)+1;
+     }
+    }else if(drop.matId&&Object.prototype.hasOwnProperty.call(MATERIALS,drop.matId)){
+     const minQty=Math.max(1,Number(drop.min)||1);
+     const maxQty=Math.max(minQty,Number(drop.max)||minQty);
+     const qty=randInt(minQty,maxQty);
+     report.drops.materials[drop.matId]=(report.drops.materials[drop.matId]||0)+qty;
+    }
+   }
+  }
+ }
+}
+/* Начисляем накопленное */
+if(report.credits>0)state.credits=(state.credits||0)+report.credits;
+const matKeys=Object.keys(report.drops.materials);
+for(let i=0;i<matKeys.length;i++){
+ const k=matKeys[i];
+ state.materials[k]=(state.materials[k]||0)+report.drops.materials[k];
+}
+const itemKeys=Object.keys(report.drops.items);
+for(let i=0;i<itemKeys.length;i++){
+ const id=itemKeys[i],count=report.drops.items[id];
+ const src=(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])||null;
+ if(!src)continue;
+ for(let c=0;c<count;c++)state.inventory.push(JSON.parse(JSON.stringify(src)));
+}
+state.wins=(state.wins||0)+report.kills;
+state.fights=(state.fights||0)+report.kills+(report.stoppedReason==='death'?1:0);
+state.currentHp=Math.max(1,Math.min(maxHp,Math.round(hp)));
+/* Квесты: убийства в офлайне закрывают цели kill/kill_any и составные цели */
+if(report.kills>0&&typeof markQuestGoalKill==='function'){
+ Object.keys(QUESTS).forEach(qid=>{
+  const q=QUESTS[qid],st=state.quests&&state.quests[qid];
+  if(!q||!st)return;
+  markQuestGoalKill(qid,template.id,zoneId);
+ });
+}
+if(typeof refreshQuestGoalStates==='function')refreshQuestGoalStates();
+Object.keys(QUESTS).forEach(qid=>{
+ const q=QUESTS[qid],st=state.quests&&state.quests[qid];
+ if(q&&st&&st.status==='active'&&st.ready===true&&!readyBefore[qid])report.questsReady.push(qid);
+});
+report.levelAfter=state.level||1;
+report.levelUps=Math.max(0,report.levelAfter-report.levelBefore);
+return report;
+}
 function endCombatVictory(){
 combat.finished=true;
 stopCombatTick();
@@ -1037,6 +1276,8 @@ addCombatLog('<span class="log-sys">'+L('Босс восстанет через 
 }
 if(combat.penaltyKind==='zero')addCombatLog('<span class="log-crit">⚠ '+L('Штраф фарма: опыт и лут не начислены','Farm penalty: no XP or loot awarded')+'</span>');
 else if(combat.penaltyKind==='half')addCombatLog('<span class="log-crit">⚠ '+L('Штраф фарма: опыт и лут ×0.5','Farm penalty: XP and loot ×0.5')+'</span>');
+if(isHuntZone(combat.source)&&!combat.isBoss&&state.offlineFarm&&state.offlineFarm.active===true)touchOfflineFarmTracking();
+else clearOfflineFarmTracking();
 saveState();
 updateCombatBars();
 renderHeader();
@@ -1073,7 +1314,7 @@ const btnLabel=huntZoneDef?L('Вернуться в ','Return to ')+L(huntZoneDe
 showModal(L('🏆 Победа!','🏆 Victory!'),
 '<div>'+L('Получено: ','Received: ')+'<strong>'+reward+L(' золота',' gold')+'</strong> '+L('и','and')+' <strong>'+combat.xpReward+' XP</strong>.</div>'+
 (dropped.length?'<div style="margin-top:4px" class="log-drop">🎁 '+dropResultsToText(dropped)+'</div>':''),
-[{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;if(huntZoneDef)openHuntZone(source);else{showScreen(source);renderAll()}}}]);
+[{label:btnLabel,primary:true,onClick:()=>{clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking();if(huntZoneDef)openHuntZone(source);else{showScreen(source);renderAll()}}}]);
 }
 }
 function endCombatDefeat(){
@@ -1088,6 +1329,7 @@ addCombatLog('<span class="log-kill">'+L('💀 Вы пали!','💀 You have fa
 updateCombatBars();
 renderHeader();
 playSound('defeat');
+clearOfflineFarmTracking();
 saveState();
 /* Штраф за смерть временно отключён: бесплатное воскрешение в городе без потери золота/опыта/прогресса. */
 showModal(L('Вы погибли','You died'),
@@ -1100,6 +1342,7 @@ clearRespawnTimer();
 stopCombatTick();
 combat=null;
 farmSession=null;
+clearOfflineFarmTracking();
 saveState();
 showScreen('city');
 renderAll();
@@ -1120,6 +1363,7 @@ stopCombatTick();
 const source=combat.source||'forest';
 combat=null;
 farmSession=null;
+clearOfflineFarmTracking();
 saveState();
 if(isHuntZone(source))openHuntZone(source);
 else{showScreen(source);renderAll()}

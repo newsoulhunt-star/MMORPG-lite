@@ -28,7 +28,7 @@ if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){if(!soundMuted&&t
 }
 function openCharacter(){
 if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
-if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null}
+if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
 if(currentScreen!=='character')characterReturnScreen=currentScreen;
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
@@ -43,7 +43,7 @@ renderAll();
 }
 function switchTab(tabId){
 if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
-if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null}
+if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
 if(tabId==='character'){openCharacter();return}
 if(currentScreen==='character'){
 if(tabId!=='city'&&tabId!==characterReturnScreen){showToast(L('Сначала вернитесь назад или в город','Go back or return to the city first'));return}
@@ -600,6 +600,36 @@ function goToLogin(){
 showScreen('login');
 setTimeout(()=>{const inp=document.getElementById('login-user');if(inp&&currentScreen==='login')try{inp.focus()}catch(e){}},60);
 }
+function settleOfflineFarmIfDue(opts){
+opts=opts||{};
+if(!state||!state.created)return null;
+const of=state.offlineFarm;
+if(!of||of.active!==true||!of.zoneId||!of.templateId)return null;
+const now=Date.now();
+const last=of.lastSeenAt||now;
+const rawElapsed=Math.max(0,now-last);
+const wasHunting=isOfflineFarmHuntingActive();
+if(rawElapsed<OFFLINE_FARM_MIN_MS){
+ if(opts.fromLogin||!wasHunting){clearOfflineFarmTracking();saveState()}
+ else{touchOfflineFarmTracking();saveState()}
+ return null;
+}
+const zoneId=of.zoneId,templateId=of.templateId;
+const wasCombatScreen=currentScreen==='combat';
+const report=simulateOfflineFarm(zoneId,templateId,rawElapsed);
+if(!report){clearOfflineFarmTracking();saveState();return null}
+clearOfflineFarmTracking();
+if(wasCombatScreen||combat||farmSession){
+ clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;
+ if(typeof renderBossMechanicUI==='function')renderBossMechanicUI();
+ if(typeof showScreen==='function'){
+  if(report.stoppedReason==='death')showScreen('city');
+  else{huntZone=zoneId;showScreen('forest')}
+ }
+}
+saveState();
+return report;
+}
 function enterGameAfterLogin(){
 if(!state.created){
 creationClass=null;
@@ -612,9 +642,11 @@ creationTempFree=10;
 showScreen('creation');
 renderCreation();
 }else{
+const offlineReport=settleOfflineFarmIfDue({fromLogin:true});
 switchCharTab(charTab);
 showScreen('city');
 renderAll();
+if(offlineReport&&typeof showOfflineFarmReportModal==='function')showOfflineFarmReportModal(offlineReport);
 }
 }
 function submitLogin(ev){
@@ -662,7 +694,14 @@ showToast(L('Прогресс сброшен. Можно войти заново
 }
 function startAuthFlow(){goToLogin()}
 /* КД умений тикают и вне боя (в бою их двигает combatTick) */
+let offlineFarmLastHeartbeatAt=0;
 function tickCooldownsOutsideCombat(){
+if(typeof isOfflineFarmHuntingActive==='function'&&isOfflineFarmHuntingActive()&&(typeof document==='undefined'||document.visibilityState!=='hidden')){
+ const now=Date.now();
+ if(now-offlineFarmLastHeartbeatAt>=OFFLINE_FARM_HEARTBEAT_MS){
+  offlineFarmLastHeartbeatAt=now;touchOfflineFarmTracking();saveState();
+ }
+}
 if(typeof currentScreen!=='undefined'&&currentScreen==='combat'&&typeof combat!=='undefined'&&combat&&!combat.finished)return;
 if(!state||!state.skillCooldowns)return;
 const before=Object.keys(state.skillCooldowns).length;
@@ -672,6 +711,25 @@ if(after!==before)saveState();
 if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
 }
 if(typeof setInterval==='function')setInterval(tickCooldownsOutsideCombat,TICK_MS);
+/* Офлайн-фарм: при уходе в фон/закрытии сохраняем метку, при возврате начисляем до 24 ч и показываем отчёт */
+function recordOfflineFarmAway(){
+if(typeof document!=='undefined'&&document.visibilityState==='hidden')return;
+if(isOfflineFarmHuntingActive()){touchOfflineFarmTracking();saveState()}
+}
+function handleOfflineFarmVisibility(){
+if(typeof document==='undefined')return;
+if(document.visibilityState==='hidden'){recordOfflineFarmAway();return}
+if(!state||!state.created)return;
+if(typeof currentScreen!=='undefined'&&(currentScreen==='login'||currentScreen==='creation'))return;
+if(!state.offlineFarm||state.offlineFarm.active!==true)return;
+const report=settleOfflineFarmIfDue({fromLogin:false});
+if(report){renderAll();if(typeof showOfflineFarmReportModal==='function')showOfflineFarmReportModal(report)}
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',handleOfflineFarmVisibility);
+if(typeof window!=='undefined'){
+window.addEventListener('pagehide',recordOfflineFarmAway);
+window.addEventListener('beforeunload',recordOfflineFarmAway);
+}
 /* Init */
 refreshLangUI();
 if(typeof updateMuteIcon==='function')updateMuteIcon();

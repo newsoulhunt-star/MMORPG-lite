@@ -222,6 +222,10 @@ const ELITE_XP_MULT=1.5;
 const ELITE_CREDIT_MULT=2;
 const FARM_PENALTY_MIN_DIFF=3;
 const FARM_ZERO_DIFF=6;
+/* Офлайн-фарм непрерывной охоты: награды начисляются не дольше 24 ч, короткие паузы (<1 мин) не считаются */
+const OFFLINE_FARM_CAP_MS=24*60*60*1000;
+const OFFLINE_FARM_MIN_MS=60*1000;
+const OFFLINE_FARM_HEARTBEAT_MS=15000;
 /* Каталог NG–A: кинжалы, сеты лёгкой кожаной брони и бижутерия (135 предметов, 15 сетов). */
 /* Глобальные множители оружия по типу (item.weaponType): шанс крита и скорость атаки для кастетов */
 const WEAPON_TYPES={

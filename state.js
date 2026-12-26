@@ -83,7 +83,8 @@ quests:getDefaultQuests(),
 skillQueue:[null,null,null,null],
 mayorLetterSeen:false,
 tavernIntroShown:false,
-questTracker:{collapsed:true,historyOpen:false}
+questTracker:{collapsed:true,historyOpen:false},
+offlineFarm:{active:false,zoneId:null,templateId:null,lastSeenAt:0,startedAt:0}
 };
 }
 function loadState(){
@@ -95,6 +96,31 @@ return getDefaultState();
 }
 function saveState(){
 try{state.version=SAVE_VERSION;localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}
+}
+/* Отслеживание активного непрерывного фарма для офлайн-отчёта */
+function setOfflineFarmActive(zoneId,templateId){
+ if(!state.offlineFarm||typeof state.offlineFarm!=='object')state.offlineFarm={active:false,zoneId:null,templateId:null,lastSeenAt:0,startedAt:0};
+ const of=state.offlineFarm,now=Date.now();
+ if(of.active===true&&of.zoneId===zoneId&&of.templateId===templateId){
+  of.lastSeenAt=now;
+  return false;
+ }
+ of.active=true;of.zoneId=zoneId;of.templateId=templateId;of.startedAt=now;of.lastSeenAt=now;
+ return true;
+}
+function clearOfflineFarmTracking(){
+ if(!state.offlineFarm||typeof state.offlineFarm!=='object')return false;
+ const was=state.offlineFarm.active===true;
+ state.offlineFarm={active:false,zoneId:null,templateId:null,lastSeenAt:0,startedAt:0};
+ return was;
+}
+function touchOfflineFarmTracking(){
+ if(state.offlineFarm&&state.offlineFarm.active===true)state.offlineFarm.lastSeenAt=Date.now();
+}
+function isOfflineFarmHuntingActive(){
+ return !!(typeof state!=='undefined'&&state&&state.offlineFarm&&state.offlineFarm.active===true&&
+  typeof currentScreen!=='undefined'&&currentScreen==='combat'&&
+  typeof combat!=='undefined'&&combat&&typeof farmSession!=='undefined'&&farmSession);
 }
 const LEGACY_WEAPON_MAP={
 sword_rusty:'ng_1',copper_sword:'ng_1',dagger_common:'ng_1',boar_fang_blade:'ng_1',
@@ -266,6 +292,18 @@ if(typeof state.tavernIntroShown!=='boolean')state.tavernIntroShown=false;
 if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true,historyOpen:false};
 if(typeof state.questTracker.collapsed!=='boolean')state.questTracker.collapsed=true;
 if(typeof state.questTracker.historyOpen!=='boolean')state.questTracker.historyOpen=false;
+/* Офлайн-фарм: последний активный непрерывный бой в зоне; чужие/битые данные сбрасываются */
+if(!state.offlineFarm||typeof state.offlineFarm!=='object'||Array.isArray(state.offlineFarm))state.offlineFarm={active:false,zoneId:null,templateId:null,lastSeenAt:0,startedAt:0};
+const of=state.offlineFarm;
+of.active=of.active===true;
+of.lastSeenAt=(typeof of.lastSeenAt==='number'&&isFinite(of.lastSeenAt)&&of.lastSeenAt>0)?Math.floor(of.lastSeenAt):0;
+of.startedAt=(typeof of.startedAt==='number'&&isFinite(of.startedAt)&&of.startedAt>0)?Math.floor(of.startedAt):0;
+if(of.active&&(!of.lastSeenAt||!of.startedAt))of.active=false;
+if(of.active){
+ const oz=isHuntZone(of.zoneId)?getHuntZone(of.zoneId):null;
+ const oe=oz&&Array.isArray(oz.enemies)?oz.enemies.find(e=>e&&e.id===of.templateId&&!e.isBoss):null;
+ if(!oe){of.active=false;of.zoneId=null;of.templateId=null;of.lastSeenAt=0;of.startedAt=0}
+}else{of.zoneId=null;of.templateId=null;of.lastSeenAt=0;of.startedAt=0}
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
