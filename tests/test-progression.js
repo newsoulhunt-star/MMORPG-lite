@@ -46,7 +46,14 @@ const rate={
  crush:ev('getAttackIntervalMs(CLASSES.warrior.active.find(s=>s.id==="w_crush"),buildPlayerCombatant())')
 };
 assert(rate.slash===1765,'базовая атака: 1765 мс (сейчас '+rate.slash+')');
-assert(rate.crush===3354,'timeMult Сокрушения 1.9 → 3354 мс (сейчас '+rate.crush+')');
+assert(rate.crush===1589,'timeMult Выпада 0.9 → 1589 мс (сейчас '+rate.crush+')');
+assert(ev(`(()=>{
+ const dps=(sk,lv)=>{let total=(sk.baseMult||1)+lv*(sk.perLvl||0);if(sk.dot)total+=(sk.dot.basePct+lv*(sk.dot.perLvl||0))*(sk.dot.durationMs/sk.dot.intervalMs);return total/(sk.timeMult||1)};
+ const basics={warrior:CLASSES.warrior.active.find(s=>s.isBasic),mystic:CLASSES.mystic.active.find(s=>s.isBasic)};
+ const list=[CLASSES.warrior.active.find(s=>s.id==='w_crush'),CLASSES.mystic.active.find(s=>s.id==='m_rift')];
+ Object.keys(PROFESSIONS).forEach(pid=>list.push({sk:PROFESSIONS[pid].active[0],base:basics[PROFESSIONS[pid].baseClass]}));
+ return list.every(x=>{const sk=x.sk||x,base=x.base||basics[x.school==='magic'?'mystic':'warrior'];return [1,5,10].every(lv=>dps(sk,lv)>dps(base,lv))});
+})()`),'все активные атакующие умения классов и профессий математически сильнее базовой атаки (1/5/10 ур., с учётом DoT и времени применения)');
 
 /* 4. Бой с крысой с нуля: 2–3 удара, враг не бьёт в начале боя */
 function cleanupFight(){
@@ -83,33 +90,35 @@ cleanupFight();
 
 /* 5. Прогрессия с нуля: новая таблица опыта и 2 уровень */
 assert(ev('XP_TABLE.length')===49,'в таблице опыта 49 переходов (1→50)');
-assert(ev('XP_TABLE[0]')===100 && ev('xpNeeded(1)')===4*ev('FOREST_ENEMIES.find(e=>e.id==="rat").xp'),'2 уровень с 4 крыс: 4 × 25 = 100 XP');
-assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===477105310,'1→50 = 477 105 310 XP с учётом роста XP/ч');
-assert(ev('XP_TABLE.slice(0,9).reduce((a,b)=>a+b,0)')===6210,'1→10 = 6 210 XP (ускоренный ранний старт)');
-assert(ev('XP_TABLE.slice(0,9).join(",")')==='100,180,280,400,550,750,1000,1300,1650','ранняя кривая: 100→1650 XP за уровни 1–9');
-assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===17898610,'1→30 = 17 898 610 XP');
-assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===78006800,'30→40 = 78 006 800 XP');
-assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===381199900,'40→50 = 381 199 900 XP');
+assert(ev('XP_TABLE[0]')===150 && ev('xpNeeded(1)')===6*ev('FOREST_ENEMIES.find(e=>e.id==="rat").xp'),'2 уровень с 6 крыс: 6 × 25 = 150 XP (+50% к раннему старту)');
+assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===220993915,'1→50 = 220 993 915 XP с учётом роста XP/ч');
+assert(ev('XP_TABLE.slice(0,9).reduce((a,b)=>a+b,0)')===9315,'1→10 = 9 315 XP (+50% к прежним 6 210)');
+assert(ev('XP_TABLE.slice(0,9).join(",")')==='150,270,420,600,825,1125,1500,1950,2475','ранняя кривая: 150→2475 XP за уровни 1–9, плавный рост');
+assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===1583815,'1→30 = 1 583 815 XP');
+assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===17133900,'30→40 = 17 133 900 XP');
+assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===202276200,'40→50 = 202 276 200 XP');
+assert(ev('XP_TABLE[9]===3200&&XP_TABLE[10]===4100'),'после 10 ур. плавный рекурсивный рост ×1.28 без стены 10→11 (3200→4100)');
 assert(ev('XP_TABLE.every((v,i)=>Number.isInteger(v)&&v>0&&(i===0||v>XP_TABLE[i-1]))'),'требования опыта растут монотонно');
-assert(ev('xpNeeded(1)')===100 && ev('xpNeeded(10)')===104500 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
+assert(ev('xpNeeded(1)')===150 && ev('xpNeeded(10)')===3200 && ev('xpNeeded(30)')===444000 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
 const pace=L=>ev(`XP_PACE_PER_HOUR*Math.pow(XP_PACE_GROWTH_MULT,(${L}-1)/XP_PACE_GROWTH_LEVELS)`);
 const hoursTo=(a,b)=>{let h=0;for(let L=a;L<b;L++)h+=ev(`XP_TABLE[${L-1}]`)/pace(L);return h};
 const nearMs=(a,b,eps)=>Math.abs(a-b)<=eps;
 assert(nearMs(pace(6)/pace(1),2,1e-9)&&nearMs(pace(11)/pace(6),2,1e-9),'XP/ч растёт ×2 каждые 5 уровней');
-assert(nearMs(hoursTo(1,10),0.0965,0.002),'1→10 ≈ 6 мин по формуле темпа (6 210 XP)');
-assert(nearMs(hoursTo(10,30),29.7447,0.1),'10→30 ≈ 29,7 ч (до 30 ≈ сутки)');
-assert(nearMs(hoursTo(30,40),22.5641,0.1),'30→40 ≈ 22,6 ч');
-assert(nearMs(hoursTo(40,50),27.6923,0.1),'40→50 ≈ 27,7 ч');
+assert(nearMs(hoursTo(1,10),0.1448,0.002),'1→10 ≈ 8,7 мин по формуле темпа (9 315 XP)');
+assert(nearMs(hoursTo(10,30),2.0585,0.02),'10→30 ≈ 2,1 ч (плавный рост)');
+assert(nearMs(hoursTo(30,40),4.5348,0.03),'30→40 ≈ 4,5 ч');
+assert(nearMs(hoursTo(40,50),13.384,0.1),'40→50 ≈ 13,4 ч');
+assert(nearMs(hoursTo(1,50),20.122,0.1),'1→50 ≈ 20,1 ч');
 ev('addXp(xpNeeded(state.level)-state.xp)');
-assert(ev('state.level')===2&&ev('state.xp')===0,'накопление 100 XP даёт 2 уровень (после 4 крыс)');
+assert(ev('state.level')===2&&ev('state.xp')===0,'накопление 150 XP даёт 2 уровень (после 6 крыс)');
 assert(ev("!('skillPoints' in state)")===true,'очки умений не начисляются за уровень');
 assert(ev('state.freePoints')===1 && ev('state.baseStats.str')===13,'за уровень дано +1 очко характеристик (свободное очко)');
 
 /* 6. Прокачка умений и время первого умения в очереди */
-assert(ev('state.skills.w_crush')===0 && ev('state.skills.wp_weapon')===0,'Сокрушение и пассивки стартуют закрытыми');
+assert(ev('state.skills.w_crush')===0 && ev('state.skills.wp_weapon')===0,'Выпад и пассивки стартуют закрытыми');
 ev('state.credits=200;saveState();');
-assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===1 && ev('state.credits')===180,'открытие Сокрушения за 20 золота');
-assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===2 && ev('state.credits')===155,'улучшение Сокрушения до 2 уровня за 25 золота');
+assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===1 && ev('state.credits')===180,'открытие Выпада за 20 золота');
+assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===2 && ev('state.credits')===155,'улучшение Выпада до 2 уровня за 25 золота');
 assert(w.unlockOrUpgradeSkill('wp_weapon')===true && ev('state.skills.wp_weapon')===1 && ev('state.credits')===140,'открытие пассивки за 15 золота');
 w.setQueueSlot(0,'w_crush');
 assert(ev('JSON.stringify(state.skillQueue)')==='["w_crush",null,null,null]','очередь умений настроена');
@@ -117,16 +126,16 @@ assert(ev('state.credits')===140 && ev("!('skillPoints' in state)"),'золот�
 assert(w.eval('getSkillGoldCost("w_crush",3)')===35 && w.eval('getSkillGoldCost("wp_weapon",2)')===20,'цена умений растёт с уровнем (×1.35, округление до 5)');
 ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
-assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Сокрушению — через 3354 мс (timeMult 1.9)');
-assert(ev('combat.playerPending.sk.id')==='w_crush','в начале боя выбран слот очереди с Сокрушением');
+assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Выпаду — через 1589 мс (timeMult 0.9)');
+assert(ev('combat.playerPending.sk.id')==='w_crush','в начале боя выбран слот очереди с Выпадом');
 ev('combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=10;');
 let firstHitT=0;
 for(let i=0;i<30&&!ev('combat.finished');i++){
  ev('combatTick()');
  if(!firstHitT&&ev('combat.enemies[0].hp')<10)firstHitT=ev('combat.currentTime');
 }
-assert(firstHitT===3400,'Сокрушение применяется на тике 3400 мс, а не мгновенно');
-assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Сокрушение добивает крысу');
+assert(firstHitT===1600,'Выпад применяется на тике 1600 мс (не мгновенно, быстрее базовой 1765 мс)');
+assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Выпад добивает крысу');
 cleanupFight();
 
 /* 7. Смерть без штрафа: бесплатное воскрешение в городе, опыт и золото сохраняются */

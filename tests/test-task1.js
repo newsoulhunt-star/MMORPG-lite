@@ -66,7 +66,8 @@ assert(w.document.querySelector('#tavern-quests [data-quest-id="story2"]')===nul
  await sleep(40);
  assert(ev('state.quests.story1.status')==='active','story1 принят из диалога');
  assert(ev('isQuestUnlocked("story2")')===false,'story2 по-прежнему заблокирован');
- assert($('quest-tracker-btn').classList.contains('pulse'),'иконка трекера подсвечивается');
+ assert(ev('getQuestMarker("story1")')===null,'принятый story1 больше не показывает маркер !');
+ assert(ev('getQuestMarker("scroll").symbol')==='!'&&$('quest-tracker-btn').classList.contains('pulse'),'пульс трекера горит из-за доступного нового scroll, а не активного story1');
  assert(ev('checkQuestReady("story1")')===false,'story1 не готова до убийства зверя');
  w.setLang('en');
  assert(ev("tr('Разговор у очага')")==='Fireside Talk','EN: заголовок диалога');
@@ -83,11 +84,14 @@ w.eval('renderQuestTracker()');
  assert([...w.document.querySelectorAll('#tavern-quests .quest-actions .btn')][0].textContent==='Accept','первая кнопка квеста — Accept');
  /* 4. Маркеры всех состояний, повторяемые квесты и стили трекера/свитка */
  w.setLang('ru');
- ev("state.quests.story1.ready=false;saveState();renderAll();");
- assert(ev('getQuestMarker("story1").symbol')==='…'&&ev('getQuestMarker("story1").tone')==='active','активный квест показывает маркер …');
+ ev("state.quests.scroll.status='completed';state.quests.story1.ready=false;saveState();renderAll();");
+ assert(ev('getQuestMarker("story1")')===null&&ev('getQuestNodeMarker("tavern")')===null&&ev('hasAvailableQuest()')===false,'активный квест не показывает маркер ! и не считается доступным');
+ const nodesNoQuest=[...w.document.querySelectorAll('#city-map-nodes .map-node')];
+ assert(!nodesNoQuest[1].classList.contains('tavern-glow')&&!nodesNoQuest[1].querySelector('.node-badge'),'таверна без доступных новых квестов не светится и без маркера');
+ assert(!$('quest-tracker-btn').classList.contains('pulse')&&$('npc-quest-badge-aldric').style.display==='none','без доступных новых квестов нет пульса трекера и бейджа у НПС');
  ev("state.quests.story1.ready=true;saveState();renderAll();");
- assert(ev('getQuestNodeMarker("tavern").symbol')==='?'&&ev('getQuestNodeMarker("tavern").tone')==='ready','готовый к сдаче квест показывает ? на карте');
- assert($('npc-quest-badge-aldric').textContent==='?'&&$('npc-quest-badge-aldric').classList.contains('quest-marker-ready'),'маркер готового квеста у НПС — ?');
+ const nodesReady=[...w.document.querySelectorAll('#city-map-nodes .map-node')];
+ assert(ev('getQuestMarker("story1")')===null&&ev('getQuestNodeMarker("tavern")')===null&&ev('hasAvailableQuest()')===false&&!$('quest-tracker-btn').classList.contains('pulse')&&!nodesReady[1].classList.contains('tavern-glow')&&!nodesReady[1].querySelector('.node-badge')&&$('npc-quest-badge-aldric').style.display==='none','готовый к сдаче квест не зажигает пульс, свечение, маркер карты или бейдж НПС');
  ev("state.level=15;state.quests.story1.ready=false;state.quests.gnoll1.status='completed';state.quests.gnoll2.status='none';saveState();renderAll();");
  assert(ev('getQuestMarker("gnoll_rep").symbol')==='!'&&ev('getQuestMarker("gnoll_rep").repeat')===true,'повторяемый квест снова показывает !');
  assert(ev('questMarkerHtml(getQuestMarker("gnoll_rep"))').includes('quest-marker-repeat'),'повторяемый маркер помечен синим классом quest-marker-repeat');

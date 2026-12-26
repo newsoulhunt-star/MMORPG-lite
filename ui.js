@@ -670,7 +670,7 @@ btn.onclick=function(){enterCityLocation(loc.target)};
 btn.innerHTML='<span class="node-icon">'+loc.icon+'</span><span class="node-label">'+tr(loc.short)+'</span>';
 const marker=getQuestNodeMarker(loc.target);
 if(marker)btn.innerHTML+=questMarkerHtml(marker,'node-badge');
-if(loc.target==='tavern'&&state.mayorLetterSeen)btn.classList.add('tavern-glow');
+if(loc.target==='tavern'&&getQuestNodeMarker('tavern'))btn.classList.add('tavern-glow');
 nodesWrap.appendChild(btn);
 });
 }
@@ -705,16 +705,10 @@ const q=QUESTS[qid];
 if(!q||!isQuestUnlocked(qid))return null;
 const st=state.quests[qid];
 const status=st&&st.status?st.status:'none';
-if(status==='completed')return null;
+/* Индикатор нового квеста — только доступные к принятию задания (!), не активные/готовые */
+if(status!=='none')return null;
 const repeat=!!q.repeatable;
-if(status==='none'){
 return {symbol:'!',tone:'available',priority:repeat?2:3,repeat:repeat,label:repeat?L('Доступно повторяемое задание','Repeatable quest available'):L('Доступен новый квест','New quest available')};
-}
-if(status==='active'){
-if(checkQuestReady(qid))return {symbol:'?',tone:'ready',priority:repeat?5:6,repeat:repeat,label:L('Квест готов к сдаче','Quest ready to turn in')};
-return {symbol:'…',tone:'active',priority:1,repeat:repeat,label:L('Квест в процессе','Quest in progress')};
-}
-return null;
 }
 function pickQuestMarker(qids){
 let best=null;
@@ -812,7 +806,7 @@ function getQuestTrackerActive(){
 const ids=[];
 Object.keys(QUESTS).forEach(qid=>{
 const st=state.quests[qid];
-if(st&&(st.status==='active'||st.ready===true))ids.push(qid);
+if(st&&st.status==='active')ids.push(qid);
 });
 return ids;
 }
@@ -832,8 +826,8 @@ const collapsed=state.questTracker?state.questTracker.collapsed!==false:true;
 btn.title=L(collapsed?'Показать трекер':'Скрыть трекер',collapsed?'Show tracker':'Hide tracker');
 btn.setAttribute('aria-expanded',collapsed?'false':'true');
 const active=getQuestTrackerActive();
-const hasWork=active.length>0;
-btn.classList.toggle('pulse',hasWork);
+const hasNew=hasAvailableQuest();
+btn.classList.toggle('pulse',hasNew);
 btn.textContent='📜';
 panel.style.display=collapsed?'none':'block';
 if(!collapsed){
@@ -846,7 +840,7 @@ let html='<div class="qt-title">📜 '+L('Активные квесты','Active
 if(active.length){
 active.forEach(qid=>{
 const q=QUESTS[qid];
-const ready=!!(state.quests[qid]&&state.quests[qid].ready);
+const ready=typeof checkQuestReady==='function'&&checkQuestReady(qid);
 html+='<div class="qt-row'+(ready?' ready':'')+'" data-quest-id="'+qid+'"><span class="qt-mark">'+(ready?'?':'…')+'</span><span class="qt-name">'+tr(q.name)+'</span><span class="qt-status">'+(ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</span></div>';
 });
 }else{html+='<div class="qt-empty">'+L('Нет активных квестов.','No active quests.')+'</div>';}
@@ -894,6 +888,8 @@ empty.textContent=L('Нет доступных заданий.','No available qu
 container.appendChild(empty);
 }
 setTavernNpcBadges();
+const profBtn=document.getElementById('btn-profession-choice');
+if(profBtn)profBtn.style.display=(isProfessionUnlocked()&&!state.profession)?'inline-block':'none';
 }
 function renderZoneNpc(zone){
 const el=document.getElementById('forest-npc');
@@ -1391,17 +1387,39 @@ html+='<div class="stat-block">'+
 });
 el.innerHTML=html;
 }
-function getProfessionBonusText(bonuses){
-if(!bonuses)return '';
+function getProfessionBranchDetails(prof){
 const parts=[];
-const add=(v,txt)=>{if(v)parts.push('+'+v+' '+txt)};
-add(bonuses.pAtkFlat,L('Ф. атака','P. Attack'));
-add(bonuses.mAtkFlat,L('М. атака','M. Attack'));
-add(bonuses.pDefFlat,L('Ф. защита','P. Defense'));
-add(bonuses.mDefFlat,L('М. защита','M. Defense'));
-add(bonuses.hp,'HP');
-if(bonuses.critRating)parts.push('+'+bonuses.critRating/10+'% '+L('Крит','Crit'));
-return parts.join(', ');
+(prof.active||[]).forEach(sk=>{
+ parts.push('<div class="prof-detail-row"><strong>'+sk.icon+' '+tr(sk.name)+'</strong> — '+tr(sk.desc)+' <span style="color:var(--muted)">('+getActiveEffectText(sk,1)+')</span></div>');
+});
+(prof.passive||[]).forEach(sk=>{
+ const eff=getPassiveEffectText(sk,1);
+ parts.push('<div class="prof-detail-row"><strong>'+sk.icon+' '+tr(sk.name)+'</strong> — '+tr(sk.desc)+' <span style="color:var(--muted)">('+eff+')</span></div>');
+});
+return parts.join('');
+}
+function showProfessionChoiceModal(options){
+options=options||{};
+const branches=Object.keys(PROFESSIONS).filter(pid=>PROFESSIONS[pid].baseClass===state.classId);
+let html='<div class="profession-modal-body">'+(options.rewardHtml||'')+
+'<div class="profession-prompt">✨ '+L('1-я профессия: выберите ветку (выбор необратим)','1st profession: choose a branch (irreversible)')+'</div>'+
+'<div class="profession-choices">';
+branches.forEach(pid=>{
+const prof=PROFESSIONS[pid];
+html+='<button class="profession-choice" onclick="chooseProfessionFromModal(\''+pid+'\')" title="'+tr(prof.desc)+'">'+
+'<span class="prof-choice-icon">'+prof.icon+'</span>'+
+'<span class="prof-choice-name">'+tr(prof.name)+'</span>'+
+'<span class="prof-choice-role">'+tr(prof.role)+'</span>'+
+'<span class="prof-choice-desc">'+tr(prof.desc)+'</span>'+
+'<span class="prof-choice-bonus">'+getProfessionBranchDetails(prof)+'</span>'+
+'</button>';
+});
+html+='</div></div>';
+showModal(L('Выбор 1-й профессии','Choose your first profession'),html,
+[{label:L('Позже','Later'),onClick:()=>{}}],{className:'profession-modal-window'});
+}
+function chooseProfessionFromModal(profId){
+if(chooseProfession(profId))closeModal();
 }
 function chooseProfession(profId){
 const prof=PROFESSIONS[profId];
@@ -1416,39 +1434,6 @@ saveState();
 renderAll();
 showToast(L('Профессия выбрана: ','Profession chosen: ')+tr(prof.name),'success');
 return true;
-}
-function renderProfessionBox(){
-const el=document.getElementById('profession-box');
-if(!el)return;
-const cd=getClassDef();
-if(state.level<10){
-el.innerHTML='<div class="profession-locked">🔒 '+L('1-я профессия откроется на 10 уровне','1st profession unlocks at level 10')+'</div>';
-return;
-}
-if(!isProfessionUnlocked()){
-el.innerHTML='<div class="profession-locked">🔒 '+L('Сначала завершите квест: ','Complete the quest first: ')+tr(QUESTS[PROFESSION_QUEST_ID].name)+' — '+L('победите Альфа-волка','defeat the Alpha Wolf')+'</div>';
-return;
-}
-if(state.profession&&cd){
-const prof=PROFESSIONS[state.profession];
-let html='<div class="profession-chosen"><span class="prof-role-icon">'+prof.icon+'</span><div><div class="prof-chosen-title">'+tr(prof.name)+' <span class="prof-role">'+tr(prof.role)+'</span></div><div class="prof-desc">'+tr(prof.desc)+'</div>';
-const bt=getProfessionBonusText(prof.bonuses);
-if(bt)html+='<div class="prof-bonus">'+L('Бонусы','Bonuses')+': '+bt+'</div>';
-html+='<div class="prof-unlocks">'+L('Умения ветки','Branch skills')+': '+([].concat(prof.active||[],prof.passive||[]).map(s=>s.icon+' '+tr(s.name)).join(', '))+'</div></div></div>';
-el.innerHTML=html;
-return;
-}
-el.innerHTML='<div class="profession-prompt">✨ '+L('1-я профессия: выберите ветку (выбор необратим)','1st profession: choose a branch (irreversible)')+'</div>'+
-'<div class="profession-choices">'+Object.keys(PROFESSIONS).filter(pid=>PROFESSIONS[pid].baseClass===state.classId).map(pid=>{
-const prof=PROFESSIONS[pid];
-return '<button class="profession-choice" onclick="chooseProfession(\''+pid+'\')" title="'+tr(prof.desc)+'">'+
-'<span class="prof-choice-icon">'+prof.icon+'</span>'+
-'<span class="prof-choice-name">'+tr(prof.name)+'</span>'+
-'<span class="prof-choice-role">'+tr(prof.role)+'</span>'+
-'<span class="prof-choice-desc">'+tr(prof.desc)+'</span>'+
-'<span class="prof-choice-bonus">'+getProfessionBonusText(prof.bonuses)+'</span>'+
-'</button>';
-}).join('')+'</div>';
 }
 function renderCharacter(){
 const fpEl=document.getElementById('free-points');
@@ -1470,7 +1455,6 @@ const need=xpNeeded(state.level);
 xpEl.textContent=state.level>=MAX_LEVEL?L('МАКС','MAX'):(state.xp+' / '+need);
 }
 renderDerivedStatsList(d);
-renderProfessionBox();
 renderSkillsTab();
 renderInventoryTab();
 }

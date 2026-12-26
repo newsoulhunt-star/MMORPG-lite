@@ -5,8 +5,8 @@ const base=CLASSES[classId];
 if(!base)return null;
 const profId=profession!==undefined?profession:(typeof state!=='undefined'&&state?state.profession:null);
 const prof=profId&&PROFESSIONS[profId]&&PROFESSIONS[profId].baseClass===classId?PROFESSIONS[profId]:null;
-if(!prof)return Object.assign({},base,{profession:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,bonuses:{},active:base.active,passive:base.passive});
-return Object.assign({},base,{profession:prof.id,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,bonuses:prof.bonuses||{},active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
+if(!prof)return Object.assign({},base,{profession:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,active:base.active,passive:base.passive});
+return Object.assign({},base,{profession:prof.id,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
 }
 /* 1-я профессия открывается только после квеста 10 уровня «Испытание вожака стаи» (убийство alpha_wolf). */
 const PROFESSION_QUEST_ID='story6';
@@ -213,7 +213,24 @@ if(!CLASSES[state.classId])state.classId='warrior';
 if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
 if(!state.quests||typeof state.quests!=='object')state.quests=getDefaultQuests();
 const dq=getDefaultQuests();
-Object.keys(dq).forEach(k=>{if(!state.quests[k]||typeof state.quests[k].status!=='string')state.quests[k]=dq[k]});
+Object.keys(state.quests).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(QUESTS,k))delete state.quests[k]});
+Object.keys(dq).forEach(k=>{
+ const st=state.quests[k];
+ if(!st||typeof st!=='object'){state.quests[k]=dq[k];return}
+ if(typeof st.status!=='string'||['none','active','completed'].indexOf(st.status)<0)st.status='none';
+ if(typeof st.ready!=='boolean')st.ready=false;
+ const goal=QUESTS[k]&&QUESTS[k].goal;
+ if(goal&&goal.type==='all'){
+  const goals=goal.goals||[];
+  const migratedKill=st.ready===true&&!Array.isArray(st.goalDone);
+  const done=Array.isArray(st.goalDone)?st.goalDone:[];
+  st.goalDone=goals.map((g,i)=>{
+   if(migratedKill&&(g.type==='kill'||g.type==='kill_any'))return true;
+   return done[i]===true;
+  });
+ }else delete st.goalDone;
+ if(k==='story6'&&st.status==='completed')st.ready=false;
+});
 /* Профессия допустима только на 10+ уровне и после сдачи квеста «Испытание вожака стаи» */
 if(state.profession){
  const prof=PROFESSIONS[state.profession];
@@ -440,18 +457,37 @@ if(dualWield){
 /* Бонусы активных сетов (только полный сет): любые статы через общий applyStats */
 getActiveSets(equippedObj).forEach(set=>applyStats(set.bonuses||{}));
 }
-if(cls&&cls.bonuses){
- const bn=cls.bonuses;
- b.atkFlat+=bn.pAtkFlat||0;b.mAtkFlat+=bn.mAtkFlat||0;
- b.pDefFlat+=bn.pDefFlat||0;b.mDefFlat+=bn.mDefFlat||0;
- b.hp+=bn.hp||0;b.critRating+=bn.critRating||0;
-}
 /* Все изученные пассивки текущей ветки работают автоматически (без выбора слотов) */
 if(cls&&skills){
  cls.passive.forEach(sk=>{
   const lv=skills[sk.id]||0;
   if(lv<=0)return;
   const p=sk;
+  /* Уникальные плоские бонусы профессии применяются один раз при изучении пассивки */
+  if(p.pAtkFlat)b.atkFlat+=p.pAtkFlat;
+  if(p.mAtkFlat)b.mAtkFlat+=p.mAtkFlat;
+  if(p.pDefFlat)b.pDefFlat+=p.pDefFlat;
+  if(p.mDefFlat)b.mDefFlat+=p.mDefFlat;
+  if(p.hp)b.hp+=p.hp;
+  if(p.critRating)b.critRating+=p.critRating;
+  if(p.critResist)b.critResist+=p.critResist;
+  if(p.dmgTakenReduction)b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.min(0.9,p.dmgTakenReduction));
+  if(p.lifesteal)b.lifesteal+=p.lifesteal;
+  if(p.pPen)b.pPen+=p.pPen;
+  if(p.mPen)b.mPen+=p.mPen;
+  if(p.physSkillPower)b.physSkillPower*=1+p.physSkillPower;
+  if(p.magSkillPower)b.magSkillPower*=1+p.magSkillPower;
+  if(p.healingEff)b.healingEff*=1+p.healingEff;
+  if(p.buffDuration)b.buffDuration*=1+p.buffDuration;
+  if(p.buffDurationFlat)b.buffDurationFlat+=p.buffDurationFlat;
+  if(p.buffEffect)b.buffEffect*=1+p.buffEffect;
+  if(p.debuffResist)b.debuffResist=Math.min(0.8,b.debuffResist+p.debuffResist);
+  if(p.dropChance)b.dropChanceMult*=1+p.dropChance;
+  if(p.enchantChance)b.enchantChanceMult*=1+p.enchantChance;
+  if(p.doubleAttackChance)b.doubleAttackChance+=p.doubleAttackChance;
+  if(p.doubleCastChance)b.doubleCastChance+=p.doubleCastChance;
+  if(p.dotPower)b.dotPower*=1+p.dotPower;
+  if(p.gaugeGain)b.gaugeGainMult*=1+p.gaugeGain;
   if(p.pAtkFlatPerLvl)b.atkFlat+=p.pAtkFlatPerLvl*lv;
   if(p.mAtkFlatPerLvl)b.mAtkFlat+=p.mAtkFlatPerLvl*lv;
   if(p.pDefFlatPerLvl)b.pDefFlat+=p.pDefFlatPerLvl*lv;
@@ -590,6 +626,7 @@ if(cp){cp.maxHp=p.maxHp;cp.hp=p.maxHp}
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
 setTimeout(()=>playSound('levelup'),100);
+if(typeof refreshQuestGoalStates==='function')refreshQuestGoalStates();
 }
 return {leveledUp};
 }

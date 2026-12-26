@@ -163,6 +163,30 @@ function getPassiveEffectText(sk,lv){
 const parts=[];
 const add=(v,txt)=>{if(v)parts.push((v>0?'+':'')+v+txt)};
 const num=v=>Number((Math.round(v*100)/100).toString());
+if(sk.pAtkFlat)add(num(sk.pAtkFlat),' '+L('Ф. атака','P. Attack'));
+if(sk.mAtkFlat)add(num(sk.mAtkFlat),' '+L('М. атака','M. Attack'));
+if(sk.pDefFlat)add(num(sk.pDefFlat),' '+L('Ф. защита','P. Defense'));
+if(sk.mDefFlat)add(num(sk.mDefFlat),' '+L('М. защита','M. Defense'));
+if(sk.hp)add(num(sk.hp),' HP');
+if(sk.critRating)add(num(sk.critRating/10),'% '+L('Крит','Crit'));
+if(sk.critResist)add(num(sk.critResist),' '+L('сопрот. криту','crit resist'));
+if(sk.dmgTakenReduction)add(num(sk.dmgTakenReduction*100),'% '+L('снижение урона','damage reduction'));
+if(sk.lifesteal)add(num(sk.lifesteal*100),'% '+L('Вампиризм','Lifesteal'));
+if(sk.pPen)add(num(sk.pPen),' '+L('Ф. пробивание','P. Penetration'));
+if(sk.mPen)add(num(sk.mPen),' '+L('М. пробивание','M. Penetration'));
+if(sk.physSkillPower)add(num(sk.physSkillPower*100),'% '+L('мощность физ. умений','phys. skill power'));
+if(sk.magSkillPower)add(num(sk.magSkillPower*100),'% '+L('мощность маг. умений','magic skill power'));
+if(sk.healingEff)add(num(sk.healingEff*100),'% '+L('эффект лечения','healing effect'));
+if(sk.buffDuration)add(num(sk.buffDuration*100),'% '+L('длит. баффов','buff duration'));
+if(sk.buffDurationFlat)add(num(sk.buffDurationFlat),L('с','s')+' '+L('длит. баффов','buff duration'));
+if(sk.buffEffect)add(num(sk.buffEffect*100),'% '+L('эффект баффов','buff effect'));
+if(sk.debuffResist)add(num(sk.debuffResist*100),'% '+L('сопрот. дебаффам','debuff resist'));
+if(sk.dropChance)add(num(sk.dropChance*100),'% '+L('шанс дропа','drop chance'));
+if(sk.enchantChance)add(num(sk.enchantChance*100),'% '+L('шанс заточки','enchant chance'));
+if(sk.doubleAttackChance)add(num(sk.doubleAttackChance*100),'% '+L('дабл-атака','double attack'));
+if(sk.doubleCastChance)add(num(sk.doubleCastChance*100),'% '+L('двойной каст','double cast'));
+if(sk.dotPower)add(num(sk.dotPower*100),'% '+L('урон периодических эффектов','DoT damage'));
+if(sk.gaugeGain)add(num(sk.gaugeGain*100),'% '+L('заряд шкалы','gauge charge'));
 if(sk.pAtkFlatPerLvl)add(num(sk.pAtkFlatPerLvl*lv),' '+L('Ф. атака','P. Attack'));
 if(sk.mAtkFlatPerLvl)add(num(sk.mAtkFlatPerLvl*lv),' '+L('М. атака','M. Attack'));
 if(sk.pDefFlatPerLvl)add(num(sk.pDefFlatPerLvl*lv),' '+L('Ф. защита','P. Defense'));
@@ -233,11 +257,60 @@ if(!prev||prev.status!=='completed')return false;
 }
 return true;
 }
+function questGoalKillMatches(goal,enemyId,zoneId){
+if(!goal)return false;
+if(goal.type==='kill')return enemyId===goal.enemyId;
+if(goal.type==='kill_any')return (zoneId||'forest')===(goal.zone||'forest');
+return false;
+}
+function questGoalDone(qid,q,st){
+if(!q||!q.goal)return !!(st&&st.ready===true);
+const goal=q.goal;
+if(goal.type==='all'){
+ const goals=goal.goals||[];
+ return goals.every((g,i)=>{
+  if(g.type==='level')return state.level>=(g.level||1);
+  if(g.type==='kill'||g.type==='kill_any')return !!(st&&st.goalDone&&st.goalDone[i]===true);
+  return true;
+ });
+}
+if(goal.type==='level')return state.level>=(goal.level||1);
+return !!(st&&st.ready===true);
+}
+function markQuestGoalKill(qid,enemyId,zoneId){
+const q=QUESTS[qid],st=state.quests[qid];
+if(!q||!st||!q.goal)return {changed:false,ready:false};
+if(st.status==='completed')return {changed:false,ready:false};
+const goal=q.goal;
+if(goal.type==='all'){
+ if(st.status!=='active'&&st.status!=='none')return {changed:false,ready:false};
+ const goals=goal.goals||[];
+ if(!Array.isArray(st.goalDone))st.goalDone=goals.map(()=>false);
+ let changed=false;
+ goals.forEach((g,i)=>{
+  if(questGoalKillMatches(g,enemyId,zoneId)&&!st.goalDone[i]){st.goalDone[i]=true;changed=true}
+ });
+ if(st.status==='active')st.ready=questGoalDone(qid,q,st);
+ return {changed,ready:st.status==='active'&&st.ready};
+}
+if(st.status!=='active'||st.ready)return {changed:false,ready:false};
+if(!questGoalKillMatches(goal,enemyId,zoneId))return {changed:false,ready:false};
+st.ready=true;
+return {changed:true,ready:true};
+}
+function refreshQuestGoalStates(){
+if(typeof state==='undefined'||!state||!state.quests)return;
+Object.keys(QUESTS).forEach(qid=>{
+ const q=QUESTS[qid],st=state.quests[qid];
+ if(!q||!st||st.status!=='active')return;
+ st.ready=questGoalDone(qid,q,st);
+});
+}
 function acceptQuest(qid){
 if(!state.quests[qid]||!QUESTS[qid])return;
 if(!isQuestUnlocked(qid)){showToast(getQuestLockReason(qid)||L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
 state.quests[qid].status='active';
-if(state.quests[qid].ready===undefined)state.quests[qid].ready=false;
+state.quests[qid].ready=questGoalDone(qid,QUESTS[qid],state.quests[qid]);
 saveState();renderTavern();if(currentScreen==='forest'&&typeof renderForestLobby==='function')renderForestLobby();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
 renderQuestTracker();
 }
@@ -251,23 +324,33 @@ const ok=Object.keys(q.cost).every(m=>(state.materials[m]||0)>=q.cost[m]);
 if(!ok)return false;
 }
 if(!q.goal)return st.ready===true;
-if(q.goal.type==='level')return state.level>=(q.goal.level||1);
-return st.ready===true;
+return questGoalDone(qid,q,st);
+}
+function getGoalLabel(goal){
+if(!goal)return '';
+if(goal.type==='kill'){
+const t=findHuntEnemy(goal.enemyId);
+return t?tr(t.name):String(goal.enemyId||'');
+}
+if(goal.type==='level')return L('уровень ','level ')+(goal.level||1)+' ('+Math.min(state.level,goal.level||1)+'/'+(goal.level||1)+')';
+if(goal.type==='kill_any'){
+const z=getHuntZone(goal.zone);
+if(goal.zone==='forest')return L('любой зверь в Тёмном лесу','any beast in the Dark Forest');
+return L('любой противник: ','any enemy: ')+(z?L(z.nameRu,z.nameEn):'');
+}
+return '';
 }
 function getQuestProgressText(qid){
 const q=QUESTS[qid];
 if(!q||!q.goal)return '';
-if(q.goal.type==='kill'){
-const t=findHuntEnemy(q.goal.enemyId);
-return t?L('Цель: ','Target: ')+tr(t.name):'';
+const st=state.quests[qid]||{};
+if(q.goal.type==='all'){
+return L('Цель: ','Target: ')+(q.goal.goals||[]).map((g,i)=>{
+ const ok=g.type==='level'?state.level>=(g.level||1):!!(st.goalDone&&st.goalDone[i]);
+ return (ok?'✓ ':'• ')+getGoalLabel(g);
+}).join(' + ');
 }
-if(q.goal.type==='level')return L('Цель: уровень ','Target: level ')+(q.goal.level||1)+' ('+Math.min(state.level,q.goal.level||1)+'/'+(q.goal.level||1)+')';
-if(q.goal.type==='kill_any'){
-const z=getHuntZone(q.goal.zone);
-if(q.goal.zone==='forest')return L('Цель: любой зверь в Тёмном лесу','Target: any beast in the Dark Forest');
-return L('Цель: любой противник: ','Target: any enemy: ')+(z?L(z.nameRu,z.nameEn):'');
-}
-return '';
+return L('Цель: ','Target: ')+getGoalLabel(q.goal);
 }
 function completeQuest(qid){
 const q=QUESTS[qid];
@@ -276,14 +359,20 @@ if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','
 if(q.cost)Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
 state.quests[qid].status=q.repeatable?'none':'completed';
 state.quests[qid].ready=false;
+if(q.repeatable&&Array.isArray(state.quests[qid].goalDone))state.quests[qid].goalDone=state.quests[qid].goalDone.map(()=>false);
 const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
 if(totalGold)state.credits+=totalGold;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}
 const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
+refreshQuestGoalStates();
 saveState();
 renderAll();
+if(q.unlockProfession&&typeof showProfessionChoiceModal==='function'){
+ showProfessionChoiceModal({rewardHtml:'<div style="margin-bottom:6px;text-align:center">'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?' • +'+q.reward.xp+' XP':'')+(q.reward.statPoints?' • +'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(xpRes.leveledUp?' • '+L('Уровень ','Level ')+state.level:'')+'</div>'});
+ return;
+}
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.unlockProfession?'<br><strong style="color:#68d391">'+L('Доступна 1-я профессия!','1st profession available!')+'</strong>':'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){

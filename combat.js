@@ -926,21 +926,17 @@ if(resXp.leveledUp){
 addCombatLog('<span class="log-sys">'+L('⬆ Уровень ','⬆ Level ')+state.level+L('! +1 очко характеристик','! +1 stat point')+'</span>');
 }
 }
-/* Квесты сюжета 1–10: прогресс не штрафуется при фарме ниже уровня */
+/* Квесты: прогресс не штрафуется при фарме ниже уровня; составные цели (all) учитывают подцели */
+if(typeof markQuestGoalKill==='function'){
 Object.keys(QUESTS).forEach(qid=>{
-const q=QUESTS[qid];
-const st=state.quests[qid];
-if(!q||!st||st.status!=='active'||st.ready)return;
-const goal=q.goal;
-let done=false;
-if(!goal)done=true;
-else if(goal.type==='kill_any')done=(combat.source||'')===goal.zone;
-else if(goal.type==='kill')done=combat.templateId===goal.enemyId;
-if(done){
-st.ready=true;
-addCombatLog('<span class="log-sys">'+L('✅ Цель квеста выполнена: ','✅ Quest objective complete: ')+tr(q.name)+'</span>');
-}
+ const q=QUESTS[qid],st=state.quests[qid];
+ if(!q||!st)return;
+ const wasActive=st.status==='active';
+ const res=markQuestGoalKill(qid,combat.templateId,combat.source||'forest');
+ if(wasActive&&res.changed&&res.ready)addCombatLog('<span class="log-sys">'+L('✅ Цель квеста выполнена: ','✅ Quest objective complete: ')+tr(q.name)+'</span>');
 });
+}
+if(typeof refreshQuestGoalStates==='function')refreshQuestGoalStates();
 if(combat.isBoss){
 state.bossCooldown=state.bossCooldown||{};
 state.bossCooldown[combat.templateId]=Date.now()+10000;

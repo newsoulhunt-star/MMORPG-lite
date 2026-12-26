@@ -1,21 +1,17 @@
 /* ============ СТАТЫ (новая система: 7 характеристик, пороги 30/40/50) ============ */
 const MAX_LEVEL=50;
 /* Опыт для перехода L → L+1 (индекс L-1).
+   Ранний старт: 1→10 = 9 315 XP (1→2 = 150 XP = 6 крыс по 25).
+   После 10 ур. цена плавно растёт рекурсивно: round(предыдущая × 1.28 / 100) × 100 — без «стены» 10→11.
    Темп фарма: XP_PACE_PER_HOUR на 1 ур., ×2 каждые 5 уровней (множитель растёт вместе с XP мобов).
-   Ранний старт ускорен: 1→2 = 100 XP (4 крысы по 25), 1→10 = 6 210 XP.
-   После 10 ур. цена уровня = ожидаемый темп фарма × плавно растущее время (1–3 ч):
-   XP_TABLE[L-1] = round(XP_PACE_PER_HOUR × growth^(L-1)/5 × hours(L) / 100) × 100,
-   где hours(L) = 1 + (L-10) × 2 / 39 для L=10..49.
-   Итог: 10→30 ≈ 30 ч, 30→40 ≈ 22,5 ч, 40→50 ≈ 28 ч, весь путь 1→50 ≈ 80 ч (~3,3 суток). */
+   Итог: 10→30 ≈ 1 583 815 XP (≈?), 30→40 = 17 133 900 XP, 40→50 = 202 276 200 XP, весь путь 1→50 = 220 993 915 XP (~20,1 ч). */
 const XP_PACE_PER_HOUR=30000;
 const XP_PACE_GROWTH_LEVELS=5;
 const XP_PACE_GROWTH_MULT=2;
 const XP_TABLE=[
-100,180,280,400,550,750,1000,1300,1650,
-104500,126200,152000,182700,219200,262500,313800,374700,446600,531700,632200,
-750800,890700,1055600,1249900,1478600,1747700,2064100,2436000,2872900,3385800,
-3987700,4693800,5521600,6491900,7628700,8960000,10518500,12342500,14476300,16971700,
-19889200,23299100,27283400,31937300,37372100,43716900,51122400,59763600,69844200
+150,270,420,600,825,1125,1500,1950,2475,3200,4100,5200,6700,8600,11000,14100,18000,23000,29400,37600,
+48100,61600,78800,100900,129200,165400,211700,271000,346900,444000,568300,727400,931100,1191800,1525500,
+1952600,2499300,3199100,4094800,5241300,6708900,8587400,10991900,14069600,18009100,23051600,29506000,37767700,48342700
 ];
 const STAT_KEYS=['str','agi','end','int','wis','spr','luk'];
 const CREATION_MIN_STAT=3;
@@ -123,7 +119,7 @@ const CLASSES={
  defense:{id:'w_wall',name:'Щитовая стена',icon:'🛡',desc:'Снижает получаемый урон на 70% на 4 с.',cdMs:12000,durationMs:4000,reduction:0.7},
  active:[
  {id:'w_slash',name:'Разрубающий удар',icon:'⚔',type:'attack',baseMult:1.0,perLvl:0.06,cd:0,timeMult:1.0,isBasic:true,desc:'Базовая физическая атака.'},
- {id:'w_crush',name:'Сокрушение',icon:'💥',type:'heavy',baseMult:1.65,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.9,desc:'Тяжёлый удар с повышенным шансом крита.'}
+ {id:'w_crush',name:'Выпад',icon:'💥',type:'heavy',baseMult:1.7,perLvl:0.10,cd:2,timeMult:0.9,desc:'Быстрый выпад, превосходящий базовую атаку.'}
  ],
  passive:[
  {id:'wp_weapon',name:'Базовое владение оружием',icon:'🗡',desc:'Ф. атака и мощность физ. умений растут с уровнем.',pAtkFlatPerLvl:2,physSkillPowerPerLvl:0.02},
@@ -140,7 +136,7 @@ const CLASSES={
  defense:{id:'m_barrier',name:'Барьер духа',icon:'🔮',desc:'Снижает получаемый урон на 50% на 5 с и лечит 12% HP.',cdMs:12000,durationMs:5000,reduction:0.5,healPct:0.12},
  active:[
  {id:'m_bolt',name:'Магический снаряд',icon:'✨',type:'attack',school:'magic',baseMult:1.0,perLvl:0.06,cd:0,timeMult:1.0,isBasic:true,desc:'Базовая магическая атака.'},
- {id:'m_rift',name:'Разлом',icon:'💫',type:'heavy',school:'magic',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:6,timeMult:1.7,desc:'Мощный магический удар.'}
+ {id:'m_rift',name:'Разлом',icon:'💫',type:'heavy',school:'magic',baseMult:1.85,perLvl:0.10,critBonusPerLvl:1.5,cd:6,timeMult:1.7,desc:'Мощный магический удар.'}
  ],
  passive:[
  {id:'mp_weapon',name:'Базовое владение оружием',icon:'🪄',desc:'М. атака и мощность маг. умений растут с уровнем.',mAtkFlatPerLvl:2,magSkillPowerPerLvl:0.02},
@@ -150,24 +146,24 @@ const CLASSES={
 };
 /* Ветки 1-й профессии на 10 ур. (как в L2): 3 ветки на базовый класс, дают роль, бонусы, умение и пассивку */
 const PROFESSIONS={
- knight:{id:'knight',baseClass:'warrior',name:'Рыцарь',icon:'🛡',role:'Защитник',desc:'Тяжёлая броня и щит: снижает урон и ослабляет врагов.',bonuses:{pDefFlat:4,hp:8,pAtkFlat:2},
-  active:[{id:'pr_shieldbash',name:'Щитовой удар',icon:'🛡',type:'attack',baseMult:1.35,perLvl:0.07,cd:6,timeMult:1.2,debuff:{stat:'pDef',basePct:0.18,perLvl:0.015,durationMs:6000},desc:'Удар щитом, снижающий Ф. защиту цели на 6 с.'}],
-  passive:[{id:'prp_fortress',name:'Твердыня',icon:'🏰',desc:'Ф. защита, HP и снижение урона растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2,dmgTakenReductionPerLvl:0.01}]},
- rogue:{id:'rogue',baseClass:'warrior',name:'Разбойник',icon:'🗡',role:'Убийца',desc:'Быстрые удары, кровотечения и высокий шанс крита.',bonuses:{pAtkFlat:2,critRating:20,hp:2},
+ knight:{id:'knight',baseClass:'warrior',name:'Рыцарь',icon:'🛡',role:'Защитник',desc:'Тяжёлая броня и щит: снижает урон и ослабляет врагов.',
+  active:[{id:'pr_shieldbash',name:'Щитовой удар',icon:'🛡',type:'attack',baseMult:1.45,perLvl:0.08,cd:6,timeMult:1.2,debuff:{stat:'pDef',basePct:0.18,perLvl:0.015,durationMs:6000},desc:'Удар щитом, снижающий Ф. защиту цели на 6 с.'}],
+  passive:[{id:'prp_fortress',name:'Твердыня',icon:'🏰',desc:'Ф. атака, Ф. защита, HP и снижение урона растут с уровнем.',pAtkFlat:2,pDefFlat:4,hp:8,pDefFlatPerLvl:2,hpPerLvl:2,dmgTakenReductionPerLvl:0.01}]},
+ rogue:{id:'rogue',baseClass:'warrior',name:'Разбойник',icon:'🗡',role:'Убийца',desc:'Быстрые удары, кровотечения и высокий шанс крита.',
   active:[{id:'pr_rupture',name:'Кровавый порез',icon:'🩸',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,dot:{kind:'bleed',basePct:0.2,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Порез, вызывающий кровотечение на 6 с.'}],
-  passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Крит, вампиризм и шанс дропа растут с уровнем.',critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02}]},
- brawler:{id:'brawler',baseClass:'warrior',name:'Браулер',icon:'👊',role:'Боец',desc:'Свирепые тяжёлые удары и огромный запас сил.',bonuses:{pAtkFlat:4,hp:4},
-  active:[{id:'pr_uppercut',name:'Сокрушающий апперкот',icon:'👊',type:'heavy',baseMult:1.6,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.6,desc:'Тяжёлый удар с повышенным шансом крита.'}],
-  passive:[{id:'prp_rage',name:'Боевая ярость',icon:'🔥',desc:'Ф. атака и HP растут с уровнем.',pAtkFlatPerLvl:2,hpPerLvl:2}]},
- cleric:{id:'cleric',baseClass:'mystic',name:'Клирик',icon:'✨',role:'Поддержка',desc:'Светлая магия: лечит раны и укрепляет дух.',bonuses:{mAtkFlat:2,mDefFlat:4,hp:6},
+  passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Ф. атака, крит, вампиризм и шанс дропа растут с уровнем.',pAtkFlat:2,critRating:20,hp:2,critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02}]},
+ brawler:{id:'brawler',baseClass:'warrior',name:'Браулер',icon:'👊',role:'Боец',desc:'Свирепые тяжёлые удары и огромный запас сил.',
+  active:[{id:'pr_uppercut',name:'Сокрушающий апперкот',icon:'👊',type:'heavy',baseMult:1.8,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.6,desc:'Тяжёлый удар с повышенным шансом крита.'}],
+  passive:[{id:'prp_rage',name:'Боевая ярость',icon:'🔥',desc:'Ф. атака и HP растут с уровнем.',pAtkFlat:4,hp:4,pAtkFlatPerLvl:2,hpPerLvl:2}]},
+ cleric:{id:'cleric',baseClass:'mystic',name:'Клирик',icon:'✨',role:'Поддержка',desc:'Светлая магия: лечит раны и укрепляет дух.',
   active:[{id:'pr_smite',name:'Кара света',icon:'🌟',type:'attack',school:'magic',baseMult:1.3,perLvl:0.07,cd:5,timeMult:1.1,debuff:{stat:'mDef',basePct:0.15,perLvl:0.015,durationMs:6000},desc:'Светлый удар, снижающий М. защиту цели на 6 с.'}],
-  passive:[{id:'prp_grace',name:'Благодать',icon:'🕊',desc:'Эффект лечения, М. атака и HP растут с уровнем.',healingEffPerLvl:0.04,mAtkFlatPerLvl:1.5,hpPerLvl:2}]},
- mage:{id:'mage',baseClass:'mystic',name:'Маг',icon:'🔥',role:'Магический урон',desc:'Разрушительная стихийная магия и пробивание защиты.',bonuses:{mAtkFlat:4,mDefFlat:2},
-  active:[{id:'pr_fireball',name:'Огненный шар',icon:'🔥',type:'heavy',school:'magic',baseMult:1.6,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.7,desc:'Мощный огненный удар.'}],
-  passive:[{id:'prp_elemental',name:'Стихийное могущество',icon:'☄️',desc:'Мощность маг. умений и М. пробивание растут с уровнем.',magSkillPowerPerLvl:0.03,mPenPerLvl:1.5}]},
- warlock:{id:'warlock',baseClass:'mystic',name:'Колдун',icon:'☠️',role:'Проклятия и яд',desc:'Тёмные проклятия, яд и похищение жизни.',bonuses:{mAtkFlat:3,hp:4},
-  active:[{id:'pr_curse',name:'Проклятие немощи',icon:'🕸',type:'attack',school:'magic',baseMult:1.05,perLvl:0.06,cd:6,timeMult:1.1,dot:{kind:'poison',basePct:0.16,perLvl:0.02,intervalMs:1000,durationMs:6000},debuff:{stat:'mDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Проклятие, отравляющее цель и снижающее её М. защиту на 6 с.'}],
-  passive:[{id:'prp_venom',name:'Тёмная токсичность',icon:'☠️',desc:'Урон периодических эффектов, М. атака и вампиризм растут с уровнем.',dotPowerPerLvl:0.06,mAtkFlatPerLvl:1.5,lifestealPerLvl:0.01}]}
+  passive:[{id:'prp_grace',name:'Благодать',icon:'🕊',desc:'Эффект лечения, М. атака, М. защита и HP растут с уровнем.',mAtkFlat:2,mDefFlat:4,hp:6,healingEffPerLvl:0.04,mAtkFlatPerLvl:1.5,hpPerLvl:2}]},
+ mage:{id:'mage',baseClass:'mystic',name:'Маг',icon:'🔥',role:'Магический урон',desc:'Разрушительная стихийная магия и пробивание защиты.',
+  active:[{id:'pr_fireball',name:'Огненный шар',icon:'🔥',type:'heavy',school:'magic',baseMult:1.85,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.6,desc:'Мощный огненный удар.'}],
+  passive:[{id:'prp_elemental',name:'Стихийное могущество',icon:'☄️',desc:'Мощность маг. умений, М. атака и М. защита растут с уровнем.',mAtkFlat:4,mDefFlat:2,magSkillPowerPerLvl:0.03,mPenPerLvl:1.5}]},
+ warlock:{id:'warlock',baseClass:'mystic',name:'Колдун',icon:'☠️',role:'Проклятия и яд',desc:'Тёмные проклятия, яд и похищение жизни.',
+  active:[{id:'pr_curse',name:'Проклятие немощи',icon:'🕸',type:'attack',school:'magic',baseMult:1.25,perLvl:0.07,cd:6,timeMult:1.1,dot:{kind:'poison',basePct:0.16,perLvl:0.02,intervalMs:1000,durationMs:6000},debuff:{stat:'mDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Проклятие, отравляющее цель и снижающее её М. защиту на 6 с.'}],
+  passive:[{id:'prp_venom',name:'Тёмная токсичность',icon:'☠️',desc:'Урон периодических эффектов, М. атака, HP и вампиризм растут с уровнем.',mAtkFlat:3,hp:4,dotPowerPerLvl:0.06,mAtkFlatPerLvl:1.5,lifestealPerLvl:0.01}]}
 };
 /* Стоимость изучения умений и пассивок за золото: ветка (базовый класс / профессия) и уровень.
    Формула: round(base × 1.35^(ур-1) / 5) × 5 — цена растёт с каждым уровнем умения. */
