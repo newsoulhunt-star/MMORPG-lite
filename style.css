@@ -87,11 +87,12 @@ white-space:nowrap;-webkit-tap-highlight-color:transparent;
 .hud-reset:hover{color:#ff9b9b;border-color:#b54343}
 .hud-city{font-size:2.34rem;padding:6px 14px;line-height:1;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .hud-city.current{opacity:.5;cursor:default}
-.hud-settings{display:grid;grid-template-columns:repeat(2,24px);grid-auto-rows:22px;gap:2px;align-items:center;flex-shrink:0}
-.hud-settings .hud-btn{width:24px;height:22px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0.7rem;line-height:1}
-.hud-settings .hud-btn.lang-btn{min-width:24px;padding:0;font-size:0.6rem}
-.hud-settings .hud-reset{padding:0;font-size:0.74rem}
-.hud-gold{color:var(--accent);font-weight:bold;font-size:0.68rem;white-space:nowrap}
+.hud-settings{display:grid;grid-template-columns:29px 29px minmax(29px,max-content);grid-template-rows:26px 26px;gap:2px;align-items:center;justify-items:center;flex-shrink:0}
+.hud-settings .hud-btn{width:29px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0.84rem;line-height:1}
+.hud-settings .hud-btn.lang-btn{min-width:29px;padding:0;font-size:0.72rem;justify-self:end}
+.hud-settings .hud-reset{padding:0;font-size:0.84rem}
+.hud-settings .hud-gold{justify-self:end}
+.hud-gold{color:var(--accent);font-weight:bold;font-size:0.72rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;min-width:29px}
 @media (max-width:430px){
  .hud-avatar{width:33px;font-size:1.45rem}
  .hud-player{max-width:250px;min-width:110px}
@@ -830,7 +831,7 @@ transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0;box-shadow:2px 
 .compact-card.has-quest-badge .compact-card-head{padding-right:27px}
 /* задачи 1/4: квест-трекер — фиксированная панель, не распирает шапку и не создаёт горизонтальный скролл */
 #quest-tracker{position:relative;display:flex;align-items:center;gap:4px;flex-shrink:0}
-#quest-tracker .hud-btn{padding:3px 6px;font-size:0.74rem;line-height:1}
+#quest-tracker .hud-btn{width:29px;height:26px;padding:0;font-size:0.84rem;line-height:1}
 #quest-tracker-panel{position:fixed;top:50px;right:8px;left:auto;width:min(270px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(320px,45vh);overflow-x:hidden;overflow-y:auto;background:var(--panel);border:1px solid var(--accent);border-radius:7px;padding:7px 8px;font-size:0.68rem;box-shadow:0 8px 24px rgba(0,0,0,.65);z-index:70;overflow-wrap:anywhere;scrollbar-width:thin}
 #quest-tracker-panel .qt-title{font-weight:bold;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:4px;letter-spacing:.02em}
 #quest-tracker-panel .qt-row{display:flex;align-items:flex-start;gap:4px;padding:3px 0;min-width:0;border-bottom:1px solid rgba(74,66,56,.45)}
@@ -849,3 +850,25 @@ transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0;box-shadow:2px 
 .inv-action-panel{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .item-detail-head{min-width:0;overflow-wrap:anywhere}
 .item-detail-title{overflow-wrap:anywhere}
+/* Блестящая монетка золота (заменяет старую иконку денег везде) */
+.coin-icon{display:inline-block;width:0.95em;height:0.95em;flex:0 0 auto;vertical-align:-0.12em;border-radius:50%;border:1px solid #7d4b06;position:relative;overflow:hidden;
+background:radial-gradient(circle at 32% 26%,#fffbe6 0%,#ffe36e 20%,#f5b932 50%,#c28211 78%,#7c4a06 100%);
+box-shadow:0 0 4px rgba(255,215,0,.85),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -2px 2px rgba(110,60,4,.55);
+animation:coinGlint 2.6s ease-in-out infinite}
+.coin-icon::after{content:'';position:absolute;left:18%;top:12%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.78);transform:rotate(-28deg)}
+.hud-gold .coin-icon{width:1.05em;height:1.05em}
+@keyframes coinGlint{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22) drop-shadow(0 0 3px rgba(255,220,90,.9))}}
+/* Задача 5: НПС и квесты зон охоты */
+.zone-npc-box{margin-bottom:5px;flex-shrink:0}
+.zone-npc-quote{font-size:0.68rem;color:var(--muted);line-height:1.3}
+.zone-quests{display:flex;flex-direction:column;min-width:0;margin-bottom:5px;flex-shrink:0}
+.zone-quests-title{font-size:0.68rem;font-weight:bold;color:var(--accent);margin:2px 0 1px}
+.zone-quests .quest-card{margin-top:3px}
+.zone-quests-empty{font-size:0.64rem;color:var(--muted);padding:2px 0}
+/* История выполненных квестов в развёрнутом трекере */
+#quest-tracker-panel .qt-history-btn{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin:4px 0 2px;padding:4px 6px;background:var(--panel-light);border:1px solid var(--border);border-radius:5px;color:var(--accent);font-size:0.64rem;font-weight:bold;cursor:pointer;text-align:left;line-height:1.25;white-space:normal;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+#quest-tracker-panel .qt-history-btn:hover,#quest-tracker-panel .qt-history-btn[aria-expanded="true"]{border-color:var(--accent);background:#332c22}
+#quest-tracker-panel .qt-history-count{flex:0 0 auto;color:var(--muted);font-size:0.58rem;border:1px solid var(--border);border-radius:8px;padding:0 4px}
+#quest-tracker-panel .qt-history-row .qt-mark{color:#68d391}
+#quest-tracker-panel .qt-history-row .qt-status{color:#68d391}
+@media (prefers-reduced-motion:reduce){.coin-icon{animation:none}}

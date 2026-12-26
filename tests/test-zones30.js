@@ -72,6 +72,9 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  }
  assert(ev('QUESTS.ash5.goal.type==="level"&&QUESTS.ash5.goal.level===30&&QUESTS.ash5.after==="ash4"'),'кладбище: финальный квест ведёт к 30 уровню (цепочка ко 2-й профессии)');
  assert(ev('Object.keys(state.quests).length===Object.keys(QUESTS).length'),'state.quests по умолчанию содержит все новые квесты');
+ assert(ev('getTavernQuestIds().sort().join(",")')==='scroll,story1,story2,story3,story4,story5,story6','в таверне классифицированы только 6 сюжетных и побочный квест');
+ assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===31'),'31 зонный квест распределён по 6 зонам 11–30, лесных зонных квестов нет');
+ assert(ev('Object.keys(HUNT_ZONES).every(z=>!!HUNT_ZONES[z].npc&&HUNT_ZONES[z].npc.id&&HUNT_ZONES[z].npc.avatar&&HUNT_ZONES[z].npc.nameRu&&HUNT_ZONES[z].npc.nameEn&&HUNT_ZONES[z].npc.roleRu&&HUNT_ZONES[z].npc.roleEn&&HUNT_ZONES[z].npc.descRu&&HUNT_ZONES[z].npc.descEn)'),'у всех 7 зон охоты есть НПС-квестодатель с RU/EN полями');
  /* EN-словарь покрывает все новые имена/квесты */
  w.setLang('en');
  const cyr=/[А-Яа-яЁё]/;
@@ -100,25 +103,29 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
   assert(ev('currentScreen')==='forest'&&txt.includes(z.nameRu)&&txt.includes(z.enemies.find(e=>e.isBoss).name)&&txt.includes(z.enemies.find(e=>e.isBoss).mechanic.name),'зона '+zid+': лобби показывает название, мобов, босса и механику');
   w.leaveHuntZone();
  }
- /* Таверна: группы по зонам, доступ по уровню, повторяемые квесты */
- w.switchTab('tavern');
- assert(w.document.querySelectorAll('#tavern-quests details.quest-zone').length===7,'в таверне 7 групп квестов по зонам');
- const forestGroup=w.document.querySelector('#tavern-quests [data-quest-zone="forest"]');
- const gnollGroup=w.document.querySelector('#tavern-quests [data-quest-zone="gnoll_camp"]');
- assert(forestGroup&&forestGroup.open&&gnollGroup&&!gnollGroup.open,'лесная группа раскрыта, дальние группы свёрнуты');
- assert(gnollGroup.querySelector('.quest-zone-summary').textContent.includes('Lvl 11–15'),'в заголовке группы указан диапазон уровней');
- const gnollCards=[...gnollGroup.querySelectorAll('.quest-card')];
- assert(gnollCards.length===1&&gnollCards[0].classList.contains('locked')&&gnollCards[0].textContent.includes('11'),'на 1 уровне первый квест лагеря закрыт требованием 11 уровня');
+ /* Таверна: только сюжетные/побочные квесты; зонные квесты и НПС — в зонах охоты */
+ w.switchTab('city');w.switchTab('tavern');
+ const tavernCards=[...w.document.querySelectorAll('#tavern-quests .quest-card')];
+ assert(w.document.querySelectorAll('#tavern-quests details.quest-zone').length===0&&tavernCards.length===2&&tavernCards.every(c=>['story1','scroll'].includes(c.getAttribute('data-quest-id'))),'в таверне только сюжетные/побочные квесты, без зонных групп');
+ assert(!w.document.querySelector('#tavern-quests [data-quest-id="gnoll1"],#tavern-quests [data-quest-id="gnoll_rep"]'),'зонные и повторяемые зонные квесты убраны из таверны');
+ /* Зона гнолов: НПС-квестодатель, доступ по уровню, цепочка и повторяемое */
+ w.openHuntZone('gnoll_camp');
+ const npcBox=w.document.getElementById('forest-npc');
+ assert(npcBox&&npcBox.style.display!=='none'&&npcBox.getAttribute('data-zone-npc')==='gnoll_camp_npc'&&npcBox.textContent.includes('Разведчица Мира')&&npcBox.textContent.includes('Следопыт лагеря гнолов')&&npcBox.querySelector('.npc-avatar'),'в зоне гнолов НПС-квестодатель с именем/ролью');
+ const gnollCards=[...w.document.querySelectorAll('#forest-quests .quest-card')];
+ assert(gnollCards.length===1&&gnollCards[0].getAttribute('data-quest-id')==='gnoll1'&&gnollCards[0].classList.contains('locked')&&gnollCards[0].textContent.includes('11'),'в зоне гнолов первый квест закрыт требованием 11 уровня');
+ assert(w.document.getElementById('forest-quests').textContent.includes('Задания зоны'),'в зоне заголовок заданий зоны');
+ assert(!w.document.querySelector('#forest-quests [data-quest-id="gnoll2"]'),'следующий квест цепочки скрыт до завершения предыдущего');
  w.acceptQuest('gnoll1');
  assert(ev('state.quests.gnoll1.status')==='none','нельзя принять зонный квест раньше нужного уровня');
  ev('state.level=11;state.xp=0;state.currentHp=9999;saveState();renderAll();');
- w.switchTab('tavern');
- const g1=w.document.querySelector('#tavern-quests [data-quest-id="gnoll1"]');
- assert(g1&&!g1.classList.contains('locked')&&g1.textContent.includes('Принять'),'на 11 уровне первый квест лагеря доступен');
- const g2=w.document.querySelector('#tavern-quests [data-quest-id="gnoll2"]');
+ const g1=w.document.querySelector('#forest-quests [data-quest-id="gnoll1"]');
+ assert(g1&&!g1.classList.contains('locked')&&g1.textContent.includes('Принять'),'на 11 уровне первый квест лагеря доступен в зоне');
+ assert(npcBox.querySelector('.npc-quest-badge.quest-marker.quest-marker-available')!==null,'над НПС зоны объёмный маркер доступного квеста');
+ const g2=w.document.querySelector('#forest-quests [data-quest-id="gnoll2"]');
  assert(g2===null,'следующий квест цепочки скрыт до завершения предыдущего');
  w.acceptQuest('gnoll1');
- assert(ev('state.quests.gnoll1.status')==='active','квест лагеря принят');
+ assert(ev('state.quests.gnoll1.status')==='active','квест лагеря принят в зоне');
  const cleanup=()=>ev('clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;state.bossCooldown={};');
  cleanup();
  ev('startCombat("gnoll_hunter","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
@@ -126,8 +133,15 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  w.closeModal();
  w.completeQuest('gnoll1');w.closeModal();
  assert(ev('state.quests.gnoll1.status')==='completed'&&ev('state.quests.gnoll_rep.status')==='none'&&ev('isQuestUnlocked("gnoll_rep")')===true,'после первого квеста открывается повторяемое задание');
- const g2b=w.document.querySelector('#tavern-quests [data-quest-id="gnoll2"]');
- assert(g2b&&!g2b.classList.contains('locked')&&g2b.textContent.includes('Принять'),'после завершения gnoll1 квест gnoll2 появляется');
+ cleanup();
+ w.openHuntZone('gnoll_camp');
+ assert(!w.document.querySelector('#forest-quests [data-quest-id="gnoll1"]'),'выполненный gnoll1 скрыт из зоны');
+ assert(!w.document.querySelector('#tavern-quests [data-quest-id="gnoll1"]'),'зонный квест не попадает в таверну');
+ const g2b=w.document.querySelector('#forest-quests [data-quest-id="gnoll2"]');
+ assert(g2b&&!g2b.classList.contains('locked')&&g2b.textContent.includes('Принять'),'после завершения gnoll1 квест gnoll2 появляется в зоне');
+ const repCard=w.document.querySelector('#forest-quests [data-quest-id="gnoll_rep"]');
+ assert(repCard&&repCard.textContent.includes('Повторяемое')&&repCard.textContent.includes('Принять'),'повторяемое задание перенесено в зону и доступно');
+ assert(ev('getQuestTrackerCompleted().includes("gnoll1")'),'выполненный квест попадает в историю трекера');
  w.acceptQuest('gnoll_rep');
  cleanup();
  ev('startCombat("gnoll_brute","gnoll_camp");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
@@ -137,18 +151,26 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  w.completeQuest('gnoll_rep');w.closeModal();
  assert(ev('state.quests.gnoll_rep.status')==='none'&&ev('state.quests.gnoll_rep.ready')===false,'повторяемое задание после сдачи снова доступно');
  assert(ev('state.credits')===c0+120&&(ev('state.xp')===xp0+250||ev('state.level')>lvl0),'повторяемое задание выдаёт награду');
+ cleanup();
+ w.openHuntZone('gnoll_camp');
+ assert(w.document.querySelector('#forest-quests [data-quest-id="gnoll_rep"]'),'повторяемое задание остаётся в зоне после сдачи');
  w.acceptQuest('gnoll_rep');
  assert(ev('state.quests.gnoll_rep.status')==='active','повторяемое задание можно принять снова');
  cleanup();
  /* EN-экраны новых зон и таверны */
  w.setLang('en');
  w.switchTab('city');w.switchTab('tavern');
- assert(!cyr.test(w.document.getElementById('screen-tavern').textContent),'таверна с квестами зон 11–30 на EN без кириллицы');
+ assert(!cyr.test(w.document.getElementById('screen-tavern').textContent),'таверна на EN без кириллицы');
+ assert(!w.document.querySelector('#tavern-quests [data-quest-id="gnoll1"],#tavern-quests [data-quest-id="gnoll_rep"]'),'зонные квесты не возвращаются в таверну на EN');
  w.switchTab('city');w.enterCityLocation('hunt');
  assert(!cyr.test(w.document.getElementById('screen-hunt').textContent),'хаб охотничьих угодий на EN без кириллицы');
- for(const zid of ZONES){
+ for(const zid of ['forest',...ZONES]){
   w.openHuntZone(zid);
-  assert(!cyr.test(w.document.getElementById('screen-forest').textContent),'лобби зоны '+zid+' на EN без кириллицы');
+  const screen=w.document.getElementById('screen-forest');
+  const npcName=ev('HUNT_ZONES.'+zid+'.npc.nameEn');
+  assert(!cyr.test(screen.textContent)&&screen.textContent.includes(npcName),'лобби зоны '+zid+' на EN без кириллицы, НПС переведён');
+  if(zid!=='forest')assert(screen.querySelector('#forest-quests .zone-quests-title')&&screen.querySelector('#forest-quests .zone-quests-title').textContent.includes('Zone quests'),'задания зоны '+zid+' на EN');
+  else assert(screen.querySelector('#forest-npc').textContent.includes('Warden Bran')&&screen.querySelector('#forest-quests').style.display==='none','лесной НПС подсказывает про таверну, заданий зоны в лесу нет');
   w.leaveHuntZone();
  }
  assert(errs.length===0,'нет ошибок в UI зон/квестов: '+errs.join(' | '));

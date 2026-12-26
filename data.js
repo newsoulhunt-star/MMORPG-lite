@@ -65,6 +65,8 @@ const STAT_DEFS={
 };
 const SAVE_KEY='old_city_rpg_v5';
 const SAVE_VERSION=10;
+/* Единая блестящая монетка (CSS-иконка) для золота во всех интерфейсах */
+const COIN_ICON='<span class="coin-icon" aria-hidden="true"></span>';
 const SLOT_NAMES={
 helmet:'Шлем',mask:'Маска',crown:'Венец',
 armor:'Нагрудник',pants:'Нижние доспехи',gloves:'Перчатки',

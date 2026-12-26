@@ -228,10 +228,10 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
   ev(`state.currentHp=999;startCombat('${id}','forest');stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();`);
  };
  w.switchTab('tavern');
- const cards=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];
- assert(cards.length===2,'в таверне лесная группа: первый сюжетный + 1 побочный квест; цепочки скрыты');
+ const cards=[...w.document.querySelectorAll('#tavern-quests .quest-card')];
+ assert(cards.length===2&&cards[0].getAttribute('data-quest-id')==='story1'&&cards[1].getAttribute('data-quest-id')==='scroll','в таверне только сюжетный story1 и побочный scroll; зонные квесты и цепочки скрыты');
  assert(cards[0].textContent.includes('Первый шаг охотника')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
- assert(cards.length===2,'цепочки скрыты до завершения предыдущего');
+ assert(!w.document.querySelector('#tavern-quests [data-quest-id="story2"],#tavern-quests [data-quest-id="gnoll1"]'),'следующий сюжетный и зонный квесты не показываются в таверне');
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='none','нельзя принять квест 2 до завершения квеста 1');
  w.acceptQuest('story1');
@@ -243,7 +243,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  w.closeModal();
  w.completeQuest('story1');w.closeModal();
  assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+100&&ev("!('skillPoints' in state)"),'квест 1 сдан: +100 золота (40+60), без очков умений');
- {const fresh=[...w.document.querySelectorAll('#tavern-quests [data-quest-zone="forest"] .quest-card')];assert(fresh.length===3&&fresh[1].textContent.includes('Серый Волк')&&!fresh[1].classList.contains('locked')&&ev('state.quests.story2.status')==='none','после квеста 1 открывается ветка 2');}
+ {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];const s2=w.document.querySelector('#tavern-quests [data-quest-id="story2"]');assert(fresh.length===2&&s2&&s2.textContent.includes('Серый Волк')&&!s2.classList.contains('locked')&&!w.document.querySelector('#tavern-quests [data-quest-id="story1"]')&&ev('state.quests.story2.status')==='none','выполненный story1 скрыт из таверны, после него открывается story2');}
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='active','квест 2 принят после квеста 1');
  kill('wolf');

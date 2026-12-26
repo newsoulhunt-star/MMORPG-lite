@@ -71,16 +71,16 @@
 <div class="hud-right">
 <button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
 <div class="hud-settings" id="hud-settings">
+<button class="hud-btn hud-fs" id="btn-fullscreen" type="button" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
+<button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
 <button class="hud-btn lang-btn" id="btn-lang" type="button" onclick="toggleLang()" title="Язык / Language">RU</button>
 <button class="hud-btn hud-reset" id="hdr-reset" onclick="confirmResetProgress()" title="Сбросить прогресс (тест)">♻</button>
-<button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
-<button class="hud-btn" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
-</div>
-<span class="hud-gold">💰 <span id="hdr-credits">4031</span></span>
-</div>
 <div id="quest-tracker" class="quest-tracker">
 <button id="quest-tracker-btn" class="hud-btn" onclick="toggleQuestTracker()" title="Квест-трекер / Quest tracker">📜</button>
 <div id="quest-tracker-panel" class="quest-tracker-panel" style="display:none"></div>
+</div>
+<span class="hud-gold"><span class="coin-icon" aria-hidden="true"></span> <span id="hdr-credits">4031</span></span>
+</div>
 </div>
 </header>
 <section id="screen-creation" class="screen">
@@ -183,6 +183,8 @@
 <div class="card-header"><span class="card-title" id="forest-title"></span><button class="btn-secondary" id="forest-back-btn" onclick="leaveHuntZone()"></button></div>
 <div class="card-body">
 <div class="forest-note" id="forest-note"></div>
+<div id="forest-npc" class="npc-box zone-npc-box"></div>
+<div id="forest-quests" class="zone-quests" data-zone-quests=""></div>
 <div class="compact-cards" id="forest-enemy-list"></div>
 </div>
 </div>

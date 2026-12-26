@@ -50,7 +50,9 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert($('hdr-city').parentElement.classList.contains('hud-right')&&$('hdr-city').parentElement.firstElementChild===$('hdr-city'),'city button is first in HUD right group');
  const settings=$('hud-settings');
  assert(settings&&settings.classList.contains('hud-settings')&&settings.previousElementSibling===$('hdr-city'),'settings group sits right of city button');
- assert(settings.children.length===4&&$('btn-lang').parentElement===settings&&$('hdr-reset').parentElement===settings&&$('btn-mute').parentElement===settings,'all 4 settings buttons grouped right of city');
+ assert(settings.children.length===6&&settings.children[0]===$('btn-fullscreen')&&settings.children[1]===$('btn-mute')&&settings.children[2]===$('btn-lang'),'top settings row: fullscreen, mute, language (right-top corner)');
+ assert(settings.children[3]===$('hdr-reset')&&settings.children[4].id==='quest-tracker'&&settings.children[5].classList.contains('hud-gold'),'second row: reset, quest tracker, gold (right edge)');
+ assert($('hud-settings').querySelector('.hud-gold .coin-icon')&&!$('hud-settings').querySelector('.hud-gold').textContent.includes('💰'),'gold in HUD uses shiny coin icon, not old emoji');
  // tavern free heal
  w.closeCharacter();
  w.switchTab('tavern');
@@ -94,7 +96,11 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
  assert(css.includes('.hud-avatar{') && css.includes('font-size:1.6rem'),'avatar enlarged');
  assert(css.includes('.hud-city{font-size:2.34rem;padding:6px 14px'),'city button is 3× larger (0.78rem → 2.34rem)');
- assert(css.includes('.hud-settings{display:grid;grid-template-columns:repeat(2,24px)'),'settings buttons compact 2×2 group');
+ assert(css.includes('.hud-settings{display:grid;grid-template-columns:29px 29px minmax(29px,max-content);grid-template-rows:26px 26px'),'settings grid is 3×2 with enlarged buttons');
+ assert(css.includes('.hud-settings .hud-btn{width:29px;height:26px'),'settings buttons enlarged ~1.2× (24×22 → 29×26)');
+ assert(css.includes('.coin-icon{')&&css.includes('@keyframes coinGlint'),'shiny coin icon styles present');
+ const uiSrc=fs.readFileSync(path.join(dir,'ui.js'),'utf8'),combatSrc=fs.readFileSync(path.join(dir,'combat.js'),'utf8');
+ assert(!uiSrc.includes('💰')&&!combatSrc.includes('💰')&&uiSrc.includes('COIN_ICON')&&combatSrc.includes('COIN_ICON'),'old gold emoji replaced by coin icon in UI and combat');
  assert(css.includes('.hud-xp-text{font-size:0.7rem'),'xp digits reduced');
  assert(css.includes('.hud-bar-text{') && css.includes('font-size:0.6rem'),'bar digits reduced');
  assert(css.includes('.stats-panel-left #stats-rows'),'left stats layout');

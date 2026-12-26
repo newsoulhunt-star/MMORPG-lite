@@ -238,7 +238,7 @@ if(!state.quests[qid]||!QUESTS[qid])return;
 if(!isQuestUnlocked(qid)){showToast(getQuestLockReason(qid)||L('Сначала завершите предыдущий квест','Complete the previous quest first'),'error');return}
 state.quests[qid].status='active';
 if(state.quests[qid].ready===undefined)state.quests[qid].ready=false;
-saveState();renderTavern();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
+saveState();renderTavern();if(currentScreen==='forest'&&typeof renderForestLobby==='function')renderForestLobby();showToast(L('Квест принят: ','Quest accepted: ')+tr(QUESTS[qid].name));
 renderQuestTracker();
 }
 function checkQuestReady(qid){

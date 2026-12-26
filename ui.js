@@ -499,7 +499,7 @@ actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')
 }else{
 actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')">'+L('Надеть','Equip')+'</button>';
 }
-actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+L('💰 Продать','💰 Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
+actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+COIN_ICON+' '+L('Продать','Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
 actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">'+L('Выбросить','Discard')+'</button>';
 detail.className='inv-action-panel';
 detail.innerHTML=
@@ -536,8 +536,8 @@ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'
 '<div>'+tr(mat.desc)+'</div>'+
 '<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
 '<div class="inv-action-buttons">'+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+L('💰 Продать 1','💰 Sell 1')+' ('+price+' '+L('золота','gold')+')</button>':'')+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+L('💰 Продать всё','💰 Sell all')+' ('+price*count+' '+L('золота','gold')+')</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+COIN_ICON+' '+L('Продать 1','Sell 1')+' ('+price+' '+L('золота','gold')+')</button>':'')+
+(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+COIN_ICON+' '+L('Продать всё','Sell all')+' ('+price*count+' '+L('золота','gold')+')</button>':'')+
 (count>0?'<button class="btn-danger" onclick="discardMaterial(\''+invSelected.id+'\')">'+L('Выбросить всё','Discard all')+'</button>':'')+
 '</div>';
 }
@@ -675,19 +675,30 @@ nodesWrap.appendChild(btn);
 });
 }
 const questZoneOpen={};
-function getQuestZoneId(qid){
+function resolveZoneQuestZoneId(qid,seen){
 const q=QUESTS[qid];
-if(!q)return 'forest';
+if(!q)return null;
+if(qid.indexOf('story')===0||qid==='scroll')return null;
 if(q.zone&&isHuntZone(q.zone))return q.zone;
 if(q.goal&&q.goal.zone&&isHuntZone(q.goal.zone))return q.goal.zone;
 if(q.goal&&q.goal.enemyId){
 for(const zid of Object.keys(HUNT_ZONES)){if((HUNT_ZONES[zid].enemies||[]).some(e=>e.id===q.goal.enemyId))return zid}
 }
 if(q.after&&q.after!==qid){
-const pz=getQuestZoneId(q.after);
+seen=seen||{};
+if(seen[qid])return null;
+seen[qid]=true;
+const pz=resolveZoneQuestZoneId(q.after,seen);
 if(pz)return pz;
 }
-return 'forest';
+return null;
+}
+function isHuntZoneQuest(qid){return !!resolveZoneQuestZoneId(qid)}
+function isTavernQuest(qid){return !!QUESTS[qid]&&!isHuntZoneQuest(qid)}
+function getTavernQuestIds(){return Object.keys(QUESTS).filter(isTavernQuest)}
+function getZoneQuestIds(zoneId){return Object.keys(QUESTS).filter(qid=>isHuntZoneQuest(qid)&&getQuestZoneId(qid)===zoneId)}
+function getQuestZoneId(qid){
+return resolveZoneQuestZoneId(qid)||'forest';
 }
 function getQuestMarker(qid){
 const q=QUESTS[qid];
@@ -717,9 +728,9 @@ return '<span class="'+extraClass+' '+cls+'" title="'+marker.label+'">'+marker.s
 }
 function getQuestNodeMarker(target){
 const qids=Object.keys(QUESTS).filter(qid=>{
-if(target==='tavern')return qid.indexOf('story')===0;
-if(target==='hunt')return isHuntZone(getQuestZoneId(qid));
-return getQuestZoneId(qid)===target;
+if(target==='tavern')return isTavernQuest(qid);
+if(target==='hunt')return isHuntZoneQuest(qid);
+return isHuntZoneQuest(qid)&&getQuestZoneId(qid)===target;
 });
 return pickQuestMarker(qids);
 }
@@ -731,7 +742,7 @@ const m=getQuestNodeMarker(target);
 return m?m.label:null;
 }
 function getZoneQuestMarker(zoneId){
-return pickQuestMarker(Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zoneId));
+return pickQuestMarker(getZoneQuestIds(zoneId));
 }
 function getZoneQuestBadge(zoneId){
 const m=getZoneQuestMarker(zoneId);
@@ -746,7 +757,7 @@ return !prev||prev.status!=='completed';
 function setTavernNpcBadges(){
 const b=document.getElementById('npc-quest-badge-aldric');
 if(!b)return;
-const m=pickQuestMarker(Object.keys(QUESTS).filter(qid=>qid.indexOf('story')===0));
+const m=pickQuestMarker(getTavernQuestIds());
 if(!m){b.style.display='none';return}
 b.style.display='block';
 b.textContent=m.symbol;
@@ -762,11 +773,54 @@ showModal(L('Разговор у очага','Fireside Talk'),body,
 [{label:L('Принять испытание','Take up the trial'),primary:true,onClick:()=>{if(isQuestUnlocked('story1'))acceptQuest('story1');closeModal();}},
 {label:L('Позже','Later'),onClick:()=>{}}]);
 }
+function buildQuestCard(qid){
+const q=QUESTS[qid];
+if(!q)return null;
+const st=state.quests[qid]||{status:'none'};
+const unlocked=isQuestUnlocked(qid);
+const card=document.createElement('div');
+card.className='quest-card'+(unlocked?'':' locked');
+card.setAttribute('data-quest-id',qid);
+let statusText='',btnHtml='';
+if(!unlocked){
+ statusText='<span style="color:var(--muted)">'+getQuestLockReason(qid)+'</span>';
+}else if(st.status==='none'){
+ statusText=L('Не принято.','Not accepted.')+' <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>';
+ btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>';
+}else if(st.status==='active'){
+ if(checkQuestReady(qid)){
+  statusText='<strong style="color:#68d391">'+L('Готово!','Ready!')+'</strong>';
+  btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">'+L('Сдать','Turn in')+'</button>';
+ }else{
+  statusText='<strong>'+L('В процессе','In progress')+'</strong>. <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>';
+ }
+}else if(st.status==='completed'){
+ statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>';
+}
+const rewardText=[];
+const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
+if(totalGold)rewardText.push(totalGold+' '+L('золота','gold'));
+if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
+if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
+card.innerHTML='<div class="quest-title">'+tr(q.name)+(q.repeatable?' <span class="quest-repeat">'+L('Повторяемое','Repeatable')+'</span>':'')+'</div>'+
+'<div class="quest-desc">'+tr(q.desc)+'</div>'+
+'<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
+(btnHtml?'<div class="quest-actions">'+btnHtml+'</div>':'');
+return card;
+}
 function getQuestTrackerActive(){
 const ids=[];
 Object.keys(QUESTS).forEach(qid=>{
 const st=state.quests[qid];
 if(st&&(st.status==='active'||st.ready===true))ids.push(qid);
+});
+return ids;
+}
+function getQuestTrackerCompleted(){
+const ids=[];
+Object.keys(QUESTS).forEach(qid=>{
+const st=state.quests[qid];
+if(st&&st.status==='completed')ids.push(qid);
 });
 return ids;
 }
@@ -793,66 +847,93 @@ if(active.length){
 active.forEach(qid=>{
 const q=QUESTS[qid];
 const ready=!!(state.quests[qid]&&state.quests[qid].ready);
-html+='<div class="qt-row'+(ready?' ready':'')+'"><span class="qt-mark">'+(ready?'?':'…')+'</span><span class="qt-name">'+tr(q.name)+'</span><span class="qt-status">'+(ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</span></div>';
+html+='<div class="qt-row'+(ready?' ready':'')+'" data-quest-id="'+qid+'"><span class="qt-mark">'+(ready?'?':'…')+'</span><span class="qt-name">'+tr(q.name)+'</span><span class="qt-status">'+(ready?L('Готово!','Ready!'):L('В процессе','In progress'))+'</span></div>';
 });
 }else{html+='<div class="qt-empty">'+L('Нет активных квестов.','No active quests.')+'</div>';}
+const completed=getQuestTrackerCompleted();
+const historyOpen=!!(state.questTracker&&state.questTracker.historyOpen);
+html+='<button type="button" class="qt-history-btn" onclick="toggleQuestHistory()" aria-expanded="'+(historyOpen?'true':'false')+'"><span>📜 '+L('История выполненных квестов','Completed quests history')+'</span>'+(completed.length?'<span class="qt-history-count">'+completed.length+'</span>':'')+'</button>';
+if(historyOpen){
+if(completed.length){
+html+='<div class="qt-history-list">';
+completed.forEach(qid=>{
+html+='<div class="qt-row qt-history-row" data-quest-id="'+qid+'"><span class="qt-mark">✓</span><span class="qt-name">'+tr(QUESTS[qid].name)+'</span><span class="qt-status">'+L('Выполнено','Completed')+'</span></div>';
+});
+html+='</div>';
+}else{html+='<div class="qt-empty">'+L('Выполненных квестов пока нет.','No completed quests yet.')+'</div>';}
+}
 panel.innerHTML=html;
 }
 }
 function toggleQuestTracker(){
-if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true};
+if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true,historyOpen:false};
 state.questTracker.collapsed=!state.questTracker.collapsed;
+if(typeof saveState==='function')saveState();
+renderQuestTracker();
+}
+function toggleQuestHistory(){
+if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:false,historyOpen:false};
+state.questTracker.historyOpen=!state.questTracker.historyOpen;
+if(typeof saveState==='function')saveState();
 renderQuestTracker();
 }
 function renderTavern(){
 const container=document.getElementById('tavern-quests');
 if(!container)return;
 container.innerHTML='';
-Object.keys(HUNT_ZONES).forEach(zid=>{
-const zone=HUNT_ZONES[zid];
-const qids=Object.keys(QUESTS).filter(qid=>getQuestZoneId(qid)===zid&&!isChainHidden(qid));
-if(!qids.length)return;
-const hasActive=qids.some(qid=>{const st=state.quests[qid];return st&&(st.status==='active'||st.ready)});
-const doneCount=qids.filter(qid=>{const st=state.quests[qid];return st&&st.status==='completed'}).length;
-const opened=Object.prototype.hasOwnProperty.call(questZoneOpen,zid)?questZoneOpen[zid]:(zid==='forest'||hasActive);
-const details=document.createElement('details');
-details.className='quest-zone';
-details.setAttribute('data-quest-zone',zid);
-details.open=opened;
-const summary=document.createElement('summary');
-summary.className='quest-zone-summary';
-summary.innerHTML='<span class="qzs-icon">'+zone.icon+'</span><span class="qzs-name">'+L(zone.nameRu,zone.nameEn)+'</span><span class="qzs-lvl">Lvl '+zone.minLevel+'–'+zone.maxLevel+'</span><span class="qzs-progress">'+doneCount+'/'+qids.length+'</span>';
-details.appendChild(summary);
-details.addEventListener('toggle',()=>{questZoneOpen[zid]=details.open});
-qids.forEach(qid=>{
-const q=QUESTS[qid];
-const st=state.quests[qid]||{status:'none'};
-const unlocked=isQuestUnlocked(qid);
-const card=document.createElement('div');
-card.className='quest-card'+(unlocked?'':' locked');
-card.setAttribute('data-quest-id',qid);
-let statusText='',btnHtml='';
-if(!unlocked){
- statusText='<span style="color:var(--muted)">'+getQuestLockReason(qid)+'</span>';
-}else if(st.status==='none'){statusText=L('Не принято.','Not accepted.')+' <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>';btnHtml='<button class="btn" onclick="acceptQuest(\''+qid+'\')">'+L('Принять','Accept')+'</button>'}
-else if(st.status==='active'){
-if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Готово!','Ready!')+'</strong>';btnHtml='<button class="btn" onclick="completeQuest(\''+qid+'\')">'+L('Сдать','Turn in')+'</button>'}
-else{statusText='<strong>'+L('В процессе','In progress')+'</strong>. <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>'}
-}else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
-const rewardText=[];
-const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
-if(totalGold)rewardText.push(totalGold+' '+L('золота','gold'));
-if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
-if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
-card.innerHTML='<div class="quest-title">'+tr(q.name)+(q.repeatable?' <span class="quest-repeat">'+L('Повторяемое','Repeatable')+'</span>':'')+'</div>'+
-'<div class="quest-desc">'+tr(q.desc)+'</div>'+
-'<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
-(btnHtml?'<div class="quest-actions">'+btnHtml+'</div>':'');
-details.appendChild(card);
+const qids=getTavernQuestIds().filter(qid=>{
+const st=state.quests[qid];
+if(st&&st.status==='completed')return false;
+return !isChainHidden(qid);
 });
-container.appendChild(details);
-});
+qids.forEach(qid=>{const card=buildQuestCard(qid);if(card)container.appendChild(card)});
+if(!qids.length){
+const empty=document.createElement('div');
+empty.className='zone-quests-empty';
+empty.textContent=L('Нет доступных заданий.','No available quests.');
+container.appendChild(empty);
+}
 setTavernNpcBadges();
+}
+function renderZoneNpc(zone){
+const el=document.getElementById('forest-npc');
+if(!el)return;
+const npc=zone&&(zone.npc||(typeof ZONE_NPCS!=='undefined'?ZONE_NPCS[zone.id]:null));
+if(!npc){el.innerHTML='';el.style.display='none';return;}
+el.style.display='flex';
+el.setAttribute('data-zone-npc',npc.id);
+const marker=getZoneQuestMarker(zone.id);
+el.innerHTML='<div class="npc-avatar-wrap"><div class="npc-avatar">'+npc.avatar+'</div>'+questMarkerHtml(marker,'npc-quest-badge')+'</div>'+
+'<div class="dialogue-box">'+
+'<div class="npc-name">'+L(npc.nameRu,npc.nameEn)+'</div>'+
+'<div class="npc-role">'+L(npc.roleRu,npc.roleEn)+'</div>'+
+'<div class="zone-npc-quote">'+L(npc.descRu,npc.descEn)+'</div>'+
+'</div>';
+}
+function renderZoneQuests(zone){
+const el=document.getElementById('forest-quests');
+if(!el)return;
+const all=zone?getZoneQuestIds(zone.id):[];
+el.innerHTML='';
+if(!all.length){el.style.display='none';return;}
+el.style.display='flex';
+const title=document.createElement('div');
+title.className='zone-quests-title';
+title.textContent='📜 '+L('Задания зоны','Zone quests');
+el.appendChild(title);
+const qids=all.filter(qid=>{
+const st=state.quests[qid];
+if(st&&st.status==='completed')return false;
+return !isChainHidden(qid);
+});
+if(!qids.length){
+const empty=document.createElement('div');
+empty.className='zone-quests-empty';
+empty.textContent=L('В этой зоне нет доступных заданий.','No available quests in this zone.');
+el.appendChild(empty);
+return;
+}
+qids.forEach(qid=>{const card=buildQuestCard(qid);if(card)el.appendChild(card)});
 }
 
 /* ============ TRADE / CRAFT / MINE / ARENA / HUNT RENDERERS ============ */
@@ -1006,7 +1087,7 @@ const src=NG_CATALOG[r.sourceItemId];const have=countRecipeSource(r);
 sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?src.icon+' '+itemDisplayName(src):r.sourceItemId)+': '+have+'/1</span>';
 }
 const goldCost=getRecipeGold(r);
-const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">💰 '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
+const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
 const resultItem=typeof r.result==='string'?NG_CATALOG[r.result]:r.result;
 detail.className='inv-action-panel';
 detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
@@ -1090,6 +1171,8 @@ const titleEl=document.getElementById('forest-title');
 if(titleEl)titleEl.textContent=zone.icon+' '+L(zone.nameRu,zone.nameEn);
 const backEl=document.getElementById('forest-back-btn');
 if(backEl)backEl.textContent='← '+L('Охотничьи угодья','Hunting Grounds');
+renderZoneNpc(zone);
+renderZoneQuests(zone);
 const listEl=document.getElementById('forest-enemy-list');
 if(!listEl)return;
 listEl.innerHTML='';

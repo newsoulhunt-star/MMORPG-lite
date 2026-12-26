@@ -296,6 +296,16 @@ Object.assign(RU_EN,{
 "🎓 За порогом второй профессии":"🎓 Beyond the Second Profession","Достигни 30 уровня и подготовься принять вторую профессию.":"Reach level 30 and prepare to take up your second profession.",
 "🕯 Пламя очищения":"🕯 Flame of Cleansing","Пепельное кладбище жаждет тишины — одолей любого противника и заверши обряд.":"The Ash Graveyard yearns for silence — defeat any enemy and complete the rite.",
 "Цель: любой противник: ":"Target: any enemy: ","Повторяемое":"Repeatable",
+/* НПС зон охоты и история выполненных квестов */
+"Лесничий Бран":"Warden Bran","Хранитель Тёмного леса":"Warden of the Dark Forest","«Сюжетные испытания ждут тебя в таверне у Магистра Алдрика, а лес хранит лишь зверей и их следы.»":"“Story trials await you in the tavern with Magister Aldric; the forest keeps only beasts and their tracks.”",
+"Разведчица Мира":"Scout Mira","Следопыт лагеря гнолов":"Trail scout of the Gnoll Camp","«Гноллы не отдают добычу без боя — помоги очистить их лагерь и вернуть украденное.»":"“Gnolls never yield their spoils without a fight — help clear their camp and recover what was stolen.”",
+"Писарь Орвен":"Scribe Orven","Хранитель хроник руин":"Keeper of ruin chronicles","«Руины помнят имена мёртвых — верни им последние почести и сними древнюю печать.»":"“The ruins remember the names of the dead — restore their last honours and lift the ancient seal.”",
+"Травница Тия":"Herbalist Tia","Проводница топей":"Guide of the Swamps","«Топи шепчут гнилью — не дай им поглотить город и разорви ведьмин круг.»":"“The swamps whisper rot — do not let them swallow the city, and break the witches’ circle.”",
+"Рудокоп Гарм":"Miner Garm","Старшина затопленных копей":"Foreman of the Flooded Mines","«Копи затоплены, но руда и духи всё ещё ждут смельчаков, готовых спуститься вглубь.»":"“The mines are flooded, yet ore and spirits still await the bold who dare descend.”",
+"Лоцман Кейн":"Pilot Kane","Смотритель бухты":"Warden of the Bay","«Контрабандисты бороздят бухту — очисти причалы от их следов и верни груз.»":"“Smugglers prowl the bay — clear the docks of their trace and recover the cargo.”",
+"Жрица Морвейн":"Priestess Morwen","Хранительница пепельного кладбища":"Keeper of the Ash Graveyard","«Пепел не знает покоя, пока некроманты живы — успокой усопших и прерви тёмный обряд.»":"“Ash knows no rest while necromancers live — lay the dead to peace and break the dark rite.”",
+"История выполненных квестов":"Completed quests history","Выполнено":"Completed","Выполненных квестов пока нет.":"No completed quests yet.",
+"Задания зоны":"Zone quests","Нет доступных заданий.":"No available quests.","В этой зоне нет доступных заданий.":"No available quests in this zone."
 });
 /* NG-каталог и сеты: RU-имя → EN-имя (до построения EN_RU) */
 if(typeof NG_ITEMS!=='undefined')NG_ITEMS.forEach(it=>{if(it.name&&it.nameEn)RU_EN[it.name]=it.nameEn});

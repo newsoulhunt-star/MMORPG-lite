@@ -1312,7 +1312,7 @@ const penBadge=combat.penaltyKind==='zero'?'<span class="fs-penalty">'+L('штр
 el.innerHTML=
 '<span class="fs-name">🏹 '+(enemy.isElite?'⭐ ':'')+formatUnitName(enemy)+' <span style="color:var(--muted);font-weight:normal">Lvl '+enemy.level+'</span></span>'+
 '<span>'+L('Серия: ','Streak: ')+'<strong>'+farmSession.kills+'</strong></span>'+
-'<span>💰 <strong>+'+farmSession.credits+'</strong></span>'+
+'<span>'+COIN_ICON+' <strong>+'+farmSession.credits+'</strong></span>'+
 '<span>✨ <strong>+'+farmSession.xp+'</strong></span>'+
 penBadge+
 '<span class="fs-hint">'+L('непрерывная охота','continuous hunt')+'</span>';
