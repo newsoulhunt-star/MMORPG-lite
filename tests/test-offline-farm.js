@@ -106,6 +106,16 @@ const HOUR=3600000;
  assert($('modal-body').textContent.includes('Farm stopped'),'отчёт умеет показывать причину остановки на EN');
  assert(!cyr.test($('modal-title').textContent+$('modal-body').textContent),'EN: отчёт о гибели без кириллицы');
  w.closeModal();
+ w.setLang('ru');
+
+ /* 7. Враг бьёт только в свои интервалы: убийство быстрее первого удара не наносит урона */
+ assert(ev("offlineFarmEnemyHitsBeforeKill(2000,3000)===0&&offlineFarmEnemyHitsBeforeKill(3000,3000)===0&&offlineFarmEnemyHitsBeforeKill(3200,3000)===1&&offlineFarmEnemyHitsBeforeKill(6000,3000)===1&&offlineFarmEnemyHitsBeforeKill(6200,3000)===2"),'учёт ударов врага: на границе тика убийства удар не проходит');
+ ev("state.level=9;state.xp=0;state.classId='warrior';state.baseStats={str:20,agi:15,end:20,int:5,wis:5,spr:5,luk:10};state.equipped=getDefaultEquipped();state.equipped.weapon1=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_3'])));state.equipped.armor=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_27'])));state.equipped.pants=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_28'])));state.equipped.helmet=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_26'])));state.skills=getDefaultSkills();state.skills.w_slash=5;state.skills.w_crush=5;state.skillQueue=['w_crush','w_slash',null,null];state.skillCooldowns={};state.inventory=[];state.autoPotion={enabled:false,threshold:35};state.materials={};state.quests=getDefaultQuests();state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;");
+ const bearMaxHp=ev('calcDerivedStats(state.baseStats,state.equipped).maxHp');
+ assert(ev("(()=>{const d=calcDerivedStats(state.baseStats,state.equipped);const p=buildPlayerCombatant();const cls=getClassDef();const e=buildCombatantFromTemplate(HUNT_ZONES.forest.enemies.find(x=>x.id==='bear'),0,{elite:false});const off=offlineFarmRotationDps(p,d,cls,e);const killMs=Math.ceil((e.hp/off.dps*1000)/TICK_MS)*TICK_MS;return killMs<e.attackIntervalMs&&offlineFarmEnemyHitsBeforeKill(killMs,offlineFarmEnemyAttackIntervalMs(e))===0})()"),'воин 9 уровня убивает медведя двумя умениями раньше первого удара (3 с)');
+ const bearReport=ev("(function(){const old=Math.random;Math.random=function(){return 0.5};const r=simulateOfflineFarm('forest','bear',20000);Math.random=old;return r})()");
+ assert(bearReport&&bearReport.kills>=5&&bearReport.stoppedReason===null,'офлайн-фарм медведя идёт без преждевременной смерти');
+ assert(ev('state.currentHp')===bearMaxHp&&ev('state.level')===9,'медведь не успевает ударить: HP и уровень в офлайне не пострадали');
 
  assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
  process.exit(process.exitCode||0);

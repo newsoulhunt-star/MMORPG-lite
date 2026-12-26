@@ -1118,13 +1118,27 @@ while(t<horizon&&guard++<3000){
 }
 return {dps:t>0?total/(t/1000):0,lifesteal:t>0?totalHeal/(t/1000):0};
 }
-function offlineFarmEnemyDps(enemy,player){
+function offlineFarmEnemyAttackIntervalMs(enemy){
+const raw=enemy?getAttackIntervalMs(null,enemy):0;
+const iv=raw||(enemy&&enemy.attackIntervalMs)||2000;
+return Math.max(TICK_MS,Math.ceil(Math.max(400,iv)/TICK_MS)*TICK_MS);
+}
+function offlineFarmEnemyHitDamage(enemy,player){
 /* ожидаемый физический удар врага с учётом крита/резиста/уклонения — как resolveStrike, но без случайности */
-const dmg=offlineFarmExpectedHit(enemy.pAtk||0,player.pDef||0,enemy.pPen||0,
+return offlineFarmExpectedHit(enemy.pAtk||0,player.pDef||0,enemy.pPen||0,
  ((enemy.critRate||0)/10-(player.critResist||0)),enemy.critPower,1,1,player.dmgTakenReduction||0,
  {pveDmgTakenReduction:player.pveDmgTakenReduction||0,critDmgTakenReduction:player.critDmgTakenReduction||0,evasion:player.evasion||0});
-const iv=Math.max(400,enemy.attackIntervalMs||2000);
+}
+function offlineFarmEnemyDps(enemy,player){
+const dmg=offlineFarmEnemyHitDamage(enemy,player);
+const iv=offlineFarmEnemyAttackIntervalMs(enemy);
 return dmg/(iv/1000);
+}
+function offlineFarmEnemyHitsBeforeKill(killMs,intervalMs){
+const k=Math.max(0,Number(killMs)||0),iv=Math.max(1,Number(intervalMs)||1);
+/* В бою действие игрока выполняется раньше врага на том же тике: удар на границе killMs не проходит. */
+if(k<=iv)return 0;
+return Math.floor((k-1)/iv);
 }
 function simulateOfflineFarm(zoneId,templateId,rawElapsedMs){
 const zone=isHuntZone(zoneId)?getHuntZone(zoneId):null;
@@ -1160,8 +1174,10 @@ const refreshCache=()=>{
  cache={
   d:d,player:player,dropMult:d.dropChanceMult||1,
   regOff:regOff,eliteOff:eliteOff,
-  regDpsIn:offlineFarmEnemyDps(enemyReg,player),
-  eliteDpsIn:offlineFarmEnemyDps(enemyElite,player)
+  regEnemyHit:offlineFarmEnemyHitDamage(enemyReg,player),
+  eliteEnemyHit:offlineFarmEnemyHitDamage(enemyElite,player),
+  regEnemyIv:offlineFarmEnemyAttackIntervalMs(enemyReg),
+  eliteEnemyIv:offlineFarmEnemyAttackIntervalMs(enemyElite)
  };
 };
 refreshCache();
@@ -1188,21 +1204,23 @@ while(remaining>=TICK_MS&&report.kills<safeKills&&!report.stoppedReason){
  const isElite=pElite>0&&Math.random()<pElite;
  const enemy=isElite?enemyElite:enemyReg;
  const off=isElite?cache.eliteOff:cache.regOff;
- const incDps=isElite?cache.eliteDpsIn:cache.regDpsIn;
+ const enemyHit=isElite?cache.eliteEnemyHit:cache.regEnemyHit;
+ const enemyIv=isElite?cache.eliteEnemyIv:cache.regEnemyIv;
  const dps=Math.max(0.001,off.dps||0.001);
  const killMs=Math.max(TICK_MS,Math.ceil((enemy.hp/dps*1000)/TICK_MS)*TICK_MS);
  const cycleMs=killMs+FOREST_RESPAWN_DELAY_MS;
  if(remaining<cycleMs)break;
- const killSec=killMs/1000;
  const regen=Math.max(0,cache.d.hpRegen||0);
- const netDrain=(incDps-(off.lifesteal||0)-regen)*killSec;
- hp=Math.min(maxHp,hp-netDrain);
+ const healRate=Math.max(0,off.lifesteal||0)+regen;
  const autoEnabled=!!(state.autoPotion&&state.autoPotion.enabled);
- if(autoEnabled){
-  const thresholdPct=Math.max(5,Math.min(95,state.autoPotion.threshold||35));
-  const maxPotions=Math.max(1,Math.ceil(killMs/TICK_MS));
-  let usedThisKill=0;
-  while(usedThisKill<maxPotions&&(hp<=0||(hp*100/maxHp)<=thresholdPct)){
+ const thresholdPct=Math.max(5,Math.min(95,state.autoPotion&&state.autoPotion.threshold||35));
+ const maxPotions=Math.max(1,Math.ceil(killMs/TICK_MS));
+ let usedThisKill=0;
+ /* Входящий урон врага — только дискретными ударами в его интервалы, а не непрерывным DPS:
+    если игрок убивает врага раньше первого удара, урона нет вовсе. */
+ const useAutoPotions=()=>{
+  if(!autoEnabled||hp<=0)return;
+  while(usedThisKill<maxPotions&&hp>0&&(hp*100/maxHp)<=thresholdPct){
    const pi=findPotion();
    if(pi<0)break;
    const item=state.inventory[pi];
@@ -1211,13 +1229,30 @@ while(remaining>=TICK_MS&&report.kills<safeKills&&!report.stoppedReason){
    hp=Math.min(maxHp,hp+heal);
    report.potionsUsed++;usedThisKill++;
   }
+ };
+ let fightT=0;
+ const healUntil=t=>{
+  const target=Math.max(0,Math.min(killMs,t));
+  const dt=Math.max(0,target-fightT);
+  if(dt>0&&healRate>0)hp=Math.min(maxHp,hp+healRate*dt/1000);
+  fightT=Math.max(fightT,target);
+ };
+ useAutoPotions();
+ const hits=offlineFarmEnemyHitsBeforeKill(killMs,enemyIv);
+ for(let hi=0;hi<hits;hi++){
+  const hitAt=Math.min(killMs,enemyIv*(hi+1));
+  healUntil(hitAt);
+  hp-=enemyHit;
+  if(hp<=0){
+   report.stoppedReason='death';
+   report.runMs+=Math.min(remaining,hitAt);
+   hp=1;
+   break;
+  }
+  useAutoPotions();
  }
- if(hp<=0){
-  report.stoppedReason='death';
-  report.runMs+=Math.min(remaining,killMs);
-  hp=1;
-  break;
- }
+ if(report.stoppedReason)break;
+ healUntil(killMs);
  remaining-=cycleMs;
  report.runMs+=cycleMs;
  report.kills++;
