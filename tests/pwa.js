@@ -56,7 +56,7 @@ assert(!/(["'(])\/(?!\/)/.test(read('sw.js').replace(/\/\*[\s\S]*?\*\//g,'').rep
  const {JSDOM}=require('jsdom');
  const dom=new JSDOM(html.replace(/<script src="[^"]+"><\/script>/g,''),{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of ['data.js','i18n.js','state.js','sound.js','combat.js','game.js']){
+ for(const f of ['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js']){
   const s=w.document.createElement('script');s.textContent=read(f);w.document.body.appendChild(s);
  }
  assert(w.eval('isPwaStandalone()')===false,'в браузере режим standalone не активен');
@@ -75,7 +75,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v29','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v30','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

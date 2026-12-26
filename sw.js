@@ -1,15 +1,20 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v29';
+const SW_CACHE='old-city-shell-v30';
 const SW_SHELL=[
  './',
  './index.html',
  './style.css',
  './data.js',
+ './data/items.js',
+ './data/mobs.js',
+ './data/quests.js',
+ './data/dialogues.js',
  './i18n.js',
  './state.js',
  './loginmusic.ogg',
  './sound.js',
  './combat.js',
+ './ui.js',
  './game.js',
  './manifest.json',
  './icon-192.png',

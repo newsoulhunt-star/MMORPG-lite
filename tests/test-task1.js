@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');
 const fs=require('fs'),path=require('path');
 const dir=path.resolve(__dirname,'..');
 const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const FILES=['data.js','i18n.js','state.js','sound.js','combat.js','game.js'];
+const FILES=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
 function mount(){
  const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));

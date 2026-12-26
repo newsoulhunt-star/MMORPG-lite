@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');
 const fs=require('fs'),path=require('path');
 const dir=path.resolve(__dirname,'..');
 const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const files=['data.js','i18n.js','state.js','sound.js','combat.js','game.js'];
+const files=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
 function mount(savedLang){
  const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true,
   beforeParse(w){if(savedLang)w.localStorage.setItem('old_city_lang',savedLang)}});

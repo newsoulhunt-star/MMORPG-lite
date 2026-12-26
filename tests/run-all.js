@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const sources = ['data.js', 'i18n.js', 'state.js', 'sound.js', 'combat.js', 'game.js', 'sw.js'];
+const sources = ['data.js', 'data/items.js', 'data/mobs.js', 'data/quests.js', 'data/dialogues.js', 'i18n.js', 'state.js', 'sound.js', 'combat.js', 'ui.js', 'game.js', 'sw.js'];
 const tests = [
   'hud-nick.js',
   'test-modal-reset.js',
