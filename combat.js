@@ -1,6 +1,8 @@
 /* ============ COMBAT (AUTO-BATTLE REALTIME) ============ */
 function combatNow(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now()}
 let castRafId=null;
+let combatTickRafId=null;
+let combatTickTimeoutId=null;
 function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function buildCombatantFromTemplate(template,index,overrides){
 /* Профиль моба: hp/pAtk — базовые до множителей архетипа (ARCHETYPES); элитный моб усиливается ×1.5 */
@@ -438,8 +440,7 @@ respawnTimer:null,
 source:cfg.source,mode:cfg.mode,
 allies:cfg.allies,enemies:cfg.enemies,
 logs:keepLogs?cfg.carryLogs.slice():[],
-castHold:false,
-_castHoldTimer:null,
+_castHitTimer:null,
 rewardCredits:cfg.rewardCredits||0,
 xpReward:cfg.xpReward||0,
 drops:cfg.drops||null,
@@ -474,7 +475,7 @@ const playerUnit=combat.allies.find(a=>a.isPlayer);
 const firstInterval=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,playerUnit):0;
 const firstAligned=Math.ceil(firstInterval/TICK_MS)*TICK_MS;
 combat.playerNextActionAt=playerUnit?firstInterval:0;
-combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv,startAt:0,duration:firstAligned}:null;
+combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv,startAt:0,startReal:combatNow(),duration:firstAligned}:null;
 combat._lastRealTick=combatNow();
 combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
@@ -509,12 +510,64 @@ else if(combat.penaltyKind==='half')addCombatLog('<span class="log-crit">⚠ '+L
 renderBossMechanicUI();
 startCombatTick();
 }
+/* Плавный бой в реальном времени: rAF-цикл с накопителем фиксированных тиков 200 мс.
+   В отличие от setInterval не копит дрейф, поэтому каст-бар, анимации замаха и момент удара
+   идут по одному реальному времени. В тестах и при отсутствии rAF — drift-corrected setTimeout. */
 function startCombatTick(){
-if(combat.tickTimer)clearInterval(combat.tickTimer);
-combat.tickTimer=setInterval(combatTick,TICK_MS);
+if(!combat)return;
+stopCombatTick();
+combat._tickAccum=0;
+combat._lastRealTick=combatNow();
+combat.tickTimer=1;
+if(typeof requestAnimationFrame==='function'){
+ combat._schedLast=combatNow();
+ const step=()=>{
+  combatTickRafId=null;
+  if(!combat||combat.finished||combat.tickTimer!==1)return;
+  const now=combatNow();
+  let dt=now-(combat._schedLast||now);
+  if(dt<0)dt=0;
+  if(dt>1000)dt=1000;
+  combat._schedLast=now;
+  combat._tickAccum=(combat._tickAccum||0)+dt;
+  let guard=0;
+  while(combat&&!combat.finished&&combat._tickAccum>=TICK_MS&&guard<10){
+   combat._tickAccum-=TICK_MS;
+   combatTick();
+   guard++;
+  }
+  if(combat&&!combat.finished){
+   combatTickRafId=requestAnimationFrame(step);
+  }else if(combat){
+   combat.tickTimer=null;
+  }
+ };
+ combatTickRafId=requestAnimationFrame(step);
+}else{
+ let nextAt=combatNow()+TICK_MS;
+ const step=()=>{
+  combatTickTimeoutId=null;
+  if(!combat||combat.finished||combat.tickTimer!==1)return;
+  const now=combatNow();
+  let guard=0;
+  while(now>=nextAt&&guard<5&&combat&&!combat.finished){
+   nextAt+=TICK_MS;
+   combatTick();
+   guard++;
+  }
+  if(combat&&!combat.finished){
+   combatTickTimeoutId=setTimeout(step,Math.max(0,nextAt-combatNow()));
+  }else if(combat){
+   combat.tickTimer=null;
+  }
+ };
+ combatTickTimeoutId=setTimeout(step,TICK_MS);
+}
 }
 function stopCombatTick(){
-if(combat&&combat.tickTimer){clearInterval(combat.tickTimer);combat.tickTimer=null}
+if(combatTickRafId!=null&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(combatTickRafId);combatTickRafId=null}
+if(combatTickTimeoutId!=null){clearTimeout(combatTickTimeoutId);combatTickTimeoutId=null}
+if(combat&&combat.tickTimer)combat.tickTimer=null;
 }
 function combatTick(){
 if(!combat||combat.finished)return;
@@ -622,6 +675,8 @@ if(typeof requestAnimationFrame!=='function')return;
 const step=()=>{
 castRafId=null;
 if(!combat||combat.finished)return;
+const now=combatNow();
+updateCombatAnimations(now);
 updateCombatCast();
 castRafId=requestAnimationFrame(step);
 };
@@ -643,39 +698,32 @@ const timeEl=document.getElementById('combat-cast-time');
 if(iconEl)iconEl.textContent=pending.sk.icon;
 if(nameEl)nameEl.textContent=tr(pending.sk.name);
 const dur=Math.max(1,pending.duration||1);
-/* Полоска держится на 100% короткую паузу в момент удара, затем плавно стартует следующий каст */
-if(combat.castHold){
-if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
-if(timeEl)timeEl.textContent='0.0'+L('с','s');
-return;
-}
-/* Плавное заполнение в реальном времени: между тиками rAF дорисовывает прогресс */
-let elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
-if(combat.tickTimer){
-const sinceTick=Math.max(0,combatNow()-(combat._lastRealTick||combatNow()));
-elapsed=Math.max(0,Math.min(dur,elapsed+sinceTick));
+/* В бою полоска ведётся от реального времени старта каста (совпадает с анимацией замаха и тиком удара),
+   в ручных тестах без запущенного цикла — от детерминированного combat.currentTime. */
+let elapsed;
+if(combat.tickTimer&&pending.startReal!=null){
+elapsed=Math.max(0,Math.min(dur,combatNow()-pending.startReal));
+}else{
+elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
 }
 const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
 if(fillEl)fillEl.style.width=pct.toFixed(2)+'%';
 if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+L('с','s');
 }
+/* Короткая вспышка панели в момент применения умения (не задерживает старт следующего каста) */
 function markCombatCastCompleted(){
-if(!combat||!combat.playerPending)return;
-combat.castHold=true;
-const fillEl=document.getElementById('combat-cast-fill');
-if(fillEl){fillEl.style.transition='none';fillEl.style.width='100%'}
-const timeEl=document.getElementById('combat-cast-time');
-if(timeEl)timeEl.textContent='0.0'+L('с','s');
-if(combat._castHoldTimer)clearTimeout(combat._castHoldTimer);
-const hold=()=>{
-combat._castHoldTimer=null;
-if(!combat||combat.finished)return;
-combat.castHold=false;
-const f=document.getElementById('combat-cast-fill');
-if(f){f.style.transition='none';f.style.width='0%'}
-updateCombatCast();
-};
-combat._castHoldTimer=setTimeout(hold,160);
+if(!combat)return;
+const box=document.getElementById('combat-cast');
+if(!box)return;
+box.classList.remove('cast-hit');
+void box.offsetWidth;
+box.classList.add('cast-hit');
+if(combat._castHitTimer)clearTimeout(combat._castHitTimer);
+combat._castHitTimer=setTimeout(()=>{
+ combat._castHitTimer=null;
+ const el=document.getElementById('combat-cast');
+ if(el)el.classList.remove('cast-hit');
+},240);
 }
 function getPlayerAutoAction(){
 const cls=getClassDef();
@@ -717,7 +765,7 @@ const nextInterval=getAttackIntervalMs(chosen,player);
 combat.playerNextActionAt=combat.currentTime+nextInterval;
 const nextAligned=Math.ceil(nextInterval/TICK_MS)*TICK_MS;
 const nextAct=getPlayerAutoAction();
-combat.playerPending=nextAct?{sk:nextAct.sk,lv:nextAct.lv,startAt:combat.currentTime,duration:nextAligned}:null;
+combat.playerPending=nextAct?{sk:nextAct.sk,lv:nextAct.lv,startAt:combat.currentTime,startReal:combatNow(),duration:nextAligned}:null;
 if(nextAct)scheduleAttackSwing(player,true,nextAligned);
 updateCombatCast();
 updateCombatSkillbar();

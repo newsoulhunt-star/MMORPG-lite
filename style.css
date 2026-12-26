@@ -442,6 +442,8 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-cast-track{position:relative;height:9px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
 .combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:width}
 .combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
+.combat-cast.cast-hit{border-color:var(--accent);animation:castHitFlash .24s ease-out}
+@keyframes castHitFlash{0%{box-shadow:0 0 0 1px rgba(255,230,170,.95),0 0 14px rgba(224,180,104,.85)}100%{box-shadow:0 0 0 0 rgba(224,180,104,0)}}
 /* 4 слота активных умений в бою (настраиваются нажатием) */
 .combat-skillbar{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .combat-skill-slot{position:relative;background:var(--panel-light);border:1px solid var(--border);border-radius:5px;padding:2px 2px;min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;text-align:center;color:var(--text);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -484,28 +486,11 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 30%{box-shadow:inset 0 0 0 999px rgba(255,90,70,.3)}
 100%{box-shadow:inset 0 0 0 0 rgba(255,80,80,0)}
 }
-/* Анимация удара: персонаж стоит на месте, топор «заряжается» как рогатка (долгая оттяжка,
-   ~86% времени), затем коротко и быстро летит прямо на иконку врага (последние ~14%).
-   Вектор полёта и разброс задаются из JS (--hit-x/--hit-y/--pull-*), длительность = каст. */
-.combat-unit.attacking-left .cu-body{animation:bodySwingLeft var(--atk-dur,1s) cubic-bezier(.35,.05,.35,1) both}
-.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) linear both}
-@keyframes bodySwingLeft{
-0%{transform:translateX(0) rotate(0deg) scale(1)}
-30%{transform:translateX(2%) rotate(2deg) scale(.99)}
-60%{transform:translateX(6%) rotate(5deg) scale(.97)}
-76%{transform:translateX(6.5%) rotate(5.5deg) scale(.96)}
-88%{transform:translateX(1%) rotate(1deg) scale(1.01)}
-100%{transform:translateX(-7%) rotate(-4deg) scale(1.04)}
-}
-@keyframes weaponSwingRight{
-0%{transform:translate(0,0) rotate(-8deg) scale(1)}
-22%{transform:translate(calc(var(--pull-x,-10%) * .35),calc(var(--pull-y,-10%) * .35)) rotate(-16deg) scale(1.04)}
-50%{transform:translate(calc(var(--pull-x,-10%) * .7),calc(var(--pull-y,-10%) * .7)) rotate(calc(var(--pull-rot,-38deg) * .62)) scale(1.09)}
-74%{transform:translate(calc(var(--pull-x,-10%) * .94),calc(var(--pull-y,-10%) * .94)) rotate(calc(var(--pull-rot,-38deg) * .9)) scale(1.13)}
-86%{transform:translate(var(--pull-x,-10%),var(--pull-y,-10%)) rotate(var(--pull-rot,-38deg)) scale(1.16)}
-93%{transform:translate(calc(var(--hit-x,180%) * .55),calc(var(--hit-y,110%) * .55)) rotate(calc(var(--hit-rot,50deg) * .5)) scale(1.2)}
-100%{transform:translate(var(--hit-x,180%),var(--hit-y,110%)) rotate(var(--hit-rot,50deg)) scale(1.26)}
-}
+/* Анимация удара ведётся rAF в sound.js: длительность = реальному времени каста,
+   оружие/тело плавно возвращается из точки удара в следующий замах без рывков. */
+.combat-unit .cu-weapon{transition:filter .09s linear}
+.combat-unit.swing-striking .cu-weapon{filter:drop-shadow(0 0 10px rgba(255,214,140,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.65))}
+.combat-unit.swing-striking .cu-body{filter:drop-shadow(0 0 8px rgba(255,214,140,.55))}
 /* Импакт в точке контакта */
 .cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}
 .cu-impact.cu-impact-core{background:radial-gradient(circle,#fff 0%,#ffd98a 38%,rgba(255,140,70,0) 72%);box-shadow:0 0 12px rgba(255,200,120,.85);animation:impactCore .34s ease-out forwards}

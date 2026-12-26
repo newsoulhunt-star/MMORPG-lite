@@ -39,15 +39,19 @@ assert(css.includes('.combat-group>div[id].duo .combat-unit.is-player .cu-avatar
 assert(pUnit.classList.contains('attacking-right'),'анимация удара стартует сразу в момент начала каста');
 assert(pUnit.style.getPropertyValue('--atk-dur')==='1800ms','анимация длится 1800 мс — ровно время применения умения (сейчас '+pUnit.style.getPropertyValue('--atk-dur')+')');
 assert(eUnit.classList.contains('attacking-left')&&eUnit.style.getPropertyValue('--atk-dur')==='2800ms','крыса тоже анимирует удар 2800 мс');
-assert(css.includes('.combat-unit.attacking-right .cu-weapon{animation:weaponSwingRight var(--atk-dur,1s) linear both'),'единая анимация топора подстраивается под длительность каста');
-assert(css.includes('@keyframes weaponSwingRight')&&!css.includes('weaponWindupRight')&&!css.includes('weaponSlashRight'),'старая двухфазная анимация с паузой убрана');
-assert(!css.includes('.combat-unit.attacking-right .cu-body{animation')&&!css.includes('@keyframes bodySwingRight'),'модель персонажа в атаке не двигается');
-const swordKf=css.slice(css.indexOf('@keyframes weaponSwingRight'),css.indexOf('/* Импакт'));
-assert(swordKf.includes('86%{transform:translate(var(--pull-x,-10%),var(--pull-y,-10%))')&&swordKf.includes('93%{transform:translate(calc(var(--hit-x,180%) * .55)')&&swordKf.includes('100%{transform:translate(var(--hit-x,180%),var(--hit-y,110%))'),'топор долго оттягивается назад (до 86%) и коротко летит на иконку врага (86→100%)');
+assert(ev('typeof updateCombatAnimations')==='function'&&ev('typeof swingPhasePose')==='function','анимация удара ведётся rAF и подстраивается под длительность каста');
+assert(css.includes('.combat-unit.swing-striking .cu-weapon{filter:')&&!css.includes('@keyframes weaponSwingRight')&&!css.includes('@keyframes bodySwingLeft'),'плавная rAF-анимация без рывков старых keyframes + вспышка удара');
+assert(!css.includes('.combat-unit.attacking-right .cu-body{animation'),'модель персонажа в атаке не двигается');
 assert(css.includes('.cu-weapon{position:absolute;right:6%;top:36%;z-index:15')&&css.includes('.cu-weapon{position:absolute;right:6%;top:36%;z-index:15;line-height:1;font-size:min(24vh,12vw,9rem)')&&css.includes('.combat-unit.is-player .cu-weapon{font-size:min(36vh,18vw,13.5rem)'),'топор увеличен в 1.5 раза и вынесен над карточкой (z-index)');
 assert(pUnit.querySelector('.cu-weapon')&&!pUnit.querySelector('.cu-avatar .cu-weapon'),'топор вне обрезки аватара и может улетать на карточку врага');
 const pW=pUnit.querySelector('.cu-weapon');
 assert(pW.style.getPropertyValue('--pull-x').endsWith('%')&&parseFloat(pW.style.getPropertyValue('--pull-x'))<-8&&pW.style.getPropertyValue('--pull-rot').endsWith('deg')&&pW.style.getPropertyValue('--hit-rot').endsWith('deg'),'оттяжка и угол полёта топора рандомизируются каждый удар');
+const weaponPose0=pW.style.transform;
+assert(weaponPose0&&weaponPose0.includes('rotate(-8'),'в старте замаха оружие в базовой позе без рывка: '+weaponPose0);
+assert(!!ev('combat.allies[0]._swing'),'состояние замаха хранится у юнита');
+ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur*0.9)');
+const weaponPoseStrike=pW.style.transform;
+assert(weaponPoseStrike!==weaponPose0&&weaponPoseStrike.includes('translate('),'rAF двигает оружие к цели по фазе каста: '+weaponPoseStrike);
 assert(pUnit.querySelector('.cu-weapon-glyph')&&css.includes('.cu-weapon-glyph{display:inline-block;line-height:1;transform:scaleX(-1)}'),'топор отзеркален и бьёт лезвием вперёд');
 assert(css.includes('.combat-cast-fill{display:block;height:100%;width:0%')&&!css.includes('.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);transition:width'),'полоска каста без ступенчатого CSS-перехода — её ведёт rAF');
 assert(typeof w.requestAnimationFrame==='function'&&ev('typeof startCastLoop')==='function','цикл плавной отрисовки каста существует');
@@ -90,10 +94,8 @@ assert(css.includes('@keyframes impactCore')&&css.includes('@keyframes impactRin
 assert(!!$('combat-cast')&&!$('combat-cast').classList.contains('hidden'),'панель применяемого умения видна');
 assert($('combat-cast-icon').textContent==='⚔'&&$('combat-cast-name').textContent==='Разрубающий удар','показаны иконка и название умения');
 const fill0=parseFloat($('combat-cast-fill').style.width);
-assert(fill0===100,'полоска каста доходит до 100% в момент удара: '+fill0);
-assert(ev('combat.castHold')===true,'100% удерживается короткую паузу перед следующим кастом');
-/* Имитируем окончание паузы удержания (в браузере её закрывает таймер 160мс) */
-ev('clearTimeout(combat._castHoldTimer);combat._castHoldTimer=null;combat.castHold=false;');
+assert(fill0===0,'новый каст стартует с 0% сразу в момент удара (без паузы-рассинхрона): '+fill0);
+assert($('combat-cast').classList.contains('cast-hit'),'панель каста коротко вспыхивает в момент применения умения');
 for(let i=0;i<4;i++)ev('combatTick()');
 const fillMid=parseFloat($('combat-cast-fill').style.width);
 assert(fillMid>44&&fillMid<45,'полоска нового каста заполняется по прошедшему времени: '+fillMid+'% (800 из 1800 мс)');
@@ -102,6 +104,12 @@ assert($('combat-cast-time').textContent.endsWith('с'),'таймер каста
 ev('combat.currentTime=3500;updateCombatCast();');
 const fillLate=parseFloat($('combat-cast-fill').style.width);
 assert(fillLate>90&&fillLate<100,'перед ударом полоска почти заполнена: '+fillLate+'%');
+/* В реальном бою полоска считается от реального времени старта каста */
+assert(ev('combat.playerPending.startReal')>0,'у активного каста есть реальная метка старта');
+ev('combat.tickTimer=1;combat.playerPending.startReal=combatNow()-900;updateCombatCast();');
+const fillReal=parseFloat($('combat-cast-fill').style.width);
+assert(fillReal>49&&fillReal<51,'полоска каста идёт по реальному времени применения: '+fillReal+'%');
+ev('combat.tickTimer=null;combat.playerPending.startReal=undefined;');
 const slots=w.document.querySelectorAll('.combat-skill-slot');
 assert(slots.length===4,'в бою 4 слота умений');
 assert(slots[0].classList.contains('filled')&&slots[0].querySelector('.css-icon').textContent==='⚔','слот 1 занят базовым умением');
