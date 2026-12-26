@@ -162,3 +162,45 @@ const SHOP_ITEMS=[
 item:{id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25}},
 ...NG_ITEMS.filter(it=>it.tier==='low').map(it=>({id:'buy_'+it.id,name:it.name,icon:it.icon,price:ngShopPrice(it)*SHOP_MULT[it.grade],type:'item',item:it}))
 ];
+/* ============ ЗАТОЧКА: СВИТКИ И КРИСТАЛЛЫ ============ */
+const ENCHANT_SCROLLS={};
+const ENCHANT_CRYSTALS={};
+const ENCHANT_SCROLL_NAMES={NG:['Свиток заточки брони (NG)','Scroll: Enchant Armor (NG)','Свиток заточки оружия (NG)','Scroll: Enchant Weapon (NG)'],D:['Свиток заточки брони (D)','Scroll: Enchant Armor (D)','Свиток заточки оружия (D)','Scroll: Enchant Weapon (D)'],C:['Свиток заточки брони (C)','Scroll: Enchant Armor (C)','Свиток заточки оружия (C)','Scroll: Enchant Weapon (C)'],B:['Свиток заточки брони (B)','Scroll: Enchant Armor (B)','Свиток заточки оружия (B)','Scroll: Enchant Weapon (B)'],A:['Свиток заточки брони (A)','Scroll: Enchant Armor (A)','Свиток заточки оружия (A)','Scroll: Enchant Weapon (A)']};
+const ENCHANT_SCROLL_SELL={NG:{armor:60,weapon:120},D:{armor:400,weapon:800},C:{armor:2000,weapon:4000},B:{armor:8000,weapon:16000},A:{armor:30000,weapon:60000}};
+CATALOG_GRADES.forEach(grade=>{
+ ['armor','weapon'].forEach(type=>{
+  const id='scroll_'+grade.toLowerCase()+'_'+type;
+  const armor=type==='armor';
+  const names=ENCHANT_SCROLL_NAMES[grade];
+  const name=armor?names[0]:names[2],nameEn=armor?names[1]:names[3];
+  const desc=armor
+   ?'Затачивает броню и бижутерию грейда '+grade+' до +10. При неудаче на NG/D/C свиток сгорает, предмет сохраняется.'
+   :'Затачивает оружие грейда '+grade+' до +10. При неудаче на NG/D/C свиток сгорает, предмет сохраняется.';
+  const descEn=armor
+   ?'Enchants armor and jewelry of grade '+grade+' up to +10. On failure for NG/D/C the scroll burns and the item is kept.'
+   :'Enchants weapons of grade '+grade+' up to +10. On failure for NG/D/C the scroll burns and the item is kept.';
+  ENCHANT_SCROLLS[id]={id,grade,scrollType:type,icon:armor?'🧿':'📜',name,nameEn,desc,descEn,sellPrice:ENCHANT_SCROLL_SELL[grade][type],slot:'scroll',stackable:true};
+ });
+});
+ENCHANT_CRYSTALS.crystal_b={id:'crystal_b',grade:'B',icon:'💎',name:'Кристалл: грейд B',nameEn:'Crystal: B-Grade',desc:'Осколок разрушенного B-предмета. Его можно продать торговцу.',descEn:'A shard of a destroyed B-grade item. Can be sold to a merchant.',sellPrice:12000,slot:'crystal',stackable:true};
+ENCHANT_CRYSTALS.crystal_a={id:'crystal_a',grade:'A',icon:'💎',name:'Кристалл: грейд A',nameEn:'Crystal: A-Grade',desc:'Осколок разрушенного A-предмета. Его можно продать торговцу.',descEn:'A shard of a destroyed A-grade item. Can be sold to a merchant.',sellPrice:50000,slot:'crystal',stackable:true};
+function getStackDef(id){return ENCHANT_SCROLLS[id]||ENCHANT_CRYSTALS[id]||null}
+function isStackDefId(id){return !!(id&&getStackDef(id))}
+function makeStackItem(id,count){
+ const def=getStackDef(id);
+ if(!def)return null;
+ return {id:def.id,name:def.name,nameEn:def.nameEn,icon:def.icon,slot:def.slot,stackable:true,grade:def.grade,count:Math.max(1,Math.floor(Number(count)||1)),desc:def.desc,descEn:def.descEn,sellPrice:def.sellPrice};
+}
+/* Свитки NG/D продаются в лавке чудес; B/A в обычной лавке не продаются */
+const ENCHANT_SCROLL_SHOP_PRICES={NG:{armor:120,weapon:240},D:{armor:800,weapon:1600}};
+const ENCHANT_SHOP_OFFERS=[];
+['NG','D'].forEach(grade=>{
+ ['armor','weapon'].forEach(type=>{
+  const scroll=ENCHANT_SCROLLS['scroll_'+grade.toLowerCase()+'_'+type];
+  ENCHANT_SHOP_OFFERS.push({
+   id:'shop_'+scroll.id,name:scroll.name,nameEn:scroll.nameEn,icon:scroll.icon,grade:grade,
+   price:ENCHANT_SCROLL_SHOP_PRICES[grade][type],type:'scroll',scrollId:scroll.id,
+   vendor:'wonder',tab:'consumables',desc:scroll.desc,descEn:scroll.descEn
+  });
+ });
+});

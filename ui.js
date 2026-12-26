@@ -171,8 +171,12 @@ if(state.currentHp>newMax)state.currentHp=newMax;
 saveState();
 renderAll();
 }
-function useConsumable(itemId){
-const idx=state.inventory.findIndex(it=>it.id===itemId);
+function findInventoryIndex(itemId,uid){
+ if(uid){const i=state.inventory.findIndex(it=>it&&it.uid===uid);if(i>=0)return i}
+ return state.inventory.findIndex(it=>it&&it.id===itemId);
+}
+function useConsumable(itemId,uid){
+const idx=findInventoryIndex(itemId,uid);
 if(idx<0)return;
 const item=state.inventory[idx];
 if(item.slot!=='consumable')return;
@@ -220,16 +224,17 @@ eq.weapon2=null;
 if(it)state.inventory.push(it);
 return true;
 }
-function equipFromInventory(itemId){
-const idx=state.inventory.findIndex(it=>it.id===itemId);
+function equipFromInventory(itemId,uid){
+const idx=findInventoryIndex(itemId,uid);
 if(idx<0)return;
 const item=state.inventory[idx];
+if(isStackDefId(item.id)){showToast(L('Свитки и кристаллы используются во вкладке «Заточка»','Scrolls and crystals are used in the Enchant tab'));return}
 if(isItemGradeLocked(item,state.level)){
  const grade=getItemGrade(item);const req=GRADE_LEVELS[grade]||0;
  showToast(L('Нельзя надеть: грейд '+grade+' требует '+req+' ур.','Cannot equip: grade '+grade+' requires Lv. '+req),'error');
  return;
 }
-if(item.slot==='consumable'){useConsumable(itemId);return}
+if(item.slot==='consumable'){useConsumable(itemId,uid);return}
 if(item.slot==='talisman'){showToast(L('Талисман вставляется в браслет','Talismans are inserted into a bracelet'));return}
 let slot=item.slot;
 if(slot==='earring'||slot==='ring'){
@@ -295,41 +300,48 @@ if(state.currentHp>maxHp)state.currentHp=maxHp;
 saveState();
 renderAll();
 }
-function sellFromInventory(itemId){
-const idx=state.inventory.findIndex(it=>it.id===itemId);
+function sellFromInventory(itemId,uid,sellAll){
+const idx=findInventoryIndex(itemId,uid);
 if(idx<0)return;
 const item=state.inventory[idx];
-if(state.braceletSockets.includes(itemId)){
+const stack=isStackDefId(item.id);
+const unitPrice=getItemSellPrice(item);
+const have=stack?Math.max(1,Math.floor(Number(item.count)||1)):1;
+const qty=sellAll?have:1;
+const price=unitPrice*qty;
+if(!stack&&state.braceletSockets.includes(itemId)){
 showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');
 return;
 }
-const price=getItemSellPrice(item);
-state.inventory.splice(idx,1);
+if(stack&&have>qty)item.count=have-qty;
+else state.inventory.splice(idx,1);
 state.credits+=price;
-invSelected=null;
+if(!stack||have<=qty)invSelected=null;
 saveState();
 renderAll();
-showToast(L('Продано: ','Sold: ')+itemDisplayName(item)+' (+'+price+' '+L('золота','gold')+')','success');
+showToast(L('Продано: ','Sold: ')+itemDisplayName(item)+(qty>1?' ×'+qty:'')+' (+'+price+' '+L('золота','gold')+')','success');
 }
-function discardFromInventory(itemId){
-const idx=state.inventory.findIndex(it=>it.id===itemId);
+function discardFromInventory(itemId,uid){
+const idx=findInventoryIndex(itemId,uid);
 if(idx<0)return;
 const item=state.inventory[idx];
-if(state.braceletSockets.includes(itemId)){
+const stack=isStackDefId(item.id);
+const qty=stack?Math.max(1,Math.floor(Number(item.count)||1)):1;
+if(!stack&&state.braceletSockets.includes(itemId)){
 showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');
 return;
 }
 showModal(L('Выбросить предмет?','Discard item?'),
-'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+itemDisplayName(item)+'</strong>?'+L('<br>Предмет исчезнет безвозвратно.','<br>The item will disappear permanently.')+'</div>',
+'<div>'+L('Вы уверены, что хотите выбросить ','Are you sure you want to discard ')+'<strong>'+itemDisplayName(item)+(qty>1?' ×'+qty:'')+'</strong>?'+L('<br>Предмет исчезнет безвозвратно.','<br>The item will disappear permanently.')+'</div>',
 [
 {label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{
-if(state.braceletSockets.includes(itemId)){showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');return}
-const i=state.inventory.findIndex(it=>it.id===itemId);
+if(!stack&&state.braceletSockets.includes(itemId)){showToast(L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first'),'error');return}
+const i=findInventoryIndex(itemId,uid);
 if(i>=0)state.inventory.splice(i,1);
 invSelected=null;
 saveState();
 renderAll();
-showToast(L('Выброшено: ','Discarded: ')+itemDisplayName(item));
+showToast(L('Выброшено: ','Discarded: ')+itemDisplayName(item)+(qty>1?' ×'+qty:''));
 }},
 {label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
@@ -415,9 +427,11 @@ function slotHtml(slot){
 const item=state.equipped[slot];
 const isTwoHandedBlocked=(slot==='weapon2'&&state.equipped.weapon1&&state.equipped.weapon1.twoHanded);
 const locked=!isSlotUnlocked(slot,state.level,state.profession);
+const elvl=item?getEnchantLevel(item):0;
 let cls='equip-slot';
 if(item)cls+=' filled';
 if(item&&item.quality==='exceptional')cls+=' exceptional';
+if(item&&elvl>=4)cls+=(isEnchantRiskyGrade(getItemGrade(item))?' enchanted enchanted-gold':' enchanted enchanted-blue');
 if(isTwoHandedBlocked)cls+=' disabled';
 if(locked)cls+=' locked';
 const slotName=tr(SLOT_NAMES[slot]||slot);
@@ -426,7 +440,8 @@ const inner=locked
 ?'<span class="slot-lock-icon">🔒</span><span class="slot-lock-lv">'+getSlotUnlockLevel(slot)+'</span>'
 :(item
 ?itemIconHtml(item,'slot-icon')+
-'<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'
+'<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'+
+(elvl>0?'<span class="slot-ench">+'+elvl+'</span>':'')
 :'<span class="slot-mini-label">'+shortLabel+'</span>');
 const title=locked?slotName+' — '+slotLockHint(slot):slotName;
 return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+title+'">'+inner+'</div>';
@@ -463,44 +478,74 @@ detail.textContent=L('Нажмите на предмет.','Tap an item.');
 if(invSubTab==='gear'){
 const groups={};
 state.inventory.forEach(item=>{
-if(!groups[item.id])groups[item.id]={item,count:0};
-groups[item.id].count++;
+if(!item)return;
+const stack=isStackDefId(item.id);
+const key=stack?('s:'+item.id):(item.uid?('u:'+item.uid):('i:'+item.id));
+if(!groups[key])groups[key]={key,item,count:0};
+groups[key].count+=stack?Math.max(1,Math.floor(Number(item.count)||1)):1;
 });
 const ids=Object.keys(groups);
 if(ids.length===0){
 invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Рюкзак пуст.','Backpack is empty.')+'</div>';
 }
-ids.forEach(id=>{
-const g=groups[id];
+ids.forEach(key=>{
+const g=groups[key];
+const item=g.item;
+const stack=isStackDefId(item.id);
+const elvl=stack?0:getEnchantLevel(item);
 const btn=document.createElement('button');
-btn.className='inv-cell'+(invSelected&&invSelected.type==='gear'&&invSelected.id===id?' selected':'');
-if(g.item.quality==='exceptional')btn.classList.add('exceptional');
-if(state.braceletSockets.includes(id))btn.classList.add('socketed');
-btn.onclick=function(){invSelected={type:'gear',id:id};renderInventoryTab()};
-btn.innerHTML=itemIconHtml(g.item,'')+
-(g.item.quality==='exceptional'?'<span class="cell-star">✦</span>':'')+
+btn.className='inv-cell'+(invSelected&&invSelected.type==='gear'&&invSelected.key===key?' selected':'');
+btn.setAttribute('data-inv-key',key);
+if(item.quality==='exceptional')btn.classList.add('exceptional');
+if(stack)btn.classList.add('stack-item');
+if(state.braceletSockets.includes(item.id))btn.classList.add('socketed');
+if(!stack&&elvl>=4)btn.classList.add('enchanted',isEnchantRiskyGrade(getItemGrade(item))?'enchanted-gold':'enchanted-blue');
+btn.onclick=function(){invSelected={type:'gear',key:key,id:item.id,uid:item.uid||null};renderInventoryTab()};
+btn.innerHTML=itemIconHtml(item,'')+
+(item.quality==='exceptional'?'<span class="cell-star">✦</span>':'')+
+(elvl>0?'<span class="cell-ench">+'+elvl+'</span>':'')+
 (g.count>1?'<span class="cell-count">'+g.count+'</span>':'');
 invGrid.appendChild(btn);
 });
-if(invSelected&&invSelected.type==='gear'&&groups[invSelected.id]){
-const g=groups[invSelected.id];
+if(invSelected&&invSelected.type==='gear'&&groups[invSelected.key]){
+const g=groups[invSelected.key];
 const item=g.item;
+if(isStackDefId(item.id)){
+const def=getStackDef(item.id);
+const count=Math.max(1,Math.floor(Number(item.count)||1));
+const unitPrice=getItemSellPrice(item);
+const desc=def?L(def.desc,def.descEn):'';
+let stackButtons='';
+stackButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\',null,false)">'+COIN_ICON+' '+L('Продать 1','Sell 1')+' ('+unitPrice+' '+L('золота','gold')+')</button>';
+if(count>1)stackButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\',null,true)">'+COIN_ICON+' '+L('Продать всё','Sell all')+' ('+(unitPrice*count)+' '+L('золота','gold')+')</button>';
+stackButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\',null)">'+L('Выбросить','Discard')+'</button>';
+detail.className='inv-action-panel';
+detail.innerHTML=
+'<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>'+
+'<div style="color:var(--muted);font-size:0.68rem">'+(item.slot==='scroll'?L('Свиток заточки','Enchant scroll'):L('Кристалл','Crystal'))+' • ×'+count+'</div>'+
+'<div>'+desc+'</div>'+
+'<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
+'<div class="inv-action-buttons">'+stackButtons+'</div>';
+return;
+}
 const isConsumable=item.slot==='consumable';
 const isTalisman=item.slot==='talisman';
 const isSocketed=state.braceletSockets.includes(item.id);
+const uidArg=item.uid?"'"+item.uid+"'":'null';
+const callArgs="'"+item.id+"',"+uidArg;
 let actionButtons='';
 if(isConsumable){
-actionButtons+='<button class="btn" onclick="useConsumable(\''+item.id+'\')">'+L('Использовать','Use')+'</button>';
+actionButtons+='<button class="btn" onclick="useConsumable('+callArgs+')">'+L('Использовать','Use')+'</button>';
 }else if(isTalisman){
 if(isSocketed)actionButtons+='<button class="btn-secondary" disabled>'+L('В браслете','In bracelet')+'</button>';
-else actionButtons+='<button class="btn" onclick="socketTalismanFromInv(\''+item.id+'\')">'+L('Вставить в браслет','Insert into bracelet')+'</button>';
+else actionButtons+='<button class="btn" onclick="socketTalismanFromInv('+callArgs+')">'+L('Вставить в браслет','Insert into bracelet')+'</button>';
 }else if(item.slot==='bracelet'){
-actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\');showBraceletModal()">'+L('Надеть и открыть','Equip and open')+'</button>';
+actionButtons+='<button class="btn" onclick="equipFromInventory('+callArgs+');showBraceletModal()">'+L('Надеть и открыть','Equip and open')+'</button>';
 }else{
-actionButtons+='<button class="btn" onclick="equipFromInventory(\''+item.id+'\')">'+L('Надеть','Equip')+'</button>';
+actionButtons+='<button class="btn" onclick="equipFromInventory('+callArgs+')">'+L('Надеть','Equip')+'</button>';
 }
-actionButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\')">'+COIN_ICON+' '+L('Продать','Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
-actionButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\')">'+L('Выбросить','Discard')+'</button>';
+actionButtons+='<button class="btn-secondary" onclick="sellFromInventory('+callArgs+',false)">'+COIN_ICON+' '+L('Продать','Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
+actionButtons+='<button class="btn-danger" onclick="discardFromInventory('+callArgs+')">'+L('Выбросить','Discard')+'</button>';
 detail.className='inv-action-panel';
 detail.innerHTML=
 '<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>'+
@@ -571,11 +616,11 @@ detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'
 }
 if(typeof applyI18n==='function'){const pane=document.getElementById('char-pane-inventory');if(pane)applyI18n(pane)}
 }
-function socketTalismanFromInv(itemId){
+function socketTalismanFromInv(itemId,uid){
 const br=state.equipped.bracelet;
 if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
 if(state.braceletSockets.includes(itemId)){showToast(L('Уже вставлен','Already inserted'));return}
-const talisman=state.inventory.find(it=>it.id===itemId);
+const talisman=state.inventory.find(it=>it&&(uid?it.uid===uid:it.id===itemId));
 if(talisman&&isItemGradeLocked(talisman,state.level)){
  const grade=getItemGrade(talisman);const req=GRADE_LEVELS[grade]||0;
  showToast(L('Нельзя вставить: грейд '+grade+' требует '+req+' ур.','Cannot insert: grade '+grade+' requires Lv. '+req),'error');
@@ -796,6 +841,14 @@ const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
 if(totalGold)rewardText.push(totalGold+' '+L('золота','gold'));
 if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
 if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
+if(Array.isArray(q.reward.scrolls))q.reward.scrolls.forEach(sc=>{
+ if(!sc||!sc.id)return;
+ const sd=typeof getStackDef==='function'?getStackDef(sc.id):null;
+ const nm=sd?L(sd.name,sd.nameEn):sc.id;
+ const lo=Math.max(1,Math.floor(Number(sc.min)||1));
+ const hi=Math.max(lo,Math.floor(Number(sc.max)||lo));
+ rewardText.push(nm+' ×'+(lo===hi?String(lo):lo+'–'+hi));
+});
 card.innerHTML='<div class="quest-title">'+tr(q.name)+(q.repeatable?' <span class="quest-repeat">'+L('Повторяемое','Repeatable')+'</span>':'')+'</div>'+
 '<div class="quest-desc">'+tr(q.desc)+'</div>'+
 '<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
@@ -988,7 +1041,8 @@ function renderShop(){
  });
  const detail=document.getElementById('shop-detail');
  if(!detail)return;
- const offer=SHOP_ITEMS.find(o=>o.id===shopSelectedOffer&&getShopOfferVendor(o)===def.id&&getShopOfferTab(o)===shopTab);
+ const found=typeof findShopOfferById==='function'?findShopOfferById(shopSelectedOffer):SHOP_ITEMS.find(o=>o.id===shopSelectedOffer);
+ const offer=found&&getShopOfferVendor(found)===def.id&&getShopOfferTab(found)===shopTab?found:null;
  if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
  const canBuy=state.credits>=offer.price;
  detail.className='inv-action-panel';
@@ -1435,6 +1489,109 @@ renderAll();
 showToast(L('Профессия выбрана: ','Profession chosen: ')+tr(prof.name),'success');
 return true;
 }
+/* ============ ЗАТОЧКА: ВКЛАДКА ПЕРСОНАЖА ============ */
+function getEnchantEquipmentList(){
+ const out=[];const seen={};
+ ALL_SLOTS.forEach(sl=>{
+  const it=state.equipped&&state.equipped[sl];
+  if(!it||!isEquipmentItem(it)||!isEnchantableGrade(it))return;
+  const key=it.uid||it.id;
+  if(seen[key])return;seen[key]=1;
+  out.push({key:key,item:it,equippedSlot:sl});
+ });
+ (state.inventory||[]).forEach(it=>{
+  if(!it||!isEquipmentItem(it)||!isEnchantableGrade(it))return;
+  const key=it.uid||it.id;
+  if(seen[key])return;seen[key]=1;
+  out.push({key:key,item:it,equippedSlot:null});
+ });
+ return out;
+}
+function renderEnchantTab(){
+ const listEl=document.getElementById('enchant-list');
+ const detail=document.getElementById('enchant-detail');
+ if(!listEl||!detail)return;
+ const list=getEnchantEquipmentList();
+ if(enchantSelected!=null&&!list.some(e=>e.key===enchantSelected))enchantSelected=null;
+ listEl.innerHTML='';
+ if(!list.length){
+  listEl.innerHTML='<div class="enchant-empty">'+L('Нет экипировки для заточки.','No equipment to enchant.')+'</div>';
+ }
+ list.forEach(entry=>{
+  const item=entry.item,lvl=getEnchantLevel(item);
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='enchant-item'+(enchantSelected===entry.key?' selected':'');
+  btn.setAttribute('data-enchant-key',entry.key);
+  btn.onclick=function(){enchantSelected=entry.key;renderEnchantTab()};
+  btn.innerHTML=itemIconHtml(item,'enchant-icon')+
+   '<span class="enchant-item-name">'+itemDisplayName(item)+'</span>'+
+   '<span class="enchant-item-lvl">+' + lvl + '</span>' +
+   (entry.equippedSlot?'<span class="enchant-item-eq">'+L('надето','equipped')+'</span>':'');
+  listEl.appendChild(btn);
+ });
+ if(!enchantSelected){
+  detail.className='inv-action-panel empty';
+  detail.textContent=list.length?L('Выберите предмет для заточки.','Select an item to enchant.'):L('Экипировка появится здесь, когда вы её получите.','Equipment will appear here once you obtain some.');
+  return;
+ }
+ const entry=list.find(e=>e.key===enchantSelected);
+ if(!entry){detail.className='inv-action-panel empty';detail.textContent=L('Выберите предмет для заточки.','Select an item to enchant.');return}
+ const item=entry.item;
+ const lvl=getEnchantLevel(item);
+ const maxed=lvl>=ENCHANT_MAX;
+ const next=Math.min(ENCHANT_MAX,lvl+1);
+ const lang=itemLang();
+ let html='<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>';
+ html+='<div class="enchant-level-row">'+L('Заточка: ','Enchant: ')+'<strong class="enchant-lvl">+'+lvl+'</strong> / +'+ENCHANT_MAX+(maxed?'':' <span class="enchant-arrow">→</span> <strong class="enchant-next">+'+next+'</strong>')+'</div>';
+ if(entry.equippedSlot)html+='<div class="enchant-equipped">'+L('Надето: ','Equipped: ')+tr(SLOT_NAMES[entry.equippedSlot]||entry.equippedSlot)+'</div>';
+ if(!maxed){
+  const chance=getEnchantChance(item);
+  const grade=getItemGrade(item);
+  const risky=isEnchantRiskyGrade(grade);
+  const safe=isEnchantSafeGrade(grade);
+  html+='<div class="enchant-chance-row">'+L('Шанс успеха: ','Success chance: ')+'<strong class="enchant-chance'+(risky?' risky':'')+'">'+chance+'%</strong></div>';
+  const scrollId=getEnchantScrollId(item);
+  const sd=scrollId?getStackDef(scrollId):null;
+  const have=scrollId?getEnchantScrollCount(item):0;
+  html+='<div class="enchant-scroll-row">'+L('Нужен свиток: ','Required scroll: ')+
+   '<span class="enchant-scroll-name">'+(sd?((sd.icon||'')+' '+L(sd.name,sd.nameEn)):String(scrollId||'—'))+'</span> '+
+   '<span class="enchant-have'+(have>0?' ok':' lack')+'">('+L('в наличии','in stock')+': '+have+')</span></div>';
+  const curGain=getEnchantFlatStats(item);
+  const nextGain=getEnchantStatGainAt(item,next);
+  const gain={};
+  Object.keys(nextGain).forEach(k=>{const v=(nextGain[k]||0)-(curGain[k]||0);if(v){gain[k]=Math.round(v*100)/100}});
+  const gainLines=itemBonusLines(gain,lang);
+  if(gainLines.length)html+='<div class="enchant-preview"><strong>'+L('Прирост +','Gain +')+next+':</strong> '+gainLines.join(', ')+'</div>';
+  const tier=getEnchantBonusTier(item);
+  const tierBonus=tier&&tier[next];
+  if(tierBonus){
+   const tierText=itemBonusLines(tierBonus,lang).join(', ');
+   if(tierText)html+='<div class="enchant-preview enchant-tier-preview"><strong>'+L('Пороговый бонус +','Threshold bonus +')+next+':</strong> '+tierText+'</div>';
+  }
+  if(safe){
+   html+='<div class="enchant-notice enchant-safe">✓ '+L('Безопасная заточка: при неудаче сгорит только свиток, предмет и текущий уровень сохранятся.','Safe enchant: on failure only the scroll burns; the item and its current level are kept.')+'</div>';
+  }else if(risky){
+   if(chance>=100){
+    html+='<div class="enchant-notice enchant-safe">✓ '+L('Гарантированная попытка: успех 100%, предмет не может сломаться.','Guaranteed attempt: 100% success, the item cannot break.')+'</div>';
+   }else if(willEnchantDestroy(item)){
+    const crystalId=getEnchantCrystalId(grade);
+    const cd=crystalId?getStackDef(crystalId):null;
+    const qty=getEnchantDestroyCrystalQty(item);
+    html+='<div class="enchant-notice enchant-danger">⚠ '+L('Опасная заточка: при неудаче предмет разрушится','Risky enchant: on failure the item will be destroyed')+(cd?' → '+L(cd.name,cd.nameEn)+' ×'+qty:'')+'.</div>';
+   }else{
+    html+='<div class="enchant-notice enchant-warn">⚠ '+L('Первые +3 гарантированы. С +4 неудачная попытка разрушает предмет.','First +3 are guaranteed. From +4 a failed attempt destroys the item.')+'</div>';
+   }
+  }
+  const can=have>0&&chance>0;
+  html+='<div class="inv-action-buttons"><button class="btn" '+(can?'':'disabled')+' onclick="enchantSelectedItem()">'+L('Заточить','Enchant')+' (+'+lvl+' → +'+next+')</button></div>';
+ }else{
+  html+='<div class="enchant-notice enchant-safe">✦ '+L('Достигнут максимум +10.','Maximum +10 reached.')+'</div>';
+ }
+ html+='<div class="enchant-desc">'+itemDescHtml(item)+'</div>';
+ detail.className='inv-action-panel';
+ detail.innerHTML=html;
+}
 function renderCharacter(){
 const fpEl=document.getElementById('free-points');
 if(fpEl)fpEl.textContent=tempFree;
@@ -1457,6 +1614,7 @@ xpEl.textContent=state.level>=MAX_LEVEL?L('МАКС','MAX'):(state.xp+' / '+need
 renderDerivedStatsList(d);
 renderSkillsTab();
 renderInventoryTab();
+renderEnchantTab();
 }
 /* ============ OFFLINE FARM REPORT ============ */
 function formatOfflineDuration(ms){
@@ -1508,6 +1666,13 @@ Object.keys(items).forEach(id=>{
  const count=items[id];if(!count)return;
  const item=(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])||null;
  const label=item?(itemIconHtml(item)+' '+itemDisplayName(item)):id;
+ lootParts.push('<span class="or-loot-item">'+label+' <strong>×'+count+'</strong></span>');
+});
+const scrolls=(report.drops&&report.drops.scrolls)||{};
+Object.keys(scrolls).forEach(id=>{
+ const count=scrolls[id];if(!count)return;
+ const def=typeof getStackDef==='function'?getStackDef(id):null;
+ const label=def?((def.icon||'')+' '+L(def.name,def.nameEn)):id;
  lootParts.push('<span class="or-loot-item">'+label+' <strong>×'+count+'</strong></span>');
 });
 html+='<div class="or-loot-list">'+(lootParts.length?lootParts.join(''):'<span class="or-none">'+L('Ничего не выпало','No loot')+'</span>')+'</div>';

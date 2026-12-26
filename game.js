@@ -59,12 +59,13 @@ renderAll();
 }
 function switchCharTab(tab){
 charTab=tab;
-['inventory','stats','skills'].forEach(t=>{
+['inventory','stats','skills','enchant'].forEach(t=>{
 const pane=document.getElementById('char-pane-'+t);
 if(pane)pane.classList.toggle('active',t===tab);
 const btn=document.getElementById('char-tab-btn-'+t);
 if(btn)btn.classList.toggle('active',t===tab);
 });
+if(tab==='enchant'&&typeof renderEnchantTab==='function')renderEnchantTab();
 }
 function toggleVendorInfo(id){
 const el=document.getElementById('vendor-info-'+id);
@@ -352,6 +353,23 @@ return L('Цель: ','Target: ')+(q.goal.goals||[]).map((g,i)=>{
 }
 return L('Цель: ','Target: ')+getGoalLabel(q.goal);
 }
+function rollQuestScrollRewards(q){
+ const out=[];
+ const list=q&&q.reward&&Array.isArray(q.reward.scrolls)?q.reward.scrolls:[];
+ list.forEach(entry=>{
+  if(!entry||typeof isStackDefId!=='function'||!isStackDefId(entry.id))return;
+  const min=Math.max(1,Math.floor(Number(entry.min)||1));
+  const max=Math.max(min,Math.floor(Number(entry.max)||min));
+  out.push({id:entry.id,count:randInt(min,max)});
+ });
+ return out;
+}
+function questScrollRewardHtml(rewards){
+ return (rewards||[]).map(r=>{
+  const d=typeof getStackDef==='function'?getStackDef(r.id):null;
+  return (d?(d.icon||'')+' '+L(d.name,d.nameEn):String(r.id))+' ×'+(r.count||0);
+ }).join(', ');
+}
 function completeQuest(qid){
 const q=QUESTS[qid];
 if(!q)return;
@@ -363,16 +381,19 @@ if(q.repeatable&&Array.isArray(state.quests[qid].goalDone))state.quests[qid].goa
 const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
 if(totalGold)state.credits+=totalGold;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}
+const scrollRewards=rollQuestScrollRewards(q);
+scrollRewards.forEach(r=>addStackToInventory(r.id,r.count));
+const scrollLine=scrollRewards.length?'<br>'+L('Свитки заточки: ','Enchant scrolls: ')+questScrollRewardHtml(scrollRewards):'';
 const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 refreshQuestGoalStates();
 saveState();
 renderAll();
 if(q.unlockProfession&&typeof showProfessionChoiceModal==='function'){
- showProfessionChoiceModal({rewardHtml:'<div style="margin-bottom:6px;text-align:center">'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?' • +'+q.reward.xp+' XP':'')+(q.reward.statPoints?' • +'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(xpRes.leveledUp?' • '+L('Уровень ','Level ')+state.level:'')+'</div>'});
+ showProfessionChoiceModal({rewardHtml:'<div style="margin-bottom:6px;text-align:center">'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?' • +'+q.reward.xp+' XP':'')+(q.reward.statPoints?' • +'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(scrollRewards.length?' • '+L('свитки заточки','enchant scrolls'):'')+(xpRes.leveledUp?' • '+L('Уровень ','Level ')+state.level:'')+'</div>'+scrollLine});
  return;
 }
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+scrollLine+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
@@ -384,16 +405,86 @@ saveState();
 renderAll();
 showToast(L('Вылечено ','Healed ')+missing+' HP '+L('бесплатно','for free'),'success');
 }
+function findShopOfferById(id){
+ return SHOP_ITEMS.find(x=>x.id===id)||((typeof ENCHANT_SHOP_OFFERS!=='undefined')?ENCHANT_SHOP_OFFERS.find(x=>x.id===id):null);
+}
 function buyShopItem(id){
-const offer=SHOP_ITEMS.find(x=>x.id===id);
+const offer=findShopOfferById(id);
 if(!offer)return;
 if(state.credits<offer.price){showToast(L('Недостаточно золота','Not enough gold'),'error');return}
 state.credits-=offer.price;
 if(offer.type==='material')state.materials[offer.matId]=(state.materials[offer.matId]||0)+1;
-else if(offer.type==='item')state.inventory.push(JSON.parse(JSON.stringify(offer.item)));
+else if(offer.type==='item')state.inventory.push(normalizeItem(JSON.parse(JSON.stringify(offer.item))));
+else if(offer.type==='scroll')addStackToInventory(offer.scrollId,1);
 saveState();
 renderAll();
 showToast(L('Куплено: ','Purchased: ')+offerDisplayName(offer),'success');
+}
+function findEquipmentByKey(key){
+ if(key==null)return null;
+ for(const sl of ALL_SLOTS){const it=state.equipped[sl];if(it&&(it.uid||it.id)===key)return it}
+ return state.inventory.find(it=>it&&isEquipmentItem(it)&&(it.uid||it.id)===key)||null;
+}
+function removeEquipmentFromOwner(item){
+ for(const sl of ALL_SLOTS){
+  if(state.equipped[sl]===item){
+   state.equipped[sl]=null;
+   if(sl==='bracelet')state.braceletSockets=[];
+   return sl;
+  }
+ }
+ let idx=state.inventory.indexOf(item);
+ if(idx<0&&item.uid)idx=state.inventory.findIndex(it=>it&&it.uid===item.uid);
+ if(idx>=0){state.inventory.splice(idx,1);return 'inventory'}
+ return null;
+}
+function enchantItem(item){
+ if(!item||!isEquipmentItem(item)||!isEnchantableGrade(item)){showToast(L('Этот предмет нельзя заточить','This item cannot be enchanted'),'error');return {ok:false,reason:'invalid'}}
+ const lvlBefore=getEnchantLevel(item);
+ if(lvlBefore>=ENCHANT_MAX){showToast(L('Достигнут максимум +10','Maximum +10 reached'),'error');return {ok:false,reason:'maxed',lvlBefore}}
+ const scrollId=getEnchantScrollId(item);
+ const scrollDef=scrollId?getStackDef(scrollId):null;
+ if(!scrollId||getEnchantScrollCount(item)<=0){
+  showToast(L('Нужен свиток заточки','Enchant scroll required')+(scrollDef?': '+L(scrollDef.name,scrollDef.nameEn):''),'error');
+  return {ok:false,reason:'no_scroll',lvlBefore};
+ }
+ const chance=getEnchantChance(item);
+ const destructive=willEnchantDestroy(item);
+ removeStackFromInventory(scrollId,1);
+ const success=Math.random()*100<chance;
+ if(success){
+  item.enchant=Math.min(ENCHANT_MAX,lvlBefore+1);
+  saveState();
+  renderAll();
+  showToast(L('Заточка успешна: ','Enchant success: ')+itemDisplayName(item)+' +'+(lvlBefore+1),'success');
+  return {ok:true,success:true,destroyed:false,lvlBefore,lvlAfter:lvlBefore+1,chance};
+ }
+ if(destructive){
+  const grade=getItemGrade(item);
+  const crystalId=getEnchantCrystalId(grade);
+  const crystalQty=getEnchantDestroyCrystalQty(item);
+  const key=item.uid||item.id;
+  const name=itemDisplayName(item);
+  removeEquipmentFromOwner(item);
+  if(crystalId&&crystalQty>0)addStackToInventory(crystalId,crystalQty);
+  if(typeof enchantSelected!=='undefined'&&enchantSelected===key)enchantSelected=null;
+  const d=calcDerivedStats(state.baseStats,state.equipped);
+  if(state.currentHp>d.maxHp)state.currentHp=d.maxHp;
+  saveState();
+  renderAll();
+  const cdef=crystalId?getStackDef(crystalId):null;
+  showToast(L('Неудача! Предмет разрушен: ','Failure! Item destroyed: ')+name+(cdef?' → '+L(cdef.name,cdef.nameEn)+' ×'+crystalQty:''),'error');
+  return {ok:true,success:false,destroyed:true,lvlBefore,lvlAfter:null,chance,crystalId,crystalQty};
+ }
+ saveState();
+ renderAll();
+ showToast(L('Неудача: свиток сгорел, предмет сохранён (+'+lvlBefore+')','Failure: scroll burned, item kept (+'+lvlBefore+')'),'error');
+ return {ok:true,success:false,destroyed:false,lvlBefore,lvlAfter:lvlBefore,chance};
+}
+function enchantSelectedItem(){
+ const item=findEquipmentByKey(enchantSelected);
+ if(!item){showToast(L('Выберите предмет для заточки','Select an item to enchant'),'error');return {ok:false,reason:'none'}}
+ return enchantItem(item);
 }
 function mineOre(oreId){
 const ore=ORES.find(o=>o.id===oreId);
@@ -500,7 +591,8 @@ function getShopOfferTab(offer){
  return 'armor';
 }
 function getShopOffers(vendorId,tabId){
- return SHOP_ITEMS.filter(o=>getShopOfferVendor(o)===vendorId&&getShopOfferTab(o)===tabId);
+ const all=SHOP_ITEMS.concat(typeof ENCHANT_SHOP_OFFERS!=='undefined'?ENCHANT_SHOP_OFFERS:[]);
+ return all.filter(o=>getShopOfferVendor(o)===vendorId&&getShopOfferTab(o)===tabId);
 }
 function getShopVendorDef(id){return SHOP_VENDORS[id]||SHOP_VENDORS.wonder}
 function openShopVendor(vendorId){
@@ -681,7 +773,7 @@ state=getDefaultState();
 validateState();
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
-invSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';craftNpc='crafter';craftRecipeSelected=null;invSubTab='gear';charTab='inventory';
+invSelected=null;enchantSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';craftNpc='crafter';craftRecipeSelected=null;invSubTab='gear';charTab='inventory';
 characterReturnScreen='city';miningCooldownUntil=0;huntZone='forest';
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();

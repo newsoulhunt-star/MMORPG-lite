@@ -20,6 +20,7 @@ const tests = [
   'test-catalog.js',
   'test-task1.js',
   'test-offline-farm.js',
+  'test-enchant.js',
   'pwa.js'
 ];
 const CONCURRENCY = 3;

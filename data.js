@@ -61,6 +61,39 @@ const STAT_DEFS={
 };
 const SAVE_KEY='old_city_rpg_v5';
 const SAVE_VERSION=10;
+/* ============ ЗАТОЧКА (ENCHANT) ============ */
+const ENCHANT_MAX=10;
+const ENCHANT_SAFE_GRADES=['NG','D','C'];
+const ENCHANT_RISKY_GRADES=['B','A'];
+const ENCHANT_DESTROY_FROM=4; /* попытка на +4 и выше у B/A разрушает предмет при провале */
+/* Шансы успеха по целевому уровню заточки (+1…+10); +1…+3 всегда 100% */
+const ENCHANT_CHANCES={
+ weapon:{1:100,2:100,3:100,4:70,5:70,6:65,7:60,8:50,9:40,10:30},
+ armor:{1:100,2:100,3:100,4:65,5:55,6:45,7:35,8:25,9:18,10:12},
+ jewelry:{1:100,2:100,3:100,4:65,5:55,6:45,7:35,8:25,9:18,10:12}
+};
+const ENCHANT_WEAPON_STEP={NG:1,D:2,C:3,B:4,A:5};
+const ENCHANT_TWO_HANDED_MULT=1.2;
+const ENCHANT_ARMOR_BASE_STEP=1;
+const ENCHANT_ARMOR_HIGH_STEP=3;
+const ENCHANT_CRYSTAL_GRADES=['B','A']; /* кристаллы получают только B/A при разрушении */
+/* Пороговые пассивные бонусы +4…+10: C/D — низкий ряд, B/A — высокий; NG только базовый прирост */
+const ENCHANT_BONUSES={
+ weapon:{
+  CD:{4:{critPowerPct:0.02},5:{pAtkPct:0.02,mAtkPct:0.02},6:{critRating:20},7:{atkSpdPct:0.03,castSpdPct:0.03},8:{pveDmgPct:0.03},9:{critPowerPct:0.04},10:{pveDmgPct:0.05}},
+  BA:{4:{critPowerPct:0.04},5:{pAtkPct:0.03,mAtkPct:0.03},6:{critRating:30},7:{atkSpdPct:0.05,castSpdPct:0.05},8:{pveDmgPct:0.05},9:{critPowerPct:0.06},10:{str:1,agi:1,end:1,int:1,wis:1,spr:1,luk:1}}
+ },
+ armor:{
+  CD:{4:{hp:30},5:{hp:50,maxMp:20},6:{hp:80},7:{critDmgTakenReduction:0.02},8:{hp:120,evasion:0.01},9:{critDmgTakenReduction:0.03},10:{hp:200,pveDmgTakenReduction:0.02}},
+  BA:{4:{hp:60},5:{hp:100,maxMp:40},6:{hp:150,pDefPct:0.01},7:{critDmgTakenReduction:0.03},8:{hp:250,evasion:0.02},9:{critDmgTakenReduction:0.04},10:{hp:400,pveDmgTakenReduction:0.03}}
+ },
+ jewelry:{
+  CD:{4:{maxMp:20},5:{mDefPct:0.02},6:{healingEff:0.05},7:{debuffResist:0.03},8:{critRating:15},9:{critPowerPct:0.03},10:{pveDmgPct:0.02,hp:100}},
+  BA:{4:{maxMp:40},5:{mDefPct:0.03},6:{healingEff:0.08},7:{debuffResist:0.05},8:{critRating:25},9:{critPowerPct:0.05},10:{pveDmgPct:0.04,hp:200}}
+ }
+};
+const BASE_MAX_MP=20;
+const BASE_MP_REGEN=0.25;
 /* Единая блестящая монетка (CSS-иконка) для золота во всех интерфейсах */
 const COIN_ICON='<span class="coin-icon" aria-hidden="true"></span>';
 const SLOT_NAMES={

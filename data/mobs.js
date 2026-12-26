@@ -170,6 +170,42 @@ const MOB_TOP_DROPS={
  ash_zombie:['ng_59'],ash_ghoul:['ng_116']
 };
 const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D]]};
+/* Свитки заточки: NG/D/C падают с обычных мобов (броня 8–15%, оружие 4–8%),
+   B/A — редко с высокоуровневых мобов (броня 0.5–1.5%, оружие 0.2–0.5%),
+   в основном с боссов/элиток (партии 3–10) и сложных повторяемых квестов. */
+const SCROLL_DROP_CHANCES={NG:{armor:0.15,weapon:0.08},D:{armor:0.12,weapon:0.06},C:{armor:0.08,weapon:0.04}};
+const HIGH_MOB_B_SCROLL_CHANCE={armor:0.01,weapon:0.004};
+const HIGH_MOB_A_SCROLL_CHANCE={armor:0.005,weapon:0.002};
+function buildEnemyScrollDrops(zoneGrade,enemy){
+ const list=[];
+ if(!enemy)return list;
+ const g=zoneGrade,lower=g.toLowerCase();
+ if(enemy.isBoss){
+  list.push({scrollId:'scroll_'+lower+'_armor',chance:1,min:3,max:10,guaranteed:true});
+  list.push({scrollId:'scroll_'+lower+'_weapon',chance:1,min:3,max:10,guaranteed:true});
+  if(g==='C'){
+   list.push({scrollId:'scroll_b_armor',chance:1,min:1,max:3,guaranteed:true});
+   list.push({scrollId:'scroll_b_weapon',chance:0.5,min:1,max:2});
+   if((enemy.level||0)>=27){
+    list.push({scrollId:'scroll_a_armor',chance:0.5,min:1,max:2});
+    list.push({scrollId:'scroll_a_weapon',chance:0.25,min:1,max:1});
+   }
+  }
+ }else{
+  const ch=SCROLL_DROP_CHANCES[g]||SCROLL_DROP_CHANCES.C;
+  list.push({scrollId:'scroll_'+lower+'_armor',chance:ch.armor,min:1,max:1});
+  list.push({scrollId:'scroll_'+lower+'_weapon',chance:ch.weapon,min:1,max:1});
+  if((enemy.level||0)>=25){
+   list.push({scrollId:'scroll_b_armor',chance:HIGH_MOB_B_SCROLL_CHANCE.armor,min:1,max:1});
+   list.push({scrollId:'scroll_b_weapon',chance:HIGH_MOB_B_SCROLL_CHANCE.weapon,min:1,max:1});
+  }
+  if((enemy.level||0)>=29){
+   list.push({scrollId:'scroll_a_armor',chance:HIGH_MOB_A_SCROLL_CHANCE.armor,min:1,max:1});
+   list.push({scrollId:'scroll_a_weapon',chance:HIGH_MOB_A_SCROLL_CHANCE.weapon,min:1,max:1});
+  }
+ }
+ return list;
+}
 Object.keys(HUNT_ZONES).forEach(zid=>{
  const zone=HUNT_ZONES[zid],grade=ZONE_GRADES[zid];
  zone.enemies.forEach(e=>{
@@ -180,6 +216,7 @@ Object.keys(HUNT_ZONES).forEach(zid=>{
    const top=(MOB_TOP_DROPS[e.id]||[]).map(id=>({itemId:id,chance:GRADE_DROP_CHANCE[NG_CATALOG[id].grade]}));
    e.drops=buildRegularDrops(grade,top);
   }
+  e.scrollDrops=buildEnemyScrollDrops(grade,e);
  });
 });
 /* Будущие зоны 31–60 (GDD 7.1): заготовки id/названий/диапазонов/Top-дропов без мобов и боёв.

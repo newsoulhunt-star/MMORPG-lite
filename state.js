@@ -131,8 +131,8 @@ helmet_leather:'ng_16',armor_tunic:'ng_17',boots_simple:'ng_20'
 };
 const LEGACY_REMOVED_IDS=['shield_wood','steel_shield','bear_shield'];
 const ITEM_PRIMARY_KEYS=['str','agi','end','int','wis','spr','luk'];
-const ITEM_PCT_KEYS=['pAtkPct','mAtkPct','pDefPct','atkSpdPct','castSpdPct','critPowerPct'];
-const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets']);
+const ITEM_PCT_KEYS=['pAtkPct','mAtkPct','pDefPct','atkSpdPct','castSpdPct','critPowerPct','mDefPct','pveDmgPct','pveDmgTakenReduction','critDmgTakenReduction','evasion','debuffResist'];
+const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['maxMp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets']);
 const ITEM_LEGACY_KEYS=['desc','armHead','armChest','armBelly','armLegs','dmgMin','dmgMax','crit','critRate','acrit','dodge','adodge'];
 function itemRound(v){return Math.round(v*100)/100}
 /* Единый расчёт фактических статов предмета (понимает и legacy-поля старых сейвов) */
@@ -204,8 +204,182 @@ function iconWithGradeHtml(icon,grade,iconClass){
 function itemIconHtml(item,iconClass){
  return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass);
 }
+/* ============ ЗАТОЧКА: ХЕЛПЕРЫ ПРЕДМЕТОВ ============ */
+let ENCHANT_UID_SEQ=0;
+function makeItemUid(){
+ ENCHANT_UID_SEQ++;
+ return 'u'+Date.now().toString(36)+'_'+ENCHANT_UID_SEQ.toString(36)+'_'+Math.floor(Math.random()*46656).toString(36);
+}
+function getEnchantKind(item){
+ if(!item||typeof item!=='object')return null;
+ if(typeof isStackDefId==='function'&&isStackDefId(item.id))return null;
+ const slot=item.slot;
+ if(isArmorItem(item))return 'armor';
+ if(slot==='weapon1'||slot==='weapon2'||item.weaponType)return 'weapon';
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet'].indexOf(slot)>=0)return 'jewelry';
+ return null;
+}
+function isEquipmentItem(item){return !!getEnchantKind(item)}
+function isEnchantableGrade(item){const g=getItemGrade(item);return !!(g&&Object.prototype.hasOwnProperty.call(ENCHANT_WEAPON_STEP,g))}
+function getEnchantLevel(item){
+ const n=Math.floor(Number(item&&item.enchant)||0);
+ return Math.max(0,Math.min(ENCHANT_MAX,isFinite(n)?n:0));
+}
+function isEnchantSafeGrade(grade){return ENCHANT_SAFE_GRADES.indexOf(normalizeGrade(grade))>=0}
+function isEnchantRiskyGrade(grade){return ENCHANT_RISKY_GRADES.indexOf(normalizeGrade(grade))>=0}
+function getEnchantStep(item){
+ const kind=getEnchantKind(item);
+ if(kind!=='weapon')return 0;
+ const grade=getItemGrade(item)||'NG';
+ let step=ENCHANT_WEAPON_STEP[grade]||ENCHANT_WEAPON_STEP.NG;
+ if(item.twoHanded===true||getWeaponType(item)==='bow')step=Math.ceil(step*ENCHANT_TWO_HANDED_MULT-1e-9);
+ return step;
+}
+/* Базовый прирост статов от уровня заточки (без пороговых бонусов) */
+function getEnchantFlatStats(item){
+ const kind=getEnchantKind(item);
+ const lvl=getEnchantLevel(item);
+ if(!kind||lvl<=0)return {};
+ const low=Math.min(lvl,3),high=Math.max(0,lvl-3);
+ if(kind==='weapon'){
+  const step=getEnchantStep(item);
+  const gain=step*low+step*2*high;
+  return gain?{pAtk:gain,mAtk:gain}:{};
+ }
+ if(kind==='armor'){
+  const gain=ENCHANT_ARMOR_BASE_STEP*low+ENCHANT_ARMOR_HIGH_STEP*high;
+  return gain?{pDef:gain}:{};
+ }
+ if(kind==='jewelry'){
+  const gain=ENCHANT_ARMOR_BASE_STEP*low+ENCHANT_ARMOR_HIGH_STEP*high;
+  return gain?{mDef:gain}:{};
+ }
+ return {};
+}
+function getEnchantBonusTier(item,tierLevel){
+ const grade=getItemGrade(item);
+ if(!grade||grade==='NG')return null;
+ const kind=getEnchantKind(item);
+ if(!kind)return null;
+ const table=ENCHANT_BONUSES[kind];
+ if(!table)return null;
+ const row=(grade==='B'||grade==='A')?table.BA:(table.CD||null);
+ if(!row)return null;
+ return row;
+}
+/* Суммарные пороговые бонусы +4…+lvl (кумулятивно) */
+function getEnchantThresholdBonuses(item,lvl){
+ const kind=getEnchantKind(item);
+ if(!kind)return {};
+ const target=lvl!=null?Math.max(0,Math.min(ENCHANT_MAX,Math.floor(Number(lvl)||0))):getEnchantLevel(item);
+ if(target<4)return {};
+ const tier=getEnchantBonusTier(item);
+ if(!tier)return {};
+ const out={};
+ for(let t=4;t<=Math.min(ENCHANT_MAX,target);t++){
+  const b=tier[t];
+  if(!b)continue;
+  Object.keys(b).forEach(k=>{out[k]=(out[k]||0)+(Number(b[k])||0)});
+ }
+ return out;
+}
+function getEnchantChance(item){
+ const kind=getEnchantKind(item);
+ if(!kind)return 0;
+ const cur=getEnchantLevel(item);
+ if(cur>=ENCHANT_MAX)return 0;
+ const next=cur+1;
+ if(next<=3)return 100;
+ const grade=getItemGrade(item);
+ if(isEnchantRiskyGrade(grade)&&kind==='armor'&&item.slot==='armor'&&next===4)return 100;
+ const row=ENCHANT_CHANCES[kind];
+ return row&&typeof row[next]==='number'?row[next]:0;
+}
+function willEnchantDestroy(item){
+ if(!item)return false;
+ const grade=getItemGrade(item);
+ if(!isEnchantRiskyGrade(grade))return false;
+ const next=getEnchantLevel(item)+1;
+ if(next<ENCHANT_DESTROY_FROM||next>ENCHANT_MAX)return false;
+ /* Гарантированные попытки (100%, включая полный доспех +4) не могут провалиться */
+ return getEnchantChance(item)<100;
+}
+function getEnchantScrollId(item){
+ const kind=getEnchantKind(item);
+ const grade=getItemGrade(item);
+ if(!kind||!grade||!isEnchantableGrade(item))return null;
+ const lower=grade.toLowerCase();
+ return 'scroll_'+lower+'_'+(kind==='weapon'?'weapon':'armor');
+}
+function getEnchantScrollCount(item){
+ const id=getEnchantScrollId(item);
+ if(!id||!Array.isArray(state.inventory))return 0;
+ let total=0;
+ state.inventory.forEach(it=>{if(it&&it.id===id&&isStackDefId(id))total+=Math.max(0,Math.floor(Number(it.count)||1))});
+ return total;
+}
+function getEnchantCrystalId(grade){
+ const g=normalizeGrade(grade);
+ if(g==='B')return 'crystal_b';
+ if(g==='A')return 'crystal_a';
+ return null;
+}
+function getEnchantDestroyCrystalQty(item){
+ return 2+getEnchantLevel(item);
+}
+function getEnchantStatGainAt(item,lvl){
+ const copy=Object.assign({},item,{enchant:lvl});
+ return getEnchantFlatStats(copy);
+}
+function getEffectiveItemStats(item){
+ const base=getItemStats(item);
+ const flat=getEnchantFlatStats(item);
+ const bonus=getEnchantThresholdBonuses(item);
+ [flat,bonus].forEach(src=>Object.keys(src).forEach(k=>{base[k]=(base[k]||0)+src[k]}));
+ return base;
+}
+function addStackToInventory(id,count){
+ if(!state||!Array.isArray(state.inventory))return null;
+ if(typeof isStackDefId!=='function'||!isStackDefId(id))return null;
+ const qty=Math.max(1,Math.floor(Number(count)||1));
+ const existing=state.inventory.find(it=>it&&it.id===id&&isStackDefId(it.id));
+ if(existing){existing.count=Math.max(1,Math.floor(Number(existing.count)||1))+qty;return existing}
+ const def=getStackDef(id);
+ if(!def)return null;
+ const it=makeStackItem(id,qty);
+ state.inventory.push(it);
+ return it;
+}
+function removeStackFromInventory(id,count){
+ if(!state||!Array.isArray(state.inventory))return 0;
+ const need=Math.max(0,Math.floor(Number(count)||0));
+ if(!need)return 0;
+ let left=need;
+ for(let i=state.inventory.length-1;i>=0&&left>0;i--){
+  const it=state.inventory[i];
+  if(!it||it.id!==id||!isStackDefId(id))continue;
+  const have=Math.max(1,Math.floor(Number(it.count)||1));
+  const take=Math.min(have,left);
+  left-=take;
+  if(take>=have)state.inventory.splice(i,1);
+  else it.count=have-take;
+ }
+ return need-left;
+}
+function getEnchantScrollChanceText(item){return getEnchantChance(item)+'%'}
 function normalizeItem(item){
  if(!item||typeof item!=='object')return item;
+ if(typeof isStackDefId==='function'&&isStackDefId(item.id)){
+  const def=getStackDef(item.id);
+  if(def){
+   item.id=def.id;item.name=def.name;item.nameEn=def.nameEn;item.icon=def.icon;item.slot=def.slot;item.grade=def.grade;
+   item.stackable=true;item.count=Math.max(1,Math.floor(Number(item.count)||1));
+   if(def.sellPrice!=null)item.sellPrice=def.sellPrice;
+   if(!item.desc)item.desc=def.desc;
+   if(!item.descEn)item.descEn=def.descEn;
+  }
+  return item;
+ }
  const stats=getItemStats(item);
  ITEM_STAT_KEYS.forEach(k=>{delete item[k]});
  ITEM_LEGACY_KEYS.forEach(k=>{delete item[k]});
@@ -214,6 +388,13 @@ function normalizeItem(item){
  if(at)item.armorType=at;
  const gr=normalizeGrade(item.grade);
  if(gr)item.grade=gr;
+ if(isEquipmentItem(item)){
+  const n=Math.floor(Number(item.enchant)||0);
+  item.enchant=(isFinite(n)&&n>0)?Math.min(ENCHANT_MAX,n):0;
+  if(!item.uid)item.uid=makeItemUid();
+ } else if(item.enchant!==undefined){
+  delete item.enchant;
+ }
  return item;
 }
 function getItemBaseId(item){return item&&item.id?String(item.baseId||item.id).replace(/_exc$/,''):''}
@@ -272,6 +453,29 @@ else state.inventory=state.inventory.map(migrateLegacyItem).filter(Boolean).map(
 ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
  if(it){const m=migrateLegacyItem(it);state.equipped[s]=m?normalizeItem(m):null}
+});
+/* Уникальные uid для экипировки, объединение стопок свитков/кристаллов */
+const usedItemUids={},seenStackItems={},cleanInventory=[];
+(state.inventory||[]).forEach(it=>{
+ if(!it)return;
+ if(isStackDefId(it.id)){
+  const have=Math.max(1,Math.floor(Number(it.count)||1));
+  if(seenStackItems[it.id]){seenStackItems[it.id].count+=have;return}
+  it.count=have;seenStackItems[it.id]=it;cleanInventory.push(it);return;
+ }
+ if(isEquipmentItem(it)){
+  if(!it.uid||usedItemUids[it.uid])it.uid=makeItemUid();
+  usedItemUids[it.uid]=true;
+ }
+ cleanInventory.push(it);
+});
+state.inventory=cleanInventory;
+ALL_SLOTS.forEach(s=>{
+ const it=state.equipped[s];
+ if(it&&isEquipmentItem(it)){
+  if(!it.uid||usedItemUids[it.uid])it.uid=makeItemUid();
+  usedItemUids[it.uid]=true;
+ }
 });
 /* Слишком высокий грейд или закрытый слот: предмет снимается в инвентарь */
 ALL_SLOTS.forEach(s=>{
@@ -369,6 +573,7 @@ let craftNpc='crafter';
 let craftRecipeSelected=null;
 let invSubTab='gear';
 let invSelected=null;
+let enchantSelected=null;
 let miningCooldownUntil=0;
 let forestTimer=null;
 let huntZone='forest';
@@ -420,15 +625,17 @@ const st={};
 STAT_KEYS.forEach(k=>{st[k]=(statsObj&&typeof statsObj[k]==='number')?statsObj[k]:3});
 /* Плоские бонусы складываются, процентные — перемножаются (каждый источник даёт свой множитель) */
 const b={str:0,agi:0,end:0,int:0,wis:0,spr:0,luk:0,
- hp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
- dmgTakenReduction:0,lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
+ hp:0,maxMp:0,atkFlat:0,mAtkFlat:0,pDefFlat:0,mDefFlat:0,critRating:0,critResist:0,
+ dmgTakenReduction:0,pveDmgTakenReduction:0,critDmgTakenReduction:0,evasion:0,
+ lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
  physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
  doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,critPowerMult:1,
- pAtkPct:0,pDefPct:0,mAtkPct:0,atkSpdPct:0,castSpdPct:0};
+ pAtkPct:0,pDefPct:0,mAtkPct:0,mDefPct:0,atkSpdPct:0,castSpdPct:0,pveDmgPct:0};
 function applyStats(s){
  if(!s)return;
  ITEM_PRIMARY_KEYS.forEach(k=>{b[k]+=s[k]||0});
  b.hp+=s.hp||0;
+ b.maxMp+=s.maxMp||0;
  b.atkFlat+=s.pAtk||0;b.mAtkFlat+=s.mAtk||0;
  b.pDefFlat+=s.pDef||0;b.mDefFlat+=s.mDef||0;
  b.critRating+=s.critRating||0;
@@ -436,6 +643,9 @@ function applyStats(s){
  b.critPower+=s.critPower||0;
  b.pPen+=s.pPen||0;b.mPen+=s.mPen||0;
  b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,s.dmgTakenReduction||0)));
+ b.pveDmgTakenReduction+=s.pveDmgTakenReduction||0;
+ b.critDmgTakenReduction+=s.critDmgTakenReduction||0;
+ b.evasion+=s.evasion||0;
  b.lifesteal+=s.lifesteal||0;
  b.physSkillPower*=1+(s.physSkillPower||0);b.magSkillPower*=1+(s.magSkillPower||0);
  b.physCdMult*=1-Math.max(0,Math.min(0.9,s.physCdRed||0));
@@ -448,18 +658,28 @@ function applyStats(s){
  b.enchantChanceMult*=1+(s.enchantChance||0);
  b.doubleAttackChance+=s.doubleAttackChance||0;
  b.doubleCastChance+=s.doubleCastChance||0;
+ b.debuffResist+=s.debuffResist||0;
  b.dotPower*=1+(s.dotPower||0);
  b.gaugeGainMult*=1+(s.gaugeGainMult||0);
  b.critPowerMult*=1+(s.critPowerPct||0);
  b.pAtkPct+=s.pAtkPct||0;
  b.pDefPct+=s.pDefPct||0;
  b.mAtkPct+=s.mAtkPct||0;
+ b.mDefPct+=s.mDefPct||0;
  b.atkSpdPct+=s.atkSpdPct||0;
  b.castSpdPct+=s.castSpdPct||0;
+ b.pveDmgPct+=s.pveDmgPct||0;
 }
 function applyItem(it){
  if(!it)return;
  applyStats(getItemStats(it));
+}
+function applyEnchant(it){
+ if(!it)return;
+ const flat=getEnchantFlatStats(it);
+ if(Object.keys(flat).length)applyStats(flat);
+ const bonus=getEnchantThresholdBonuses(it);
+ if(Object.keys(bonus).length)applyStats(bonus);
 }
 const cls=getClassDef(classId);
 /* Двуручное владение: два одноручных оружия работают, как только изучена пассивка dualWield */
@@ -473,14 +693,16 @@ Object.entries(unlockedEq).forEach(([slot,item])=>{
   state.braceletSockets.forEach(tid=>{
    if(!tid)return;
    const t=state.inventory.find(it=>it.id===tid);
-   if(t)applyItem(t);
+   if(t){applyItem(t);applyEnchant(t)}
   });
  }
  applyItem(item);
+ applyEnchant(item);
 });
 /* При двух одноручных оружиях все статы оружий усредняются (а не складываются) */
 if(dualWield){
- const s1=getItemStats(unlockedEq.weapon1),s2=getItemStats(unlockedEq.weapon2);
+ const s1=Object.assign({},getItemStats(unlockedEq.weapon1),getEnchantFlatStats(unlockedEq.weapon1));
+ const s2=Object.assign({},getItemStats(unlockedEq.weapon2),getEnchantFlatStats(unlockedEq.weapon2));
  const keys={};
  Object.keys(s1).forEach(k=>{keys[k]=1});Object.keys(s2).forEach(k=>{keys[k]=1});
  const avg={};
@@ -491,6 +713,10 @@ if(dualWield){
   if(v)avg[k]=v;
  });
  applyStats(avg);
+ [unlockedEq.weapon1,unlockedEq.weapon2].forEach(it=>{
+  const bonus=getEnchantThresholdBonuses(it);
+  if(Object.keys(bonus).length)applyStats(bonus);
+ });
 }
 /* Бонусы активных сетов (только полный сет): любые статы через общий applyStats */
 getActiveSets(equippedObj).forEach(set=>applyStats(set.bonuses||{}));
@@ -571,8 +797,9 @@ const str=st.str,agi=st.agi,end=st.end,int_=st.int,wis=st.wis,spr=st.spr,luk=st.
 const pAtk=(BASE_PARAMS.pAtk+b.atkFlat+str*STAT_FLAT.pAtk)*(1+str/100)*(str>=30?1.10:1)*(1+b.pAtkPct);
 const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>=30?1.10:1)*(1+b.mAtkPct);
 const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1)*(1+b.pDefPct);
-const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1);
+const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1)*(1+b.mDefPct);
 const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
+const maxMp=Math.max(0,BASE_MAX_MP+b.maxMp);
 const weaponSpeed=getWeaponSpeedMult(equippedObj,classId,skills,dualWield);
 const w1=unlockedEq.weapon1,w2=unlockedEq.weapon2;
 const weaponCritMult=dualWield&&w1&&w2?(getWeaponCritMult(w1)+getWeaponCritMult(w2))/2:getWeaponCritMult(w1);
@@ -598,9 +825,14 @@ const dropChanceMult=(1+luk/100)*(luk>=40?1.10:1)*b.dropChanceMult;
 const dropChanceBonus=(dropChanceMult-1)*100;
 const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
 const hpRegen=BASE_PARAMS.hpRegen*healingEff;
+const mpRegen=(typeof BASE_MP_REGEN==='number'?BASE_MP_REGEN:0.25)*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
-return {stats:st,maxHp,hpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,weaponCritMult,weaponSpeed};
+const pveDmgPct=Math.max(0,b.pveDmgPct);
+const pveDmgTakenReduction=Math.max(0,Math.min(0.9,b.pveDmgTakenReduction));
+const critDmgTakenReduction=Math.max(0,Math.min(0.9,b.critDmgTakenReduction));
+const evasion=Math.max(0,Math.min(0.5,b.evasion));
+return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed};
 }
 function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
 function hasDualWieldPassive(classId,skills){
@@ -708,6 +940,14 @@ function itemStatLine(key,v,lang){
  case 'physCdRed':return (en?'Phys. Cooldown Reduction: +':'Снижение КД физ. умений: +')+itemPct(v);
  case 'magCdRed':return (en?'Magic Cooldown Reduction: +':'Снижение КД маг. умений: +')+itemPct(v);
  case 'healingEff':return (en?'Healing Effect: +':'Эффект лечения: +')+itemPct(v);
+ case 'debuffResist':return (en?'Debuff Resist: +':'Сопрот. дебаффам: +')+itemPct(v);
+ case 'maxMp':return (en?'Max MP: +':'Макс. MP: +')+itemNum(v);
+ case 'baseMaxMp':return (en?'Max MP: +':'Макс. MP: +')+itemNum(v);
+ case 'pveDmgPct':return (en?'PvE Damage: +':'Урон PvE: +')+itemPct(v);
+ case 'pveDmgTakenReduction':return (en?'PvE Damage Taken: −':'Получаемый урон PvE: −')+itemPct(v);
+ case 'critDmgTakenReduction':return (en?'Crit Damage Taken: −':'Получаемый крит-урон: −')+itemPct(v);
+ case 'evasion':return (en?'Evasion: +':'Уклонение: +')+itemPct(v);
+ case 'mDefPct':return (en?'M. Defense: +':'М. защита: +')+itemPct(v);
  case 'buffDuration':return (en?'Buff Duration: +':'Длительность баффов: +')+itemPct(v);
  case 'buffDurationFlat':return (en?'Buff Duration: +':'Длительность баффов: +')+itemNum(v)+(en?' s':' с');
  case 'buffEffect':return (en?'Buff Effect: +':'Эффект баффов: +')+itemPct(v);
@@ -728,13 +968,42 @@ function itemStatLine(key,v,lang){
  }
  return '';
 }
-const ITEM_DESC_ORDER=['pAtk','mAtk','pDef','mDef','hp','str','agi','end','int','wis','spr','luk','critRating','critPower','critPowerPct','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','heal','sockets','pAtkPct','pDefPct','mAtkPct','atkSpdPct','castSpdPct'];
+const ITEM_DESC_ORDER=['pAtk','mAtk','pDef','mDef','hp','maxMp','str','agi','end','int','wis','spr','luk','critRating','critPower','critPowerPct','critResist','pPen','mPen','lifesteal','dmgTakenReduction','pveDmgTakenReduction','critDmgTakenReduction','evasion','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','debuffResist','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','heal','sockets','pAtkPct','pDefPct','mDefPct','mAtkPct','atkSpdPct','castSpdPct','pveDmgPct'];
 function itemBonusLines(stats,lang){
  const out=[];
  ITEM_DESC_ORDER.forEach(k=>{if(typeof stats[k]==='number'&&stats[k]){const line=itemStatLine(k,stats[k],lang);if(line)out.push(line)}});
  return out;
 }
-function describeItemLines(item,lang){
+function enchantBonusText(bonus,lang){
+ if(!bonus||!Object.keys(bonus).length)return '';
+ return itemBonusLines(bonus,lang).join(', ');
+}
+/* Строки тултипа заточки: активные бонусы текущего уровня и серый предпросмотр +4…+10 */
+function describeEnchantLines(item,lang){
+ const l=itemLang(lang);
+ const kind=getEnchantKind(item);
+ if(!kind)return [];
+ const out=[];
+ const lvl=getEnchantLevel(item);
+ out.push({future:false,text:(l==='en'?'Enchant: +':'Заточка: +')+lvl+' / +'+ENCHANT_MAX});
+ const flat=getEnchantFlatStats(item);
+ itemBonusLines(flat,l).forEach(line=>out.push({future:false,text:(l==='en'?'Enchant bonus: ':'Бонус заточки: ')+line}));
+ const tier=getEnchantBonusTier(item);
+ if(tier){
+  for(let t=4;t<=ENCHANT_MAX;t++){
+   const b=tier[t];
+   if(!b)continue;
+   const text=enchantBonusText(b,l);
+   if(!text)continue;
+   const future=t>lvl;
+   out.push({future:future,text:(future
+    ?(l==='en'?'Future +':'Будущий +')
+    :(l==='en'?'Threshold +':'Порог +'))+t+': '+text});
+  }
+ }
+ return out;
+}
+function itemCoreLines(item,lang){
  const l=itemLang(lang);
  const stats=getItemStats(item);
   const lines=itemBonusLines(stats,l);
@@ -765,13 +1034,26 @@ function describeItemLines(item,lang){
   if(!bonuses.length)lines.push(l==='en'?'Set bonus: no transferable bonuses':'Бонус сета: нет переносимых бонусов');
   else bonuses.forEach(b=>lines.push((l==='en'?'Set bonus: ':'Бонус сета: ')+b+(p.active?(l==='en'?' [active]':' [активен]'):(l==='en'?' [requires full set]':' [нужен полный сет]'))));
  }
+  return lines;
+}
+function describeItemLines(item,lang){
+ const lines=itemCoreLines(item,lang);
+ describeEnchantLines(item,lang).forEach(e=>lines.push(e.text));
  return lines;
 }
+function escapeItemHtml(line){return String(line).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function itemDescHtml(item,lang){
- const l=itemLang(lang);
- return describeItemLines(item,lang).map(line=>'<div>'+line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>').join('');
+ let html=itemCoreLines(item,lang).map(line=>'<div>'+escapeItemHtml(line)+'</div>').join('');
+ describeEnchantLines(item,lang).forEach(e=>{
+  html+='<div'+(e.future?' class="enchant-future"':'')+'>'+escapeItemHtml(e.text)+'</div>';
+ });
+ return html;
 }
 function getItemSellPrice(item){
+ if(item&&typeof isStackDefId==='function'&&isStackDefId(item.id)){
+  const d=getStackDef(item.id);
+  return Math.max(1,Math.floor(Number(item.sellPrice)||(d&&d.sellPrice)||5));
+ }
  const s=getItemStats(item);
  let sum=(s.pAtk||0)*2+(s.mAtk||0)*2+(s.pDef||0)*2+(s.mDef||0)*2+(s.hp||0)*1.5+(s.critRating||0)+(s.critPower||0)+(s.critResist||0)*2+(s.pPen||0)*2+(s.mPen||0)*2;
  sum+=((s.lifesteal||0)+(s.dmgTakenReduction||0)+(s.physSkillPower||0)+(s.magSkillPower||0)+(s.physCdRed||0)+(s.magCdRed||0)+(s.healingEff||0)+(s.buffDuration||0)+(s.buffEffect||0)+(s.dropChance||0)+(s.enchantChance||0)+(s.doubleAttackChance||0)+(s.doubleCastChance||0)+(s.dotPower||0)+(s.gaugeGainMult||0))*40;

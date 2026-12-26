@@ -1,0 +1,369 @@
+const {JSDOM}=require('jsdom');
+const fs=require('fs'),path=require('path');
+const dir=path.resolve(__dirname,'..');
+const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
+const FILES=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
+function mount(){
+ const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
+ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
+ for(const f of FILES){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
+ return {w,errs};
+}
+const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
+const cyr=/[А-Яа-яЁё]/;
+function sameObj(a,b,eps){
+ if(!a||!b)return false;
+ const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();
+ if(ka.join(',')!==kb.join(','))return false;
+ return ka.every(k=>Math.abs((a[k]||0)-(b[k]||0))<=(eps||1e-9));
+}
+function newChar(w){
+ w.goToLogin();
+ w.document.getElementById('login-user').value='Ench_'+Math.random();
+ w.document.getElementById('login-pass').value='x';
+ w.submitLogin({preventDefault(){}});
+ w.setCreationNick('EnchTester');
+ w.selectCreationClass('warrior');
+ w.confirmCreation();
+ w.closeModal();
+}
+(async()=>{
+ const {w,errs}=mount();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ newChar(w);
+ const origRandom=w.Math.random;
+ const cyrItem=ev("normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_4'])))");
+
+ /* 1. Константы, таблицы шансов, база MP */
+ assert(ev('ENCHANT_MAX')===10&&ev("ENCHANT_SAFE_GRADES.join(',')")==='NG,D,C'&&ev("ENCHANT_RISKY_GRADES.join(',')")==='B,A'&&ev('ENCHANT_DESTROY_FROM')===4,'лимит +10, безопасные NG/D/C, рискованные B/A, разрушение с +4');
+ assert(sameObj(ev('ENCHANT_WEAPON_STEP'),{NG:1,D:2,C:3,B:4,A:5}),'шаг прироста оружия NG 1 / D 2 / C 3 / B 4 / A 5');
+ assert(sameObj(ev('ENCHANT_CHANCES.weapon'),{1:100,2:100,3:100,4:70,5:70,6:65,7:60,8:50,9:40,10:30}),'шансы оружия +1…+10: 100/100/100/70/70/65/60/50/40/30');
+ assert(sameObj(ev('ENCHANT_CHANCES.armor'),{1:100,2:100,3:100,4:65,5:55,6:45,7:35,8:25,9:18,10:12})&&sameObj(ev('ENCHANT_CHANCES.jewelry'),ev('ENCHANT_CHANCES.armor')),'шансы брони/бижутерии +1…+10: 100/100/100/65/55/45/35/25/18/12');
+ assert(ev('BASE_MAX_MP')===20&&ev('BASE_MP_REGEN')===0.25,'база MP: 20 и реген 0.25/с');
+ const baseD=ev('calcDerivedStats(getDefaultBaseStats(),{})');
+ assert(baseD.maxMp===20&&Math.abs(baseD.mpRegen-0.25)<1e-9,'calcDerivedStats отдаёт maxMp=20 и mpRegen=0.25');
+ assert(ev("calcDerivedStats(getDefaultBaseStats(),{weapon1:{slot:'weapon1',weaponType:'dagger',grade:'NG',maxMp:20}}).maxMp")===40,'предмет с maxMp увеличивает производный maxMp');
+
+ /* 2. Прирост статов, ×1.2 для двуручного/лука, пороговые бонусы */
+ const flat=ev(`(function(){const out={};['NG','D','C','B','A'].forEach(g=>{const it={id:'t',slot:'weapon1',weaponType:'dagger',grade:g,enchant:10,pAtk:10,mAtk:5};out[g]=getEnchantFlatStats(it)});return out})()`);
+ ['NG','D','C','B','A'].forEach((g,i)=>{
+  const step=i+1;
+  assert(flat[g].pAtk===17*step&&flat[g].mAtk===17*step,g+' оружие +10: +'+(17*step)+' к pAtk/mAtk (3×шаг + 7×2×шаг)');
+ });
+ const flatAt3=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'C',enchant:3,pAtk:1})");
+ assert(flatAt3.pAtk===9,'+1…+3 оружие C: +3 за уровень (итого +9 на +3)');
+ const flatAt4=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'C',enchant:4,pAtk:1})");
+ assert(flatAt4.pAtk===15,'+4 оружие C: +6 за уровень (итого +15 на +4)');
+ assert(ev("getEnchantStep({slot:'weapon1',weaponType:'bow',grade:'NG',twoHanded:true})")===2&&ev("getEnchantStep({slot:'weapon1',weaponType:'sword',grade:'D',twoHanded:true})")===3&&ev("getEnchantStep({slot:'weapon1',weaponType:'bow',grade:'C'})")===4,'двуручное/лук: шаг ×1.2 с округлением вверх (NG 2, D 3, C 4)');
+ const bowFlat=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'bow',grade:'D',twoHanded:true,enchant:10,pAtk:1})");
+ assert(bowFlat.pAtk===51,'двуручное D +10: 17×3 = +51 к pAtk');
+ const armorFlat=ev(`(function(){const o={};[3,4,10].forEach(l=>{o[l]=getEnchantFlatStats({slot:'armor',armorType:'light',grade:'B',enchant:l,pDef:50})});return o})()`);
+ assert(armorFlat[3].pDef===3&&armorFlat[4].pDef===6&&armorFlat[10].pDef===24,'броня: +1/ур. на +1…+3, +3/ур. на +4…+10, итого +24 на +10');
+ assert(ev("getEnchantFlatStats({slot:'ring',grade:'A',enchant:10,mDef:30}).mDef")===24&&ev("getEnchantFlatStats({slot:'ring',grade:'A',enchant:4,mDef:30}).mDef")===6,'бижутерия: тот же прирост mDef (+6 на +4, +24 на +10)');
+ assert(ev("Object.keys(getEnchantThresholdBonuses({slot:'weapon1',weaponType:'dagger',grade:'NG',enchant:10})).length")===0,'NG не получает пороговых бонусов +4…+10');
+ assert(sameObj(ev("getEnchantThresholdBonuses({slot:'weapon1',weaponType:'dagger',grade:'D',enchant:10})"),{critPowerPct:0.06,pAtkPct:0.02,mAtkPct:0.02,critRating:20,atkSpdPct:0.03,castSpdPct:0.03,pveDmgPct:0.08}),'пороговые бонусы оружия D/C кумулятивно +4…+10 (низкий ряд)');
+ const baWeapon=ev("getEnchantThresholdBonuses({slot:'weapon1',weaponType:'dagger',grade:'B',enchant:10})");
+ assert(sameObj(baWeapon,{critPowerPct:0.10,pAtkPct:0.03,mAtkPct:0.03,critRating:30,atkSpdPct:0.05,castSpdPct:0.05,pveDmgPct:0.05,str:1,agi:1,end:1,int:1,wis:1,spr:1,luk:1})&&ev("Object.keys(getEnchantThresholdBonuses({slot:'weapon1',weaponType:'dagger',grade:'A',enchant:10})).length")===14,'пороговые бонусы оружия B/A кумулятивно +4…+10 (высокий ряд, +1 ко всем статам на +10)');
+ assert(sameObj(ev("getEnchantThresholdBonuses({slot:'armor',armorType:'light',grade:'D',enchant:5})"),{hp:80,maxMp:20})&&sameObj(ev("getEnchantThresholdBonuses({slot:'armor',armorType:'light',grade:'B',enchant:5})"),{hp:160,maxMp:40}),'пороговые бонусы брони на +5: 80 HP / 20 MP (D/C) против 160 HP / 40 MP (B/A)');
+ assert(sameObj(ev("getEnchantThresholdBonuses({slot:'ring',grade:'C',enchant:4})"),{maxMp:20})&&sameObj(ev("getEnchantThresholdBonuses({slot:'ring',grade:'A',enchant:4})"),{maxMp:40}),'пороговые бонусы бижутерии +4: 20 MP (C/D) против 40 MP (B/A)');
+ const eff=ev(`(function(){const it={id:'eff',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,mAtk:5,enchant:5};return getEffectiveItemStats(it)})()`);
+ assert(eff.pAtk===49&&eff.mAtk===19&&eff.critPowerPct===0.02&&eff.pAtkPct===0.02&&eff.mAtkPct===0.02&&!('critRating' in eff),'getEffectiveItemStats складывает базу, прирост заточки и пороговые бонусы (+5: без critRating до порога +6)');
+ const gainNext=ev("getEnchantStatGainAt({slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:3},4).pAtk");
+ const curGain3=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:3}).pAtk");
+ assert(gainNext===10&&curGain3===6,'getEnchantStatGainAt(C,D,+4) даёт суммарный прирост +10 против +6 на +3 (шаг +4)');
+ const derived0=ev("calcDerivedStats(getDefaultBaseStats(),{weapon1:normalizeItem(Object.assign({},NG_CATALOG['ng_4'],{enchant:0}))},'warrior',getDefaultSkills())");
+ const derived5=ev("calcDerivedStats(getDefaultBaseStats(),{weapon1:normalizeItem(Object.assign({},NG_CATALOG['ng_4'],{enchant:5}))},'warrior',getDefaultSkills())");
+ assert(derived5.pAtk>derived0.pAtk+14&&derived5.critPower>derived0.critPower&&derived5.pAtkPct===0.02,'calcDerivedStats учитывает прирост оружия и пороговые бонусы (+5: pAtk, крит-урон, +2% pAtk)');
+ const armored5=ev("calcDerivedStats(getDefaultBaseStats(),{armor:normalizeItem(Object.assign({},NG_CATALOG[Object.keys(NG_CATALOG).find(k=>NG_CATALOG[k].grade==='D'&&NG_CATALOG[k].slot==='armor')],{enchant:5}))},'warrior',getDefaultSkills())");
+ assert(armored5.maxMp===40&&armored5.maxHp>baseD.maxHp,'calcDerivedStats учитывает пороговые HP/MP брони (+5: maxMp 40)');
+ ev("window.__skDW=Object.assign({},getDefaultSkills());window.__skDW.wp_dual=1;");
+ assert(ev("isDualWieldActive({weapon1:normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1']))),weapon2:normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1'])))},'warrior',window.__skDW)"),'пассивка wp_dual включает двойное владение');
+ const dwDelta=ev(`(function(){
+  const a=()=>normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1'])));
+  const w0=a(),w10=Object.assign(a(),{enchant:10});
+  const s0=calcDerivedStats(getDefaultBaseStats(),{weapon1:a(),weapon2:a()},'warrior',window.__skDW);
+  const s1=calcDerivedStats(getDefaultBaseStats(),{weapon1:w10,weapon2:a()},'warrior',window.__skDW);
+  const s2=calcDerivedStats(getDefaultBaseStats(),{weapon1:Object.assign(a(),{enchant:10}),weapon2:Object.assign(a(),{enchant:10})},'warrior',window.__skDW);
+  return {d1:s1.pAtk-s0.pAtk,d2:s2.pAtk-s1.pAtk};
+ })()`);
+ assert(dwDelta.d1>0&&Math.abs(dwDelta.d1-dwDelta.d2)<0.01,'при двойном владении прирост заточки оружий усредняется (одинаковый шаг +10 одного и обоих)');
+
+ /* 3. Шансы, риск разрушения, полный доспех */
+ const chances=ev(`(function(){
+  const mk=(slot,grade,extra)=>Object.assign({slot,grade},extra||{});
+  const list=(it)=>Array.from({length:11},(_,n)=>getEnchantChance(Object.assign({},it,{enchant:n})));
+  return {
+   wD:list(mk('weapon1','D',{weaponType:'dagger'})),
+   aC:list(mk('helmet','C',{armorType:'light'})),
+   jD:list(mk('ring','D')),
+   bW:list(mk('weapon1','B',{weaponType:'dagger'})),
+   bHelm:list(mk('helmet','B',{armorType:'light'})),
+   bChest:list(mk('armor','B',{armorType:'light'}))
+  };
+ })()`);
+ assert(chances.wD.slice(0,10).join(',')==='100,100,100,70,70,65,60,50,40,30'&&chances.wD[10]===0,'шансы оружия по уровням +0…+10 и 0 на максимуме');
+ assert(chances.aC.slice(0,10).join(',')==='100,100,100,65,55,45,35,25,18,12'&&chances.aC[10]===0,'шансы брони по уровням +0…+10 и 0 на максимуме');
+ assert(chances.jD.slice(0,10).join(',')==='100,100,100,65,55,45,35,25,18,12','шансы бижутерии совпадают с бронёй');
+ assert(chances.bW.slice(0,10).join(',')==='100,100,100,70,70,65,60,50,40,30'&&chances.bHelm.slice(0,9).join(',')==='100,100,100,65,55,45,35,25,18'&&chances.bChest[3]===100&&chances.bChest[4]===55,'B/A: +1…+3 всегда 100%; полный доспех (слот armor) получает 100% на +4, на +5 — обычный шанс 55%');
+ const destroy=ev(`(function(){
+  const mk=(slot,grade,extra)=>Object.assign({slot,grade},extra||{});
+  const map=(it)=>Array.from({length:11},(_,n)=>willEnchantDestroy(Object.assign({},it,{enchant:n})));
+  return {safe:map(mk('weapon1','D',{weaponType:'dagger'})),bW:map(mk('weapon1','B',{weaponType:'dagger'})),bHelm:map(mk('helmet','B',{armorType:'light'})),bChest:map(mk('armor','B',{armorType:'light'})),aRing:map(mk('ring','A'))};
+ })()`);
+ assert(destroy.safe.every(v=>v===false),'NG/D/C безопасны на всех уровнях (предмет не разрушается)');
+ assert(destroy.bW.slice(0,3).every(v=>v===false)&&destroy.bW.slice(3,10).every(v=>v===true)&&destroy.bW[10]===false,'B/A оружие: +1…+3 безопасны, попытки +4…+10 при провале разрушают');
+ assert(destroy.bHelm.slice(0,3).every(v=>v===false)&&destroy.bHelm.slice(3,10).every(v=>v===true),'B/A обычная броня: разрушение с попытки +4');
+ assert(destroy.bChest[3]===false&&destroy.bChest[4]===true,'полный доспех B/A: попытка +4 гарантирована, разрушение начинается с +5');
+ assert(destroy.aRing.slice(0,3).every(v=>v===false)&&destroy.aRing.slice(3,10).every(v=>v===true),'A-бижутерия: разрушение с попытки +4');
+ assert(ev("isEnchantRiskyGrade('B')")&&ev("isEnchantRiskyGrade('A')")&&!ev("isEnchantRiskyGrade('C')")&&ev("isEnchantSafeGrade('NG')")&&ev("isEnchantSafeGrade('C')")&&!ev("isEnchantSafeGrade('B')"),'классификация грейдов безопасный/рискованный');
+ assert(ev("getEnchantScrollId({slot:'weapon1',weaponType:'dagger',grade:'D'})")==='scroll_d_weapon'&&ev("getEnchantScrollId({slot:'armor',armorType:'light',grade:'B'})")==='scroll_b_armor'&&ev("getEnchantScrollId({slot:'ring',grade:'A'})")==='scroll_a_armor'&&ev("getEnchantScrollId({slot:'weapon1',grade:'S'})")===null,'свиток подбирается по грейду и типу (оружие/броня-бижутерия); S не затачивается');
+ assert(ev('getEnchantDestroyCrystalQty({slot:"weapon1",grade:"B",enchant:6})')===8&&ev("getEnchantCrystalId('B')")==='crystal_b'&&ev("getEnchantCrystalId('A')")==='crystal_a'&&ev("getEnchantCrystalId('C')")===null,'кристаллы разрушения: количество 2+уровень, только B/A');
+
+ /* 4. Модель предметов: uid, стопки, миграция validateState */
+ ev(`window.__newState=function(){
+  state=Object.assign(getDefaultState(),{created:true,nick:'EnchTester',level:50,xp:0,classId:'warrior',baseStats:getDefaultBaseStats(),skills:getDefaultSkills(),talents:{},equipped:getDefaultEquipped(),inventory:[],quests:getDefaultQuests()});
+  validateState();
+  tempStats={...state.baseStats};tempFree=state.freePoints;
+  state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;
+ };
+ window.__mkItem=function(catalogId,enchant){const it=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG[catalogId])));it.enchant=enchant||0;return it};
+ window.__findItem=function(grade,slot){return Object.keys(NG_CATALOG).find(k=>NG_CATALOG[k].grade===grade&&NG_CATALOG[k].slot===slot)};
+ __newState();
+ const eq0=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_10'])));
+ if(eq0.enchant!==0||!eq0.uid)throw new Error('normalize equipment');
+ const stack0={id:'scroll_d_armor'};
+ normalizeItem(stack0);
+ if(stack0.slot!=='scroll'||stack0.stackable!==true||stack0.nameEn!=='Scroll: Enchant Armor (D)')throw new Error('normalize stack');
+ const nonEq={id:'x_non',name:'x',slot:'consumable',enchant:5,test:1};
+ normalizeItem(nonEq);
+ if('enchant' in nonEq)throw new Error('normalize non-equipment enchant');
+ state.inventory=[
+  {id:'scroll_d_armor',count:2},
+  {id:'scroll_d_armor',count:3},
+  {id:'crystal_b',count:2},
+  eq0,
+  normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_13'])))
+ ];
+ state.inventory[3].uid='same';state.inventory[3].enchant=99;
+ state.inventory[4].uid='same';state.inventory[4].enchant=-5;
+ state.equipped.weapon1=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_10'])));
+ delete state.equipped.weapon1.uid;
+ validateState();
+ window.__mig={inv:state.inventory,eq:state.equipped.weapon1};
+ `);
+ const mig=ev('({stack:window.__mig.inv.find(it=>it.id==="scroll_d_armor"),crystal:window.__mig.inv.find(it=>it.id==="crystal_b"),weapons:window.__mig.inv.filter(it=>isEquipmentItem(it))})');
+ assert(mig.stack&&mig.stack.count===5&&mig.stack.slot==='scroll'&&mig.crystal.count===2,'validateState объединяет одинаковые свитки/кристаллы в стопки (2+3=5)');
+ assert(mig.weapons.length===2&&mig.weapons[0].uid&&mig.weapons[1].uid&&mig.weapons[0].uid!==mig.weapons[1].uid,'дублирующиеся uid экипировки перевыдаются уникально');
+ assert(mig.weapons.find(it=>it.id==='ng_10').enchant===10&&mig.weapons.find(it=>it.id==='ng_13').enchant===0,'уровень заточки ограничивается 0…10 при миграции');
+ assert(ev('window.__mig.eq.uid')&&ev('window.__mig.eq.id')==='ng_10','надетой экипировке без uid выдаётся uid');
+ assert(ev("normalizeItem({id:'scroll_c_weapon',count:0}).count")===1&&ev("normalizeItem({id:'scroll_c_weapon',count:7.9}).count")===7,'нормализация стопок: минимум 1, дробное округляется');
+ assert(ev("getItemSellPrice({id:'scroll_ng_armor'})")===60&&ev("getItemSellPrice({id:'crystal_b'})")===12000,'цены продажи свитков и кристаллов');
+ ev("state.inventory=[];addStackToInventory('scroll_ng_weapon',2);addStackToInventory('scroll_ng_weapon',3);window.__sCount=state.inventory[0].count;window.__rem=removeStackFromInventory('scroll_ng_weapon',2);window.__sCount2=state.inventory[0].count;window.__remAll=removeStackFromInventory('scroll_ng_weapon',10);");
+ assert(ev('window.__sCount')===5&&ev('window.__rem')===2&&ev('window.__sCount2')===3&&ev('window.__remAll')===3&&ev('state.inventory.length')===0,'addStackToInventory/removeStackFromInventory складывают и снимают нужное количество');
+
+ /* 5. Действие заточки: безопасная и рискованная, расход свитка, разрушение и кристаллы */
+ const setRandom=v=>ev('Math.random=function(){return '+v+'}');
+ ev(`window.__setupEnchant=function(catalogId,scrollId,scrollCount,enchant,equipSlot){
+  __newState();
+  const it=__mkItem(catalogId,enchant||0);
+  if(equipSlot)state.equipped[equipSlot]=it;else state.inventory.push(it);
+  if(scrollId&&scrollCount>0)addStackToInventory(scrollId,scrollCount);
+  window.__it=it;
+  return it.uid;
+ };`);
+ let uid=ev("__setupEnchant('ng_4','scroll_d_weapon',2,3,null)");
+ setRandom(0.0);
+ let res=ev("enchantItem(window.__it)");
+ assert(res.ok===true&&res.success===true&&res.destroyed===false&&res.lvlBefore===3&&res.lvlAfter===4&&res.chance===70,'безопасная заточка D-оружия +3→+4: успех, шанс 70%');
+ assert(ev('window.__it.enchant')===4&&ev('getEnchantScrollCount(window.__it)')===1&&ev('state.inventory.indexOf(window.__it)>=0'),'успех: уровень +4, списан 1 свиток, предмет на месте');
+ const savedAfter=JSON.parse(ev("localStorage.getItem(SAVE_KEY)"));
+ assert(savedAfter&&Array.isArray(savedAfter.inventory)&&savedAfter.inventory.some(it=>it.uid===uid&&it.enchant===4),'успешная заточка сохраняется в сейв');
+ setRandom(0.99);
+ res=ev("enchantItem(window.__it)");
+ assert(res.ok===true&&res.success===false&&res.destroyed===false&&res.lvlBefore===4&&res.lvlAfter===4&&res.chance===70,'безопасная неудача D-оружия +4→+5: шанс 70%, свиток сгорел');
+ assert(ev('window.__it.enchant')===4&&ev('getEnchantScrollCount(window.__it)')===0&&ev('state.inventory.indexOf(window.__it)>=0'),'безопасная неудача: предмет и текущий уровень +4 сохранены, свиток израсходован');
+ res=ev("enchantItem(window.__it)");
+ assert(res.ok===false&&res.reason==='no_scroll'&&ev('window.__it.enchant')===4,'без свитка заточка не выполняется');
+ ev("__setupEnchant('ng_7','scroll_c_weapon',1,9,null)");
+ setRandom(0.99);
+ res=ev("enchantItem(window.__it)");
+ assert(res.ok===true&&res.success===false&&res.destroyed===false&&res.lvlBefore===9&&res.lvlAfter===9&&res.chance===30&&ev('window.__it.enchant')===9&&ev('getEnchantScrollCount(window.__it)')===0,'C-оружие +9→+10: при неудаче предмет сохраняется на +9, свиток сгорает');
+ ev("__setupEnchant('ng_10','scroll_b_weapon',1,2,null)");
+ setRandom(0.999);
+ res=ev("enchantItem(window.__it)");
+ assert(res.ok===true&&res.success===true&&res.lvlBefore===2&&res.lvlAfter===3&&res.chance===100&&ev('window.__it.enchant')===3,'B-оружие +2→+3: гарантированный успех 100%, свиток списан');
+ ev("__setupEnchant('ng_10','scroll_b_weapon',2,3,null);enchantSelected=window.__it.uid;");
+ setRandom(0.99);
+ res=ev("enchantItem(window.__it)");
+ assert(res.ok===true&&res.success===false&&res.destroyed===true&&res.lvlBefore===3&&res.lvlAfter===null&&res.chance===70&&res.crystalId==='crystal_b'&&res.crystalQty===5,'B-оружие +3→+4: провал разрушает предмет и даёт Кристалл B ×(2+3)=5');
+ assert(ev('state.inventory.indexOf(window.__it)<0')&&ev("(state.inventory.find(it=>it.id==='crystal_b')||{}).count")===5&&ev('getEnchantScrollCount(window.__it)')===1,'разрушенный предмет удалён, кристалл B ×5 начислен, из 2 свитков сгорел 1');
+ assert(ev('enchantSelected')===null,'выбранный разрушенный предмет сбрасывается в окне заточки');
+ // Полный доспех (слот armor) B: +4 гарантирован, разрушение с +5; обычный шлем B ломается уже на +4
+ const bArmorId=ev("__findItem('B','armor')"),bHelmId=ev("__findItem('B','helmet')");
+ ev(`__setupEnchant('${bArmorId}','scroll_b_armor',2,3,'armor')`);
+ setRandom(0.99);
+ res=ev('enchantItem(window.__it)');
+ assert(res.ok===true&&res.success===true&&res.lvlBefore===3&&res.lvlAfter===4&&res.chance===100&&ev('state.equipped.armor.enchant')===4,'B-полный доспех +3→+4: гарантированный успех 100% даже при «плохом» рандоме');
+ setRandom(0.99);
+ res=ev('enchantItem(window.__it)');
+ assert(res.ok===true&&res.success===false&&res.destroyed===true&&res.lvlBefore===4&&res.lvlAfter===null&&res.chance===55&&res.crystalQty===6,'B-полный доспех +4→+5: провал (55%) разрушает предмет и даёт Кристалл B ×6');
+ assert(ev('state.equipped.armor===null')&&ev("(state.inventory.find(it=>it.id==='crystal_b')||{}).count")===6&&ev('getEnchantScrollCount(window.__it)')===0,'разрушение надетого доспеха снимает его и начисляет 6 кристаллов, сгорел 1 свиток');
+ ev(`__setupEnchant('${bHelmId}','scroll_b_armor',1,3,'helmet')`);
+ setRandom(0.99);
+ res=ev('enchantItem(window.__it)');
+ assert(res.ok===true&&res.success===false&&res.destroyed===true&&res.lvlBefore===3&&res.lvlAfter===null&&res.chance===65&&res.crystalId==='crystal_b'&&res.crystalQty===5&&ev('state.equipped.helmet===null'),'B-шлем +3→+4: не полный доспех — шанс 65% и разрушение при провале');
+ const aRingId=ev("__findItem('A','ring')");
+ ev(`__setupEnchant('${aRingId}','scroll_a_armor',1,5,'ring1')`);
+ setRandom(0.99);
+ res=ev('enchantItem(window.__it)');
+ assert(res.ok===true&&res.success===false&&res.destroyed===true&&res.crystalId==='crystal_a'&&res.crystalQty===7&&ev('state.equipped.ring1===null')&&ev("(state.inventory.find(it=>it.id==='crystal_a')||{}).count")===7,'A-бижутерия +5→+6: провал (45%) разрушает предмет и даёт Кристалл A ×7');
+ ev("__setupEnchant('ng_4','scroll_d_weapon',1,10,null)");
+ res=ev('enchantItem(window.__it)');
+ assert(res.ok===false&&res.reason==='maxed'&&ev('getEnchantChance(window.__it)')===0&&ev('getEnchantScrollCount(window.__it)')===1,'на +10 заточка заблокирована, свиток не тратится');
+ assert(ev("enchantItem({id:'scroll_d_weapon',slot:'scroll',count:1}).reason")==='invalid','свиток/неэкипировка не затачивается как предмет');
+
+ /* 6. Свитки в квестах, магазине и дропе */
+ assert(ev('Object.keys(QUESTS).length')===37,'количество квестов осталось 37');
+ const qScrolls=ev(`(function(){const out=[];Object.keys(QUESTS).forEach(qid=>{const sc=QUESTS[qid].reward&&QUESTS[qid].reward.scrolls;if(!Array.isArray(sc))return;sc.forEach(e=>out.push({qid,id:e.id,min:e.min,max:e.max,valid:isStackDefId(e.id)}))});return out})()`);
+ assert(qScrolls.length>=20&&qScrolls.every(x=>x.valid&&x.min>=1&&x.max>=x.min),'награды квестов содержат валидные свитки заточки (партии)');
+ assert(['gnoll4','gnoll_rep','ruins4','mines4','bay4','bay_rep','ash4','ash_rep'].every(q=>qScrolls.some(x=>x.qid===q)),'сложные/повторяемые квесты зон дают свитки');
+ assert(qScrolls.some(x=>x.qid==='ash4'&&x.id==='scroll_b_armor'&&x.max>=5)&&qScrolls.some(x=>x.qid==='ash4'&&x.id==='scroll_a_weapon')&&qScrolls.some(x=>x.qid==='bay_rep'&&x.id==='scroll_c_weapon'),'B/A свитки выдаются за сложные квесты, C — за повторяемые');
+ ev("window.__rMin=(function(){Math.random=function(){return 0};return rollQuestScrollRewards(QUESTS.gnoll4)})();window.__rMax=(function(){Math.random=function(){return 0.9999};return rollQuestScrollRewards(QUESTS.gnoll4)})();window.__rBad=rollQuestScrollRewards({reward:{scrolls:[{id:'bogus',min:1,max:2},{id:'scroll_d_armor',min:2,max:2}]}});");
+ assert(ev("window.__rMin.length")===2&&ev("window.__rMin.find(r=>r.id==='scroll_d_armor').count")===3&&ev("window.__rMax.find(r=>r.id==='scroll_d_weapon').count")===5&&ev("window.__rBad.length")===1&&ev("window.__rBad[0].count")===2,'rollQuestScrollRewards выбирает количество в диапазоне min…max и игнорирует неизвестные id');
+ assert(ev("questScrollRewardHtml(window.__rMin)").includes('Свиток заточки брони (D)')&&ev("(function(){const old=uiLang;uiLang='en';const r=questScrollRewardHtml(window.__rMin);uiLang=old;return r})()").includes('Scroll: Enchant Weapon (D)'),'questScrollRewardHtml переводится RU/EN');
+ ev("__newState();state.level=15;state.quests.gnoll_rep={status:'active',ready:true};state.credits=100;state.xp=0;Math.random=function(){return 0};completeQuest('gnoll_rep');");
+ assert(ev('state.credits')===220&&ev('state.xp')===250&&ev("state.quests.gnoll_rep.status")==='none','повторяемый квест gnoll_rep начисляет золото/XP и снова доступен');
+ assert(ev("(getStackDef('scroll_d_armor')&&(state.inventory.find(it=>it.id==='scroll_d_armor')||{}).count)")===3&&ev("(state.inventory.find(it=>it.id==='scroll_d_weapon')||{}).count")===3,'сдача квеста выдаёт стопки свитков заточки в инвентарь');
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-title').textContent.includes('Квест выполнен')&&$('modal-body').textContent.includes('Свитки заточки'),'модалка награды показывает полученные свитки заточки');
+ w.closeModal();
+ assert(ev("Object.keys(ENCHANT_SHOP_OFFERS).length")===4&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.scrollId)").join(',')==='scroll_ng_armor,scroll_ng_weapon,scroll_d_armor,scroll_d_weapon'&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.price)").join(',')==='120,240,800,1600','в магазине только NG/D свитки по ценам 120/240/800/1600');
+ const shopScrolls=ev(`(function(){const out=[];['wonder','weapon','armor'].forEach(vid=>{const def=SHOP_VENDORS[vid];if(!def)return;(def.tabs||[]).forEach(t=>{getShopOffers(vid,t.id).forEach(o=>{if(o.scrollId)out.push(o.scrollId)})})});return out})()`);
+ assert(shopScrolls.length===4&&shopScrolls.every(id=>/^scroll_(ng|d)_(armor|weapon)$/.test(id)),'B/A свитки не продаются в обычной лавке (только NG/D)');
+ assert(ev("SHOP_ITEMS.filter(o=>o.type==='item'&&o.item&&String(o.item.id||'').startsWith('ng_')).length")===45,'список Low-товаров в SHOP_ITEMS не изменился (45 предметов + настойка)');
+ ev("__newState();state.credits=5000;state.inventory=[];openShopVendor('wonder');switchShopTab('consumables');");
+ const shopGrid=$('shop-grid');
+ const shopScrollBtn=Array.from(shopGrid.querySelectorAll('button')).find(b=>b.textContent.includes('Свиток заточки брони (NG)'));
+ assert(!!shopScrollBtn,'вкладка «Расходники» лавки чудес показывает свитки заточки');
+ if(shopScrollBtn){
+  shopScrollBtn.click();
+  assert($('shop-detail').textContent.includes('120')&&$('shop-detail').textContent.includes('Свиток заточки брони (NG)'),'детали свитка в лавке показывают цену и описание');
+  $('shop-detail').querySelector('.inv-action-buttons button').click();
+ }
+ assert(ev('state.credits')===4880&&ev("(state.inventory.find(it=>it.id==='scroll_ng_armor')||{}).count")===1,'покупка свитка списывает золото и кладёт свиток в стопку');
+ ev("buyShopItem('shop_scroll_ng_armor');state.credits=10;buyShopItem('shop_scroll_d_weapon');");
+ assert(ev("(state.inventory.find(it=>it.id==='scroll_ng_armor')||{}).count")===2&&ev('state.credits')===10&&!ev("state.inventory.some(it=>it.id==='scroll_d_weapon')"),'повторная покупка увеличивает стопку; при нехватке золота покупка блокируется');
+ ev('leaveShop()');
+
+ /* 7. Дроп свитков с мобов, элиток, офлайн-фарма */
+ assert(Object.keys(ev('SCROLL_DROP_CHANCES')).every(g=>sameObj(ev('SCROLL_DROP_CHANCES.'+g),{armor:{NG:0.15,D:0.12,C:0.08}[g],weapon:{NG:0.08,D:0.06,C:0.04}[g]})),'шансы дропа NG/D/C свитков с обычных мобов (броня 8–15%, оружие 4–8%)');
+ assert(sameObj(ev('HIGH_MOB_B_SCROLL_CHANCE'),{armor:0.01,weapon:0.004})&&sameObj(ev('HIGH_MOB_A_SCROLL_CHANCE'),{armor:0.005,weapon:0.002}),'шансы дропа B/A свитков с высокоуровневых мобов (броня 0.5–1.5%, оружие 0.2–0.5%)');
+ assert(ev("Object.keys(HUNT_ZONES).every(zid=>HUNT_ZONES[zid].enemies.every(e=>Array.isArray(e.scrollDrops)&&e.scrollDrops.length>0&&e.scrollDrops.every(s=>isStackDefId(s.scrollId))&&!e.drops.some(d=>d.scrollId)))"),'у каждого моба есть отдельный список scrollDrops, e.drops не изменён');
+ const ratScrolls=ev("HUNT_ZONES.forest.enemies.find(e=>e.id==='rat').scrollDrops");
+ assert(ratScrolls.some(s=>s.scrollId==='scroll_ng_armor'&&s.chance===0.15&&s.min===1&&s.max===1)&&ratScrolls.some(s=>s.scrollId==='scroll_ng_weapon'&&s.chance===0.08)&&!ratScrolls.some(s=>/_b_|_a_/.test(s.scrollId)),'обычная крыса леса роняет NG-свитки брони 15%/оружия 8%');
+ const wolfScrolls=ev("HUNT_ZONES.forest.enemies.find(e=>e.id==='alpha_wolf').scrollDrops");
+ assert(wolfScrolls.some(s=>s.scrollId==='scroll_ng_armor'&&s.guaranteed===true&&s.min===3&&s.max===10)&&wolfScrolls.some(s=>s.scrollId==='scroll_ng_weapon'&&s.guaranteed===true&&s.min===3&&s.max===10),'босс Альфа-волк гарантированно роняет партии 3–10 свитков NG');
+ assert(ev("Object.keys(HUNT_ZONES).every(zid=>{const g=ZONE_GRADES[zid];return HUNT_ZONES[zid].enemies.every(e=>{const list=e.scrollDrops;if(e.isBoss){if(!list.some(s=>s.scrollId==='scroll_'+g.toLowerCase()+'_armor'&&s.guaranteed&&s.min===3&&s.max===10))return false;if(g==='C'&&!list.some(s=>s.scrollId==='scroll_b_armor'&&s.guaranteed))return false;return true}if((e.level||0)>=25&&!list.some(s=>s.scrollId==='scroll_b_armor'&&s.chance===HIGH_MOB_B_SCROLL_CHANCE.armor))return false;if((e.level||0)>=29&&!list.some(s=>s.scrollId==='scroll_a_armor'&&s.chance===HIGH_MOB_A_SCROLL_CHANCE.armor))return false;return true})})"),'боссы роняют свитки своего грейда (3–10) и B/A на C-боссах; мобы 25+/29+ — редкие B/A свитки');
+ assert(ev("HUNT_ZONES.smugglers_bay.enemies.filter(e=>e.isBoss).every(e=>e.scrollDrops.some(s=>s.scrollId==='scroll_a_armor'))"),'C-босс высокого уровня (27+) может ронять A-свитки');
+ assert(ev("buildHuntScrollDrops(HUNT_ZONES.forest.enemies.find(e=>e.id==='rat'),false).length")===2&&ev("buildHuntScrollDrops(HUNT_ZONES.forest.enemies.find(e=>e.id==='rat'),true).length")===4,'элитный моб удваивает шансы на свитки (дублирует не-гарантированные записи)');
+ assert(ev("buildHuntScrollDrops(HUNT_ZONES.forest.enemies.find(e=>e.id==='alpha_wolf'),true).length")===2,'гарантированные свитки босса не дублируются для элиты');
+ ev("__newState();Math.random=function(){return 0.5};window.__rolled=rollDrops([{scrollId:'scroll_ng_armor',chance:1,min:2,max:2,guaranteed:true},{scrollId:'scroll_d_weapon',chance:0,min:1,max:1},{scrollId:'bogus',chance:1,min:1,max:1}],1);");
+ assert(ev("window.__rolled.length")===1&&ev("window.__rolled[0].stackId")==='scroll_ng_armor'&&ev("window.__rolled[0].qty")===2&&ev("(state.inventory.find(it=>it.id==='scroll_ng_armor')||{}).count")===2,'rollDrops кладёт свитки стопкой и возвращает stackId/qty, игнорируя неизвестные id');
+ assert(ev("dropResultsToText(window.__rolled)").includes('Свиток заточки брони (NG)')&&ev("dropResultsToText(window.__rolled)").includes('×2'),'текст добычи боя показывает свиток и количество');
+ assert(ev("(function(){const old=uiLang;uiLang='en';const t=dropResultsToText(window.__rolled);uiLang=old;return t})()").includes('Scroll: Enchant Armor (NG)'),'название свитка в тексте добычи переводится на EN');
+ ev("state.level=5;state.equipped=getDefaultEquipped();state.skills=getDefaultSkills();state.inventory=[];state.currentHp=500;startCombat('rat','forest');");
+ assert(ev('!!combat&&Array.isArray(combat.scrollDrops)&&combat.scrollDrops.length>=2&&combat.scrollDrops.some(s=>s.scrollId==="scroll_ng_armor"&&s.chance===0.15)'),'старт охоты передаёт scrollDrops в бой отдельно от обычных drops');
+ ev('stopCombatTick();clearRespawnTimer();combat=null;farmSession=null;clearOfflineFarmTracking();');
+ w.Math.random=origRandom;
+ const off=ev(`(function(){
+  __newState();
+  state.level=2;state.xp=0;
+  state.baseStats={str:5000,agi:10,end:10,int:10,wis:10,spr:10,luk:10};
+  state.equipped=getDefaultEquipped();state.inventory=[];state.quests=getDefaultQuests();
+  state.autoPotion={enabled:false,threshold:35};state.currentHp=999999;state.skills=getDefaultSkills();
+  window.__offReport=simulateOfflineFarm('forest','rat',7200000);
+  return window.__offReport;
+ })()`);
+ const offScrollIds=Object.keys(off.drops.scrolls||{});
+ assert(off.kills>0&&offScrollIds.length>0&&offScrollIds.every(id=>/^scroll_ng_(armor|weapon)$/.test(id)),'офлайн-фарм накапливает добычу свитков NG с обычных мобов');
+ assert(ev("state.inventory.filter(it=>isStackDefId(it.id)&&/^scroll_/.test(it.id)).reduce((s,it)=>s+it.count,0)")===(off.drops.scrolls.scroll_ng_armor||0)+(off.drops.scrolls.scroll_ng_weapon||0),'свитки офлайн-фарма начислены в инвентарь стопками');
+ const offHtml=ev("buildOfflineFarmReportHtml(window.__offReport)");
+ assert(offHtml.includes('Свиток заточки')&&offHtml.includes('×'),'отчёт офлайн-фарма показывает добытые свитки заточки');
+ assert(ev("(function(){const old=uiLang;uiLang='en';const h=buildOfflineFarmReportHtml(window.__offReport);uiLang=old;return h})()").includes('Enchant')&&!cyr.test(ev("(function(){const old=uiLang;uiLang='en';const h=buildOfflineFarmReportHtml(window.__offReport);uiLang=old;return h})()")),'EN-отчёт офлайн-фарма показывает свитки без кириллицы');
+
+ /* 8. Вкладка заточки, предпросмотр, предупреждения, подсветка, подсказки RU/EN */
+ ev(`__newState();
+ state.equipped=getDefaultEquipped();state.inventory=[];
+ window.__dW=__mkItem('ng_4',4);state.equipped.weapon1=window.__dW;
+ window.__bW=__mkItem('ng_10',4);state.inventory.push(window.__bW);
+ window.__bChest=__mkItem(__findItem('B','armor'),3);state.equipped.armor=window.__bChest;
+ window.__bHelm=__mkItem(__findItem('B','helmet'),3);state.inventory.push(window.__bHelm);
+ window.__aRing=__mkItem(__findItem('A','ring'),4);state.inventory.push(window.__aRing);
+ window.__dInv=__mkItem('ng_4',4);state.inventory.push(window.__dInv);
+ addStackToInventory('scroll_d_weapon',3);
+ addStackToInventory('scroll_b_weapon',1);
+ addStackToInventory('scroll_b_armor',1);
+ `);
+ const dW=ev('window.__dW'),bW=ev('window.__bW'),bChest=ev('window.__bChest'),bHelm=ev('window.__bHelm'),aRing=ev('window.__aRing'),dInv=ev('window.__dInv');
+ w.openCharacter();
+ assert($('char-tab-btn-enchant')&&$('char-tab-btn-enchant').textContent.includes('Заточка')&&$('char-pane-enchant'),'в окне персонажа есть вкладка «Заточка»');
+ $('char-tab-btn-enchant').click();
+ assert($('char-pane-enchant').classList.contains('active')&&$('char-tab-btn-enchant').classList.contains('active'),'клик по вкладке открывает панель заточки');
+ assert(w.document.querySelectorAll('#enchant-list .enchant-item').length===6,'в списке заточки вся заточаемая экипировка (надетая и в сумке)');
+ const selectEnch=uid=>{
+  const b=w.document.querySelector('.enchant-item[data-enchant-key="'+uid+'"]');
+  if(b)b.click();
+  return b;
+ };
+ let btn=selectEnch(dW.uid);
+ const detail=$('enchant-detail');
+ assert(!!btn&&detail.textContent.includes('+4')&&detail.textContent.includes('+5')&&detail.textContent.includes('70%'),'выбор D-оружия +4 показывает текущий +4 → +5 и шанс 70%');
+ assert(detail.querySelector('.enchant-chance').classList.contains('risky')===false&&detail.querySelector('.enchant-safe')&&!detail.querySelector('.enchant-danger'),'безопасная заточка D: зелёное уведомление без красного предупреждения');
+ assert(detail.textContent.includes('Свиток заточки оружия (D)')&&detail.textContent.includes('в наличии: 3')&&detail.textContent.includes('Прирост +5')&&detail.textContent.includes('Ф. атака: +4')&&detail.textContent.includes('Пороговый бонус +5'),'детали показывают нужный свиток, наличие, прирост статов и пороговый бонус следующего уровня');
+ let actionBtn=detail.querySelector('.inv-action-buttons button');
+ assert(actionBtn&&actionBtn.disabled===false,'кнопка заточки активна при наличии свитка');
+ setRandom(0);
+ actionBtn.click();
+ assert(ev('window.__dW.enchant')===5&&ev('getEnchantScrollCount(window.__dW)')===2,'клик «Заточить» на вкладке успешно заточил D-оружие до +5 и списал свиток');
+ assert($('enchant-detail').querySelector('.enchant-lvl').textContent==='+5'&&$('enchant-detail').querySelector('.inv-action-buttons button').textContent.includes('+5')&&$('enchant-detail').querySelector('.inv-action-buttons button').textContent.includes('+6'),'после успеха панель обновилась на +5 → +6');
+ selectEnch(bW.uid);
+ assert($('enchant-detail').querySelector('.enchant-chance').textContent==='70%'&&$('enchant-detail').querySelector('.enchant-chance').classList.contains('risky'),'B-оружие +4: шанс 70% выделен как рискованный');
+ const bWDetail=$('enchant-detail');
+ assert(bWDetail.querySelector('.enchant-danger')&&bWDetail.textContent.includes('предмет разрушится')&&bWDetail.textContent.includes('Кристалл: грейд B')&&bWDetail.textContent.includes('×6'),'B-оружие: красное предупреждение о разрушении и Кристалл B ×6');
+ selectEnch(bChest.uid);
+ assert($('enchant-detail').querySelector('.enchant-chance').textContent==='100%'&&$('enchant-detail').querySelector('.enchant-safe')&&!$('enchant-detail').querySelector('.enchant-danger')&&$('enchant-detail').textContent.includes('Гарантированная попытка'),'B-полный доспех +3→+4: 100% и зелёная гарантия без предупреждения о разрушении');
+ selectEnch(bHelm.uid);
+ assert($('enchant-detail').querySelector('.enchant-chance').textContent==='65%'&&$('enchant-detail').querySelector('.enchant-danger')&&$('enchant-detail').textContent.includes('×5'),'B-шлем +3→+4: 65% и предупреждение о разрушении (×5 кристаллов)');
+ selectEnch(aRing.uid);
+ assert($('enchant-detail').querySelector('.enchant-chance').textContent==='55%'&&$('enchant-detail').querySelector('.enchant-have').classList.contains('lack')&&$('enchant-detail').querySelector('.inv-action-buttons button').disabled===true,'A-кольцо без свитка: 55%, нехватка свитка и заблокированная кнопка');
+ // Подсказка предмета в инвентаре: активные бонусы + серый предпросмотр будущих порогов
+ $('char-tab-btn-inventory').click();
+ assert($('char-pane-inventory').classList.contains('active'),'возврат на вкладку инвентаря');
+ const invCell=w.document.querySelector('.inv-cell[data-inv-key="u:'+dInv.uid+'"]');
+ assert(!!invCell&&invCell.classList.contains('enchanted-blue'),'предмет D +4 в инвентаре подсвечен синим');
+ const goldCell=w.document.querySelector('.inv-cell[data-inv-key="u:'+bW.uid+'"]');
+ assert(!!goldCell&&goldCell.classList.contains('enchanted-gold'),'предмет B +4 в инвентаре подсвечен золотым');
+ if(invCell){invCell.click();}
+ assert($('inv-detail').querySelectorAll('.enchant-future').length===6&&$('inv-detail').textContent.includes('Порог +4')&&$('inv-detail').textContent.includes('Будущий +5'),'тултип инвентаря: активный порог +4 и 6 серых будущих порогов +5…+10');
+ const dollSlot=w.document.querySelector('.equip-slot[data-doll-slot="weapon1"]');
+ assert(!!dollSlot&&dollSlot.classList.contains('enchanted-blue')&&dollSlot.textContent.includes('+5'),'надетое D-оружие +5 подсвечено синим и показывает +5');
+ const descLines=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'ru')");
+ assert(descLines.some(x=>!x.future&&x.text.includes('Заточка: +4 / +10'))&&descLines.some(x=>!x.future&&x.text.includes('Бонус заточки: Ф. атака: +10'))&&descLines.filter(x=>x.future).length===6&&descLines.some(x=>x.future&&x.text.includes('Будущий +10')),'describeEnchantLines RU: активные строки и будущие +5…+10');
+ const enDesc=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'en')");
+ assert(enDesc.every(x=>!cyr.test(x.text))&&enDesc.some(x=>!x.future&&x.text.includes('Enchant: +4 / +10'))&&enDesc.some(x=>!x.future&&x.text.includes('Threshold +4'))&&enDesc.some(x=>x.future&&x.text.includes('Future +5'))&&enDesc.filter(x=>x.future).length===6,'describeEnchantLines EN без кириллицы, с Threshold/Future строками');
+ const htmlDesc=ev("itemDescHtml({id:'x',name:'Тест',nameEn:'Test',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'en')");
+ assert(htmlDesc.includes('class="enchant-future"')&&!cyr.test(htmlDesc)&&htmlDesc.includes('Threshold +4')&&htmlDesc.includes('Future +5'),'itemDescHtml EN: активные строки без класса, будущие — .enchant-future, без кириллицы');
+ // EN-интерфейс вкладки заточки
+ ev("setLang('en')");
+ $('char-tab-btn-enchant').click();
+ const enPane=$('char-pane-enchant');
+ assert($('char-tab-btn-enchant').textContent.includes('Enchant')&&!cyr.test(enPane.textContent),'EN: вкладка и панель заточки без кириллицы ('+enPane.textContent.slice(0,100)+')');
+ ev("enchantSelected=window.__dW.uid;renderEnchantTab();");
+ assert($('enchant-detail').textContent.includes('Success chance')&&$('enchant-detail').textContent.includes('65%')&&$('enchant-detail').textContent.includes('Safe enchant')&&$('enchant-detail').textContent.includes('Gain +6')&&!cyr.test($('enchant-detail').textContent),'EN: детали безопасной заточки D +5 (+6) переведены без кириллицы');
+ ev("enchantSelected=window.__bW.uid;renderEnchantTab();");
+ assert($('enchant-detail').textContent.includes('Risky enchant')&&$('enchant-detail').textContent.includes('Crystal: B-Grade')&&$('enchant-detail').textContent.includes('×6')&&!cyr.test($('enchant-detail').textContent),'EN: рискованное предупреждение и кристалл B переведены без кириллицы');
+ w.setLang('ru');
+
+ assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
+ process.exit(process.exitCode||0);
+})().catch(e=>{console.error(e);process.exit(1)});

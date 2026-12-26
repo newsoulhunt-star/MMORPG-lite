@@ -81,6 +81,9 @@ dmgTakenReduction:d.dmgTakenReduction||0,lifesteal:d.lifesteal||0,
 dotPower:d.dotPower||1,gaugeGainMult:d.gaugeGainMult||1,
 gauge:Math.max(0,Math.min(100,state.gauge||0)),
 debuffs:[],dots:[],defendReduction:0,debuffResist:d.debuffResist||0,
+pveDmgPct:d.pveDmgPct||0,pveDmgTakenReduction:d.pveDmgTakenReduction||0,
+critDmgTakenReduction:d.critDmgTakenReduction||0,evasion:d.evasion||0,
+maxMp:d.maxMp||0,mpRegen:d.mpRegen||0,
 nextAttackMult:1,buffUntil:0,drops:null,xp:0,rewardCredits:0
 };
 }
@@ -375,6 +378,18 @@ drops.push({matId:trophy,chance:1,min:1,max:1,guaranteed:true});
 }
 return drops;
 }
+/* Свитки заточки: отдельный список (не попадает в e.drops/боевой drops, чтобы не ломать учёт обычного лута) */
+function buildHuntScrollDrops(template,elite){
+const src=template&&Array.isArray(template.scrollDrops)?template.scrollDrops:[];
+if(!src.length)return null;
+const out=[];
+src.forEach(sd=>{
+ if(!sd)return;
+ out.push(Object.assign({},sd));
+ if(elite&&!sd.guaranteed)out.push(Object.assign({},sd));
+});
+return out.length?out:null;
+}
 function startCombat(enemyId,source,isRespawn){
 if(combat&&!combat.finished){showToast(L('Бой уже идёт','Battle already in progress'));return}
 let carryLogs=null;
@@ -407,12 +422,14 @@ else{xpPenaltyMult=0.5;dropPenaltyMult=0.5;penaltyKind='half'}
 const elite=!!zone&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<ELITE_CHANCE;
 const enemy=buildCombatantFromTemplate(template,0,{elite});
 const drops=buildHuntEnemyDrops(template,source,elite);
+const scrollDrops=buildHuntScrollDrops(template,elite);
 startGeneralCombat({
 source,mode:'1v1',
 allies:[player],enemies:[enemy],
 rewardCredits:enemy.rewardCredits||0,
 xpReward:Math.max(0,Math.round(enemy.xp*xpPenaltyMult)),
 drops:drops,
+scrollDrops:scrollDrops,
 templateId:enemyId,
 isBoss:!!template.isBoss,
 isRespawn:!!isRespawn,
@@ -458,6 +475,7 @@ _castHitTimer:null,
 rewardCredits:cfg.rewardCredits||0,
 xpReward:cfg.xpReward||0,
 drops:cfg.drops||null,
+scrollDrops:cfg.scrollDrops||null,
 templateId:cfg.templateId||null,
 isBoss:!!cfg.isBoss,
 playerQueue:[...state.skillQueue],
@@ -944,18 +962,28 @@ const critBonus=opts.critBonus||0;
 const blockReduction=opts.blockReduction!=null?opts.blockReduction:0.5;
 const school=opts.school||'phys';
 const power=opts.power||1;
+const attIsPlayer=!!attacker.isPlayer,defIsPlayer=!!defender.isPlayer;
+/* Уклонение игрока: шанс до 50%, только против атак противников */
+if(!attIsPlayer&&defIsPlayer&&(defender.evasion||0)>0&&Math.random()<Math.max(0,Math.min(0.5,defender.evasion))){
+ const msg='<span class="log-block">'+formatUnitName(defender)+L(' уклонился от атаки!',' dodged the attack!')+'</span>';
+ return {msg,dmg:0,isCrit:false,hpPct:0,miss:true};
+}
 const atk=school==='magic'?(attacker.mAtk||0):(attacker.pAtk||0);
 const def=getEffectiveDefense(defender,school);
 const pen=school==='magic'?(attacker.mPen||0):(attacker.pPen||0);
-/* Упрощённый бой: промахов нет, все удары попадают в цель */
+/* Упрощённый бой: промахов нет (кроме уклонения игрока), все удары попадают в цель */
 let raw=atk*mult*power;
+if(attIsPlayer&&!defIsPlayer)raw*=(1+Math.max(0,attacker.pveDmgPct||0));
 const critChance=Math.max(0,Math.min(100,(attacker.critRate||0)/10+critBonus-(defender.critResist||0)));
 const isCrit=(Math.random()*100<critChance);
-if(isCrit)raw*=(attacker.critPower||BASE_PARAMS.critPower)/100;
-else if(defenderBlocking)raw*=(1-blockReduction);
+if(isCrit){
+ raw*=(attacker.critPower||BASE_PARAMS.critPower)/100;
+ if(defIsPlayer)raw*=(1-Math.max(0,Math.min(0.9,defender.critDmgTakenReduction||0)));
+}else if(defenderBlocking)raw*=(1-blockReduction);
 /* Резист = Def/(Def+500)*100; пробивание вычитается напрямую, без капов */
 const resistPct=def/(def+500)*100-pen;
 raw*=(1-resistPct/100);
+if(defIsPlayer)raw*=(1-Math.max(0,Math.min(0.9,defender.pveDmgTakenReduction||0)));
 const defReduction=defender.dmgTakenReduction||0;
 if(defReduction>0)raw*=(1-Math.min(0.8,defReduction));
 if(defender.isPlayer&&typeof combat!=='undefined'&&combat&&combat.currentTime<(combat.playerDefendUntil||0)){
@@ -980,17 +1008,23 @@ drops.forEach(drop=>{
 if(!drop)return;
 const validItem=drop.item?true:!!(drop.itemId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[drop.itemId]);
 const validMat=!!drop.matId&&Object.prototype.hasOwnProperty.call(MATERIALS,drop.matId);
-if(!validItem&&!validMat)return;
+const validStack=!!drop.scrollId&&typeof isStackDefId==='function'&&isStackDefId(drop.scrollId);
+if(!validItem&&!validMat&&!validStack)return;
 if(drop.guaranteed||Math.random()<Math.min(1,drop.chance*dropMult*penalty)){
 if(validItem){
 const src=drop.item||NG_CATALOG[drop.itemId];
-const item=JSON.parse(JSON.stringify(src));
+const item=normalizeItem(JSON.parse(JSON.stringify(src)));
 state.inventory.push(item);
 results.push({item:item});
 }else if(validMat){
 const qty=randInt(drop.min,drop.max);
 state.materials[drop.matId]=(state.materials[drop.matId]||0)+qty;
 results.push({matId:drop.matId,qty:qty});
+}else if(validStack){
+const min=Math.max(1,Number(drop.min)||1),max=Math.max(min,Number(drop.max)||min);
+const qty=randInt(min,max);
+addStackToInventory(drop.scrollId,qty);
+results.push({stackId:drop.scrollId,qty:qty});
 }
 }
 });
@@ -1000,18 +1034,30 @@ function dropResultsToText(dropped){
 return (dropped||[]).map(d=>{
 if(!d)return '';
 if(d.item)return (d.item.icon||'')+' '+itemDisplayName(d.item);
+if(d.stackId){
+ const def=typeof getStackDef==='function'?getStackDef(d.stackId):null;
+ const label=def?(def.icon||'')+' '+L(def.name,def.nameEn):String(d.stackId||'');
+ return label+' ×'+(d.qty||0);
+}
 const mat=MATERIALS[d.matId];
 return (mat?mat.icon+' '+tr(mat.name):String(d.matId||''))+' ×'+(d.qty||0);
 }).filter(Boolean).join(', ');
 }
-function offlineFarmExpectedHit(atk,def,pen,critChance,critPower,mult,power,dmgTakenReduction){
+function offlineFarmExpectedHit(atk,def,pen,critChance,critPower,mult,power,dmgTakenReduction,opts){
+opts=opts||{};
 const c=Math.max(0,Math.min(100,critChance||0))/100;
 const critMult=Math.max(0,(critPower||BASE_PARAMS.critPower)/100);
-let raw=(atk||0)*(mult||1)*(power||1)*(1+c*Math.max(0,critMult-1));
+const critTaken=1-Math.max(0,Math.min(0.9,opts.critDmgTakenReduction||0));
+let raw=(atk||0)*(mult||1)*(power||1)*(1+c*Math.max(0,critMult-1)*critTaken);
 const resist=((def||0)/((def||0)+500))*100-(pen||0);
 raw*=1-resist/100;
 const red=Math.max(0,Math.min(0.8,dmgTakenReduction||0));
 if(red>0)raw*=1-red;
+const pveTaken=Math.max(0,Math.min(0.9,opts.pveDmgTakenReduction||0));
+if(pveTaken>0)raw*=1-pveTaken;
+raw*=1+Math.max(0,opts.pveDmgPct||0);
+const ev=Math.max(0,Math.min(0.5,opts.evasion||0));
+if(ev>0)raw*=1-ev;
 return Math.max(1,raw);
 }
 function offlineFarmRotationDps(player,d,cls,enemy){
@@ -1047,7 +1093,7 @@ while(t<horizon&&guard++<3000){
   const mult=(chosen.baseMult||1)+(lv-1)*(chosen.perLvl||0);
   const critBonus=(lv-1)*(chosen.critBonusPerLvl||0);
   const critChance=(player.critRate||0)/10+critBonus-(enemy.critResist||0);
-  let dmg=offlineFarmExpectedHit(atk,def,pen,critChance,player.critPower,mult,power,enemy.dmgTakenReduction||0);
+  let dmg=offlineFarmExpectedHit(atk,def,pen,critChance,player.critPower,mult,power,enemy.dmgTakenReduction||0,{pveDmgPct:player.pveDmgPct||0});
   const dbl=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
   dmg*=1+Math.max(0,Math.min(0.5,dbl));
   total+=dmg;
@@ -1065,9 +1111,10 @@ while(t<horizon&&guard++<3000){
 return {dps:t>0?total/(t/1000):0,lifesteal:t>0?totalHeal/(t/1000):0};
 }
 function offlineFarmEnemyDps(enemy,player){
-/* ожидаемый физический удар врага с учётом крита/резиста — как resolveStrike, но без случайности */
+/* ожидаемый физический удар врага с учётом крита/резиста/уклонения — как resolveStrike, но без случайности */
 const dmg=offlineFarmExpectedHit(enemy.pAtk||0,player.pDef||0,enemy.pPen||0,
- ((enemy.critRate||0)/10-(player.critResist||0)),enemy.critPower,1,1,player.dmgTakenReduction||0);
+ ((enemy.critRate||0)/10-(player.critResist||0)),enemy.critPower,1,1,player.dmgTakenReduction||0,
+ {pveDmgTakenReduction:player.pveDmgTakenReduction||0,critDmgTakenReduction:player.critDmgTakenReduction||0,evasion:player.evasion||0});
 const iv=Math.max(400,enemy.attackIntervalMs||2000);
 return dmg/(iv/1000);
 }
@@ -1083,7 +1130,7 @@ const report={
  rawElapsedMs:elapsed,farmMs:farmMs,runMs:0,capMs:OFFLINE_FARM_CAP_MS,capped:elapsed>OFFLINE_FARM_CAP_MS,
  kills:0,elites:0,credits:0,xp:0,potionsUsed:0,
  levelBefore:state.level||1,levelAfter:state.level||1,levelUps:0,
- drops:{materials:{},items:{}},questsReady:[],stoppedReason:null
+ drops:{materials:{},items:{},scrolls:{}},questsReady:[],stoppedReason:null
 };
 const readyBefore={};
 Object.keys(QUESTS).forEach(qid=>{
@@ -1093,6 +1140,8 @@ Object.keys(QUESTS).forEach(qid=>{
 const enemyReg=buildCombatantFromTemplate(template,0,{elite:false});
 const enemyElite=buildCombatantFromTemplate(template,0,{elite:true});
 const regularDrops=buildHuntEnemyDrops(template,zoneId,false);
+const regularScrollDrops=buildHuntScrollDrops(template,false);
+const eliteScrollDrops=buildHuntScrollDrops(template,true);
 let cache=null;
 const refreshCache=()=>{
  const d=calcDerivedStats(state.baseStats,state.equipped);
@@ -1178,9 +1227,10 @@ while(remaining>=TICK_MS&&report.kills<safeKills&&!report.stoppedReason){
   }
  }
  const drops=isElite?buildHuntEnemyDrops(template,zoneId,true):regularDrops;
- if(drops&&drops.length){
-  for(let i=0;i<drops.length;i++){
-   const drop=drops[i];
+ const allDrops=(drops||[]).concat((isElite?eliteScrollDrops:regularScrollDrops)||[]);
+ if(allDrops.length){
+  for(let i=0;i<allDrops.length;i++){
+   const drop=allDrops[i];
    if(!drop)continue;
    const chance=drop.guaranteed?1:Math.min(1,(drop.chance||0)*cache.dropMult*dropPenalty);
    if(drop.guaranteed||(dropPenalty>0&&cache.dropMult>0&&Math.random()<chance)){
@@ -1195,6 +1245,11 @@ while(remaining>=TICK_MS&&report.kills<safeKills&&!report.stoppedReason){
      const maxQty=Math.max(minQty,Number(drop.max)||minQty);
      const qty=randInt(minQty,maxQty);
      report.drops.materials[drop.matId]=(report.drops.materials[drop.matId]||0)+qty;
+    }else if(drop.scrollId&&typeof isStackDefId==='function'&&isStackDefId(drop.scrollId)){
+     const minQty=Math.max(1,Number(drop.min)||1);
+     const maxQty=Math.max(minQty,Number(drop.max)||minQty);
+     const qty=randInt(minQty,maxQty);
+     report.drops.scrolls[drop.scrollId]=(report.drops.scrolls[drop.scrollId]||0)+qty;
     }
    }
   }
@@ -1212,7 +1267,12 @@ for(let i=0;i<itemKeys.length;i++){
  const id=itemKeys[i],count=report.drops.items[id];
  const src=(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])||null;
  if(!src)continue;
- for(let c=0;c<count;c++)state.inventory.push(JSON.parse(JSON.stringify(src)));
+ for(let c=0;c<count;c++)state.inventory.push(normalizeItem(JSON.parse(JSON.stringify(src))));
+}
+const scrollKeys=Object.keys(report.drops.scrolls||{});
+for(let i=0;i<scrollKeys.length;i++){
+ const sid=scrollKeys[i];
+ if(typeof addStackToInventory==='function')addStackToInventory(sid,report.drops.scrolls[sid]||0);
 }
 state.wins=(state.wins||0)+report.kills;
 state.fights=(state.fights||0)+report.kills+(report.stoppedReason==='death'?1:0);
@@ -1249,8 +1309,12 @@ renderBossMechanicUI();
 let dropped=[];
 if(combat.drops&&combat.drops.length>0){
 dropped=rollDrops(combat.drops,combat.dropPenaltyMult);
-if(dropped.length>0)addCombatLog('<span class="log-drop">🎁 '+dropResultsToText(dropped)+'</span>');
 }
+if(combat.scrollDrops&&combat.scrollDrops.length>0){
+const scrollLoot=rollDrops(combat.scrollDrops,combat.dropPenaltyMult);
+if(scrollLoot.length)dropped=dropped.concat(scrollLoot);
+}
+if(dropped.length>0)addCombatLog('<span class="log-drop">🎁 '+dropResultsToText(dropped)+'</span>');
 if(combat.xpReward>0){
 const resXp=addXp(combat.xpReward);
 addCombatLog('<span class="log-sys">'+L('✨ +','✨ +')+combat.xpReward+L(' опыта',' XP')+'</span>');

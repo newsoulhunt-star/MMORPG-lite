@@ -231,7 +231,7 @@ body.in-auth .container{max-width:none}
 .compact-card-boss-tag{font-size:0.58rem;color:#ff6b6b;font-weight:bold;letter-spacing:.5px;text-align:center;background:#4a1a1a;border-radius:3px;padding:1px 3px}
 .compact-card .btn,.compact-card .btn-secondary{padding:3px 6px;font-size:0.68rem;margin-top:auto}
 /* Character tabs */
-.char-tabs{flex-shrink:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
+.char-tabs{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px}
 .char-tab{background:var(--panel-light);color:var(--text);border:1px solid var(--border);padding:3px 2px;border-radius:5px;cursor:pointer;font-weight:600;font-size:0.66rem;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;text-align:center;-webkit-tap-highlight-color:transparent;white-space:nowrap}
 .char-tab .tab-icon{font-size:0.9rem;line-height:1}
 .char-tab:hover{border-color:var(--accent)}
@@ -889,3 +889,36 @@ animation:coinGlint 2.6s ease-in-out infinite}
 .or-loot-item strong{color:var(--accent);white-space:nowrap}
 .or-none,.or-note{color:var(--muted);font-size:0.66rem}
 .or-quests{font-size:0.68rem;color:#68d391;line-height:1.3}
+/* Заточка: вкладка, свечение +4+, серый предпросмотр будущих порогов */
+.equip-slot .slot-ench{position:absolute;top:0;right:1px;font-size:0.5rem;font-weight:bold;color:#ffd479;line-height:1;text-shadow:0 0 4px rgba(255,212,121,.85);pointer-events:none}
+.inv-cell .cell-ench{position:absolute;top:1px;left:2px;font-size:0.56rem;font-weight:bold;color:#ffd479;line-height:1;text-shadow:0 0 4px rgba(255,212,121,.85);pointer-events:none}
+.equip-slot.enchanted-blue,.inv-cell.enchanted-blue{border-color:#63b3ed;border-style:solid;box-shadow:0 0 6px rgba(99,179,237,.7),inset 0 0 4px rgba(99,179,237,.4)}
+.equip-slot.enchanted-gold,.inv-cell.enchanted-gold{border-color:#f6c453;border-style:solid;box-shadow:0 0 7px rgba(246,196,83,.78),inset 0 0 4px rgba(246,196,83,.4)}
+.equip-slot.enchanted-blue .slot-ench,.inv-cell.enchanted-blue .cell-ench{color:#9bd7ff;text-shadow:0 0 4px rgba(155,215,255,.9)}
+.enchant-wrap{display:flex;flex-direction:column;gap:4px;min-height:0;flex:1}
+.enchant-list{display:flex;flex-direction:column;gap:3px;max-height:26vh;overflow-y:auto;flex-shrink:0}
+.enchant-item{display:flex;align-items:center;gap:5px;width:100%;background:var(--panel-light);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:3px 6px;font-size:0.68rem;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+.enchant-item:hover{border-color:var(--accent)}
+.enchant-item.selected{border-color:var(--accent);background:#332c22}
+.enchant-item-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.enchant-item-lvl{color:#ffd479;font-weight:bold;font-variant-numeric:tabular-nums;white-space:nowrap}
+.enchant-item-eq{font-size:0.56rem;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:0 3px;white-space:nowrap}
+.enchant-empty{color:var(--muted);font-size:0.68rem;text-align:center;padding:6px}
+.enchant-level-row{font-size:0.72rem;margin-bottom:2px}
+.enchant-lvl{color:#ffd479}
+.enchant-next{color:#68d391}
+.enchant-arrow{color:var(--muted)}
+.enchant-equipped{font-size:0.62rem;color:var(--muted);margin-bottom:2px}
+.enchant-chance-row,.enchant-scroll-row{font-size:0.66rem;margin:1px 0;overflow-wrap:anywhere}
+.enchant-chance{color:#68d391}
+.enchant-chance.risky{color:#ff8b8b}
+.enchant-have.ok{color:#68d391}
+.enchant-have.lack{color:#ff8b8b}
+.enchant-preview{font-size:0.64rem;background:rgba(255,255,255,.03);border:1px solid var(--border);border-left:2px solid var(--accent);border-radius:4px;padding:2px 5px;margin:2px 0;line-height:1.35;overflow-wrap:anywhere}
+.enchant-tier-preview{border-left-color:#b794f4}
+.enchant-notice{font-size:0.64rem;border-radius:4px;padding:3px 5px;margin:2px 0;line-height:1.35;border:1px solid;overflow-wrap:anywhere}
+.enchant-safe{color:#9ae6b4;border-color:#2f6b4f;background:rgba(47,107,79,.18)}
+.enchant-danger{color:#feb2b2;border-color:#8f2626;background:rgba(143,38,38,.2)}
+.enchant-warn{color:#fbd38d;border-color:#7a6437;background:rgba(122,100,55,.18)}
+.enchant-desc{margin-top:4px;font-size:0.68rem;color:var(--text);line-height:1.4}
+.enchant-desc .enchant-future{color:var(--muted);opacity:.55}
