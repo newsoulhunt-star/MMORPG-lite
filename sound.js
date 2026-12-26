@@ -209,11 +209,18 @@ for(let i=0;i<units.length;i++){
  /* После пересборки DOM (например, призыв адда боссом) возвращаем активный замах на новый узел */
  const sw=unit._swing;
  if(sw&&!sw.done){
+  if(sw.anim){try{sw.anim.cancel()}catch(e){}sw.anim=null}
+  sw.waapi=false;
   sw.unitEl=el;
   sw.poseEl=sw.kind==='weapon'?el.querySelector('.cu-weapon'):el.querySelector('.cu-body');
   sw._lastTransform=null;
   if(sw.side==='right')el.classList.add('attacking-right');else el.classList.add('attacking-left');
   applyUnitSwingPose(unit,el,(combatNow()-sw.start)/Math.max(1,sw.dur||1));
+ }else if(sw&&sw.done){
+  sw.unitEl=el;
+  sw.poseEl=sw.kind==='weapon'?el.querySelector('.cu-weapon'):el.querySelector('.cu-body');
+  const endPose=swingPhasePose(sw,1);
+  if(sw.poseEl)sw.poseEl.style.transform=swingTransform(endPose);
  }
 }
 }
@@ -247,6 +254,44 @@ function swingPhasePose(sw,p){
  }
  return pose;
 }
+function swingTransform(pose){
+return 'translate3d('+pose.x.toFixed(2)+'px,'+pose.y.toFixed(2)+'px,0) rotate('+pose.rot.toFixed(2)+'deg) scale('+pose.scale.toFixed(3)+')';
+}
+/* Ключевые кадры для Web Animations API: сэмплируем кривую фаз с частотой ~60 Гц плюс
+   точные границы фаз (18%/78%/100%), чтобы композитор вёл transform без участия main-thread rAF.
+   Плотная сетка исключает «ломаные» линейные отрезки между редкими кадрами. */
+function swingKeyframes(sw){
+ const dur=Math.max(1,Number(sw.dur)||1);
+ const parts=Math.max(2,Math.ceil(dur/(1000/60)));
+ const offsets=[0,0.18,0.78,1];
+ for(let i=1;i<parts;i++)offsets.push(i/parts);
+ offsets.sort((a,b)=>a-b);
+ const frames=[];let last=-1;
+ for(let i=0;i<offsets.length;i++){
+  const p=offsets[i];
+  const q=Math.round(p*10000)/10000;
+  if(q===last)continue;
+  last=q;
+  frames.push({offset:q,transform:swingTransform(swingPhasePose(sw,p))});
+ }
+ return frames;
+}
+function startSwingAnimation(unit,el,sw){
+ const poseEl=sw&&sw.poseEl;
+ if(!poseEl||typeof poseEl.animate!=='function'){if(sw)sw.waapi=false;return false}
+ try{
+  if(sw.anim)sw.anim.cancel();
+  sw.anim=poseEl.animate(swingKeyframes(sw),{duration:Math.max(1,sw.dur),easing:'linear',fill:'forwards'});
+  sw.waapi=true;
+  return true;
+ }catch(e){
+  sw.waapi=false;sw.anim=null;return false;
+ }
+}
+function cancelSwingAnim(unit){
+ const sw=unit&&unit._swing;
+ if(sw&&sw.anim){try{sw.anim.cancel()}catch(e){}sw.anim=null;sw.waapi=false}
+}
 function applyUnitSwingPose(unit,el,p){
  const sw=unit&&unit._swing;
  if(!sw)return;
@@ -255,7 +300,7 @@ function applyUnitSwingPose(unit,el,p){
  unit._swingPose=pose;
  const poseEl=sw.poseEl||(sw.poseEl=sw.kind==='weapon'?el.querySelector('.cu-weapon'):el.querySelector('.cu-body'));
  if(poseEl){
-  const transform='translate3d('+pose.x.toFixed(2)+'px,'+pose.y.toFixed(2)+'px,0) rotate('+pose.rot.toFixed(2)+'deg) scale('+pose.scale.toFixed(3)+')';
+  const transform=swingTransform(pose);
   if(sw._lastTransform!==transform){sw._lastTransform=transform;poseEl.style.transform=transform;}
  }
  const striking=clamped>=0.78&&clamped<1;
@@ -271,21 +316,40 @@ function updateCombatAnimations(now){
   const unit=units[i];
   const sw=unit&&unit._swing;
   if(!sw||sw.done)continue;
-  if(unit.hp<=0){unit._swing=null;unit._swingPose=null;unit._swingKind=null;continue}
+  if(unit.hp<=0){cancelSwingAnim(unit);unit._swing=null;unit._swingPose=null;unit._swingKind=null;continue}
   const el=sw.unitEl&&sw.unitEl.isConnected?sw.unitEl:getCombatUnitEl(unit);
-  if(!el||!el.isConnected){unit._swing=null;unit._swingPose=null;unit._swingKind=null;continue}
-  if(sw.unitEl!==el){
+  if(!el||!el.isConnected){cancelSwingAnim(unit);unit._swing=null;unit._swingPose=null;unit._swingKind=null;continue}
+  if(sw.unitEl!==el||(sw.poseEl&&!sw.poseEl.isConnected)){
+   cancelSwingAnim(unit);
    sw.unitEl=el;
    sw.poseEl=sw.kind==='weapon'?el.querySelector('.cu-weapon'):el.querySelector('.cu-body');
    sw._lastTransform=null;
   }
   const p=(now-sw.start)/Math.max(1,sw.dur||1);
-  if(p>=1){
+  const clamped=Math.max(0,Math.min(1,p));
+  if(sw.waapi){
+   /* Композиторная WAAPI-анимация двигает transform сама; JS только переключает вспышку выпада. */
+   if(clamped>=1){
+    sw.done=true;
+    const hitTf=swingTransform(sw.hit);
+    if(sw.poseEl)sw.poseEl.style.transform=hitTf;
+    sw._lastTransform=hitTf;
+    if(sw.anim){try{sw.anim.cancel()}catch(e){}sw.anim=null}
+    sw.waapi=false;
+    if(sw.striking){sw.striking=false;el.classList.remove('swing-striking')}
+    unit._swingPose={x:sw.hit.x,y:sw.hit.y,rot:sw.hit.rot,scale:sw.hit.scale};
+    continue;
+   }
+   const striking=clamped>=0.78;
+   if(striking!==!!sw.striking){sw.striking=striking;el.classList.toggle('swing-striking',striking)}
+   continue;
+  }
+  if(clamped>=1){
    applyUnitSwingPose(unit,el,1);
    sw.done=true;
    continue;
   }
-  applyUnitSwingPose(unit,el,p);
+  applyUnitSwingPose(unit,el,clamped);
  }
 }
 function scheduleAttackSwing(unit,isPlayerSide,durationMs){
@@ -306,7 +370,14 @@ function scheduleAttackSwing(unit,isPlayerSide,durationMs){
  const geo=unit._geo||null;
  const weapon=el.querySelector('.cu-weapon');
  const prevKind=unit._swingKind;
- const prev=unit._swingPose?{x:unit._swingPose.x,y:unit._swingPose.y,rot:unit._swingPose.rot,scale:unit._swingPose.scale}:null;
+ const prevSwing=unit._swing;
+ let prev=null;
+ if(prevSwing&&prevSwing.kind===prevKind){
+  const prevP=Math.max(0,Math.min(1,(now-prevSwing.start)/Math.max(1,prevSwing.dur||1)));
+  const pp=swingPhasePose(prevSwing,prevP);
+  prev={x:pp.x,y:pp.y,rot:pp.rot,scale:pp.scale};
+ }
+ if(prevSwing&&prevSwing.anim){try{prevSwing.anim.cancel()}catch(e){}prevSwing.anim=null;prevSwing.waapi=false}
  if(weapon){
   const wr=(geo&&geo.weapon)||null;
   const wrW=wr?wr.width:0,wrH=wr?wr.height:0;
@@ -364,6 +435,7 @@ function scheduleAttackSwing(unit,isPlayerSide,durationMs){
  if(typeof combat==='undefined'||!combat||!el.isConnected)return;
  el.classList.add(isPlayerSide?'attacking-right':'attacking-left');
  applyUnitSwingPose(unit,el,0);
+ startSwingAnimation(unit,el,unit._swing);
 }
 function unitContactPoint(el,useAim){
 const av=el.querySelector('.cu-avatar')||el;
@@ -402,6 +474,7 @@ const b=el.querySelector('.cu-body');if(b)b.style.transform='';
 }
 /* Снимает только анимацию атаки (чтобы умерший не замахивался, но импакт/шейк успели проиграться) */
 function cancelUnitAttackAnimation(unit){
+cancelSwingAnim(unit);
 const id=unit&&unit.id?unit.id:unit;
 if(!id)return;
 const el=document.querySelector('[data-combat-id="'+id+'"]');
@@ -413,6 +486,7 @@ if(unit&&typeof unit==='object'){
 }
 /* Снимает анимацию атаки/получения урона с умершего юнита */
 function cancelUnitAnimation(unit){
+cancelSwingAnim(unit);
 const id=unit&&unit.id?unit.id:unit;
 if(!id)return;
 const el=document.querySelector('[data-combat-id="'+id+'"]');
@@ -423,6 +497,11 @@ if(unit&&typeof unit==='object'){
 }
 }
 function clearCombatAnimations(){
+if(typeof combat!=='undefined'&&combat){
+combat.allies.concat(combat.enemies).forEach(u=>cancelSwingAnim(u));
+}
+const castFillEl=document.getElementById('combat-cast-fill');
+if(castFillEl&&castFillEl._castAnim){try{castFillEl._castAnim.cancel()}catch(e){}castFillEl._castAnim=null;castFillEl._castPending=null}
 document.querySelectorAll('.combat-unit').forEach(el=>{
 el.classList.remove('attacking-left','attacking-right','swing-striking','hit-shake','hit-flash','hit-alt');
 el._hitAlt=false;

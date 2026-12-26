@@ -694,14 +694,18 @@ function updateCombatCast(){
 const box=document.getElementById('combat-cast');
 if(!box)return;
 const pending=combat&&!combat.finished?combat.playerPending:null;
+const fillEl=document.getElementById('combat-cast-fill');
 if(!pending||!pending.sk){
 if(!box.classList.contains('hidden'))box.classList.add('hidden');
+if(fillEl&&fillEl._castAnim){
+ try{fillEl._castAnim.cancel()}catch(e){}
+ fillEl._castAnim=null;fillEl._castPending=null;
+}
 return;
 }
 if(box.classList.contains('hidden'))box.classList.remove('hidden');
 const iconEl=document.getElementById('combat-cast-icon');
 const nameEl=document.getElementById('combat-cast-name');
-const fillEl=document.getElementById('combat-cast-fill');
 const timeEl=document.getElementById('combat-cast-time');
 if(iconEl&&iconEl.textContent!==pending.sk.icon)iconEl.textContent=pending.sk.icon;
 const skName=tr(pending.sk.name);
@@ -709,17 +713,39 @@ if(nameEl&&nameEl.textContent!==skName)nameEl.textContent=skName;
 const dur=Math.max(1,pending.duration||1);
 /* В бою полоска ведётся от реального времени старта каста (совпадает с анимацией замаха и тиком удара),
    в ручных тестах без запущенного цикла — от детерминированного combat.currentTime. */
+const realTime=!!(combat.tickTimer&&pending.startReal!=null);
 let elapsed;
-if(combat.tickTimer&&pending.startReal!=null){
+if(realTime){
 elapsed=Math.max(0,Math.min(dur,combatNow()-pending.startReal));
 }else{
 elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
 }
 const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
-/* Полоска растягивается через transform (GPU, без пересчёта layout каждый кадр) */
+/* В браузере прогресс каста ведёт композиторная WAAPI-анимация transform:scaleX (без записи стиля
+   каждый кадр из rAF). Если Element.animate недоступен/боя нет в реальном времени — fallback на style.transform. */
 if(fillEl){
- const sx='scaleX('+(pct/100).toFixed(4)+')';
- if(fillEl.style.transform!==sx)fillEl.style.transform=sx;
+ let animDriven=false;
+ if(realTime&&typeof fillEl.animate==='function'){
+  if(fillEl._castPending!==pending||!fillEl._castAnim){
+   if(fillEl._castAnim){try{fillEl._castAnim.cancel()}catch(e){}fillEl._castAnim=null}
+   fillEl._castPending=pending;
+   try{
+    const anim=fillEl.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:dur,easing:'linear',fill:'forwards'});
+    try{anim.currentTime=elapsed}catch(e){}
+    fillEl._castAnim=anim;
+    animDriven=true;
+   }catch(e){fillEl._castAnim=null;fillEl._castPending=null;}
+  }else{
+   animDriven=true;
+  }
+ }else if(fillEl._castAnim||fillEl._castPending){
+  if(fillEl._castAnim){try{fillEl._castAnim.cancel()}catch(e){}}
+  fillEl._castAnim=null;fillEl._castPending=null;
+ }
+ if(!animDriven){
+  const sx='scaleX('+(pct/100).toFixed(4)+')';
+  if(fillEl.style.transform!==sx)fillEl.style.transform=sx;
+ }
 }
 if(timeEl){
  const txt=(Math.max(0,dur-elapsed)/1000).toFixed(1)+L('с','s');
