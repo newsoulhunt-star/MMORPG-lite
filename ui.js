@@ -1035,6 +1035,9 @@ function renderShop(){
  getShopOffers(def.id,shopTab).forEach(offer=>{
   const btn=document.createElement('button');
   btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
+  btn.setAttribute('data-offer-id',offer.id);
+  btn.setAttribute('data-item-type',getItemTradeType(offer));
+  btn.setAttribute('data-grade',getOfferGrade(offer)||'');
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
   btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
   grid.appendChild(btn);
@@ -1105,13 +1108,17 @@ renderMaterialsStrip('workshop-materials');
 const grid=document.getElementById('workshop-recipe-grid');
 if(!grid)return;
 grid.innerHTML='';
-const recipes=Array.isArray(n.recipes)?n.recipes:[];
+const recipes=sortRecipesByTypeAndGrade(Array.isArray(n.recipes)?n.recipes:[]);
 recipes.forEach(recipe=>{
+const item=getRecipeDisplayItem(recipe);
 const canCraft=canCraftRecipe(recipe);
 const btn=document.createElement('button');
 btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
+btn.setAttribute('data-recipe-id',recipe.id);
+btn.setAttribute('data-item-type',getItemTradeType(item));
+btn.setAttribute('data-grade',item.grade||'');
 btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop()};
-btn.innerHTML='<span class="ci-icon">'+recipe.icon+'</span><span class="ci-name">'+tr(recipe.name)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
+btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-name">'+itemDisplayName(item)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });
 const detail=document.getElementById('workshop-detail');
@@ -1134,13 +1141,14 @@ return '<span class="recipe-cost-item '+cls+'">'+icon+' '+name+': '+have+'/'+nee
 let sourceHtml='';
 if(r.sourceItemId){
 const src=NG_CATALOG[r.sourceItemId];const have=countRecipeSource(r);
-sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?src.icon+' '+itemDisplayName(src):r.sourceItemId)+': '+have+'/1</span>';
+sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon')+' '+itemDisplayName(src):r.sourceItemId)+': '+have+'/1</span>';
 }
 const goldCost=getRecipeGold(r);
 const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
 const resultItem=typeof r.result==='string'?NG_CATALOG[r.result]:r.result;
+const displayItem=getRecipeDisplayItem(r);
 detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+r.icon+'</span><span class="item-detail-title">'+tr(r.name)+'</span></div>'+
+detail.innerHTML='<div class="item-detail-head">'+iconWithGradeHtml(displayItem.icon,displayItem.grade,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(displayItem)+'</span></div>'+
 '<div>'+tr(r.desc)+'</div>'+
 '<div style="color:var(--accent)">'+itemDescHtml(resultItem)+'</div>'+
 '<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+sourceHtml+costHtml+goldHtml+'</div>'+

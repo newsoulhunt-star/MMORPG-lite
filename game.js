@@ -508,6 +508,39 @@ if(r)return r;
 return null;
 }
 function getRecipeGold(recipe){return recipe?Math.max(0,Number(recipe.gold!=null?recipe.gold:recipe.goldCost)||0):0}
+function getRecipeResultItem(recipe){
+ if(!recipe)return null;
+ if(recipe.result&&typeof recipe.result==='object')return recipe.result;
+ if(typeof recipe.result==='string'&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[recipe.result])return NG_CATALOG[recipe.result];
+ return null;
+}
+function getRecipeGrade(recipe){
+ if(!recipe)return null;
+ const res=getRecipeResultItem(recipe);
+ if(res&&res.grade)return normalizeGrade(res.grade);
+ if(recipe.grade)return normalizeGrade(recipe.grade);
+ if(recipe.sourceItemId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[recipe.sourceItemId])return getItemGrade(NG_CATALOG[recipe.sourceItemId]);
+ return null;
+}
+function getRecipeDisplayItem(recipe){
+ if(!recipe)return null;
+ const res=getRecipeResultItem(recipe);
+ return {
+  id:recipe.id,
+  name:recipe.name||(res&&res.name)||'',
+  nameEn:recipe.nameEn||(res&&res.nameEn)||'',
+  icon:(res&&res.icon)||recipe.icon||'',
+  grade:getRecipeGrade(recipe),
+  slot:(res&&res.slot)||recipe.slot,
+  armorType:(res&&res.armorType)||recipe.armorType,
+  weaponType:(res&&res.weaponType)||recipe.weaponType
+ };
+}
+function sortRecipesByTypeAndGrade(recipes){
+ return (Array.isArray(recipes)?recipes:[]).map((recipe,idx)=>({recipe,idx,item:getRecipeDisplayItem(recipe)}))
+  .sort((a,b)=>compareTradeItems(a.item,b.item)||a.idx-b.idx)
+  .map(x=>x.recipe);
+}
 function countRecipeSource(recipe){
  if(!recipe||!recipe.sourceItemId)return 0;
  return (state.inventory||[]).filter(it=>it&&getItemBaseId(it)===recipe.sourceItemId).length;
@@ -590,9 +623,14 @@ function getShopOfferTab(offer){
  if(slot==='weapon2'||slot==='shield')return 'shield';
  return 'armor';
 }
+function sortShopOffersByTypeAndGrade(offers){
+ return (Array.isArray(offers)?offers:[]).map((offer,idx)=>({offer,idx,item:getTradeSortItem(offer)}))
+  .sort((a,b)=>compareTradeItems(a.item,b.item)||a.idx-b.idx)
+  .map(x=>x.offer);
+}
 function getShopOffers(vendorId,tabId){
  const all=SHOP_ITEMS.concat(typeof ENCHANT_SHOP_OFFERS!=='undefined'?ENCHANT_SHOP_OFFERS:[]);
- return all.filter(o=>getShopOfferVendor(o)===vendorId&&getShopOfferTab(o)===tabId);
+ return sortShopOffersByTypeAndGrade(all.filter(o=>getShopOfferVendor(o)===vendorId&&getShopOfferTab(o)===tabId));
 }
 function getShopVendorDef(id){return SHOP_VENDORS[id]||SHOP_VENDORS.wonder}
 function openShopVendor(vendorId){

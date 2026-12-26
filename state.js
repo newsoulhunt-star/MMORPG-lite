@@ -204,6 +204,41 @@ function iconWithGradeHtml(icon,grade,iconClass){
 function itemIconHtml(item,iconClass){
  return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass);
 }
+/* ============ ЕДИНЫЙ ПОРЯДОК ПРЕДМЕТОВ В ТОРГОВЛЕ И КРАФТЕ ============ */
+const TRADE_TYPE_ORDER=['light','heavy','robe','weapon','jewelry','other'];
+function getTradeSortItem(entry){
+ return entry&&entry.item&&typeof entry.item==='object'?entry.item:entry;
+}
+function getItemTradeType(entry){
+ const item=getTradeSortItem(entry);
+ if(!item||typeof item!=='object')return 'other';
+ if(item.weaponType||item.slot==='weapon1'||item.slot==='weapon2'||(typeof isShieldItem==='function'&&isShieldItem(item)))return 'weapon';
+ if(typeof isArmorItem==='function'&&isArmorItem(item)){
+  const at=getArmorType(item);
+  if(at==='heavy')return 'heavy';
+  if(at==='magic')return 'robe';
+  return 'light';
+ }
+ const slot=item.slot;
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','talisman'].indexOf(slot)>=0)return 'jewelry';
+ return 'other';
+}
+function getTradeTypeRank(entry){
+ const idx=TRADE_TYPE_ORDER.indexOf(getItemTradeType(entry));
+ return idx>=0?idx:TRADE_TYPE_ORDER.length;
+}
+function getTradeGradeRank(entry){
+ const item=getTradeSortItem(entry);
+ const grade=getItemGrade(item);
+ if(!grade)return -1;
+ const idx=typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.indexOf(grade):-1;
+ return idx>=0?idx:(typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length:99);
+}
+function compareTradeItems(a,b){
+ const ta=getTradeTypeRank(a),tb=getTradeTypeRank(b);
+ if(ta!==tb)return ta-tb;
+ return getTradeGradeRank(a)-getTradeGradeRank(b);
+}
 /* ============ ЗАТОЧКА: ХЕЛПЕРЫ ПРЕДМЕТОВ ============ */
 let ENCHANT_UID_SEQ=0;
 function makeItemUid(){

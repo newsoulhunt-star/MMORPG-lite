@@ -437,11 +437,32 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(w.document.getElementById('mine-skill-info').textContent.includes('Навык «Добыча руды»')&&w.document.getElementById('mine-ore-list').textContent.includes('Руды пока нет.'),'шахта: навык сохранён, список руды показывает пустое состояние (RU)');
  w.enterCityLocation('craft');w.openCraftNpc('crafter');
  assert(w.document.getElementById('workshop-recipe-grid').children.length===30&&w.document.getElementById('workshop-detail').textContent.includes('Нажмите на рецепт.')&&w.document.getElementById('workshop-materials').querySelectorAll('.mat-chip').length===5,'мастерская крафтера: 30 рецептов, полоса из 5 материалов (RU)');
+ const recipeBtns=[...w.document.getElementById('workshop-recipe-grid').children];
+ const recipeTypes=recipeBtns.map(b=>b.getAttribute('data-item-type'));
+ const recipeGrades=recipeBtns.map(b=>b.getAttribute('data-grade'));
+ assert(recipeTypes.slice(0,25).every(t=>t==='light')&&recipeTypes.slice(25).every(t=>t==='weapon')&&recipeGrades.slice(0,25).join(',')==='NG,NG,NG,NG,NG,D,D,D,D,D,C,C,C,C,C,B,B,B,B,B,A,A,A,A,A'&&recipeGrades.slice(25).join(',')==='NG,D,C,B,A','рецепты крафтера идут по типам (лайт → оружие) и по грейдам NG→A');
+ assert(recipeBtns.every(b=>b.querySelector('.ci-icon')&&b.querySelector('.grade-badge')&&b.querySelector('.grade-badge').textContent===b.getAttribute('data-grade')&&b.querySelector('.ci-name').textContent.startsWith('['+b.getAttribute('data-grade')+'] ')),'у всех рецептов крафтера грейд показан на иконке и префиксом [Грейд] в названии');
+ recipeBtns[0].click();
+ const craftDetail=w.document.getElementById('workshop-detail');
+ assert(craftDetail.querySelector('.item-detail-head .grade-badge')&&craftDetail.querySelector('.item-detail-head .grade-badge').textContent==='NG'&&craftDetail.querySelector('.item-detail-title').textContent.startsWith('[NG] ')&&craftDetail.querySelector('.recipe-cost-item .grade-badge'),'детали рецепта и исходного предмета показывают грейд на иконках и в названии');
+ const synthRecipes=ev(`sortRecipesByTypeAndGrade([
+  {id:'w1',result:{name:'Меч',nameEn:'Sword',icon:'🗡',slot:'weapon1',weaponType:'sword',grade:'A'}},
+  {id:'r1',result:{name:'Роба',nameEn:'Robe',icon:'👕',slot:'armor',armorType:'magic',grade:'NG'}},
+  {id:'h1',result:{name:'Лат',nameEn:'Plate',icon:'👕',slot:'armor',armorType:'heavy',grade:'D'}},
+  {id:'l1',result:{name:'Кожа',nameEn:'Leather',icon:'👕',slot:'armor',armorType:'light',grade:'C'}},
+  {id:'l0',result:{name:'Ткань',nameEn:'Cloth',icon:'👕',slot:'armor',armorType:'light',grade:'NG'}}
+ ]).map(r=>r.id)`);
+ assert(synthRecipes.join(',')==='l0,l1,h1,r1,w1','рецепты сортируются по типам light/heavy/robe/weapon и грейдам');
  ev("CRAFTER_RECIPES.push({id:'test_r',name:'Тест',nameEn:'Test',icon:'⚙',desc:'Тест',descEn:'Test',cost:{future_mat:2},result:{id:'test_res',name:'Кольцо',nameEn:'Ring',icon:'💍',slot:'ring',grade:'NG'}});craftRecipeSelected='test_r';renderWorkshop();");
+ const testRecipeBtn=[...w.document.getElementById('workshop-recipe-grid').children].find(b=>b.getAttribute('data-recipe-id')==='test_r');
+ assert(!!testRecipeBtn&&testRecipeBtn.querySelector('.grade-badge')&&testRecipeBtn.querySelector('.grade-badge').textContent==='NG','у синтетического рецепта с result-объектом грейд берётся из результата');
  assert(w.document.getElementById('workshop-detail').textContent.includes('future_mat')&&w.document.getElementById('workshop-detail').textContent.includes('0/2'),'рецепт с будущим материалом рендерится без падения');
  ev("CRAFTER_RECIPES.pop();craftRecipeSelected=null;renderWorkshop();");
  w.openCraftNpc('alchemist');
  assert(w.document.getElementById('workshop-recipe-grid').children.length===0&&w.document.getElementById('workshop-detail').textContent.includes('Рецептов пока нет.'),'мастерская алхимика: пустые рецепты (RU)');
+ w.openCraftNpc('jeweler');
+ const jewelBtns=[...w.document.getElementById('workshop-recipe-grid').children];
+ assert(jewelBtns.length===15&&jewelBtns.every(b=>b.querySelector('.grade-badge'))&&jewelBtns.map(b=>b.getAttribute('data-grade')).join(',')==='NG,NG,NG,D,D,D,C,C,C,B,B,B,A,A,A','мастерская ювелира: 15 рецептов с грейдами на иконках по порядку NG→A');
  w.setLang('en');
  w.openCharacter();w.switchInvSubTab('materials');
  w.document.getElementById('inv-grid').querySelector('.inv-cell').click();
@@ -451,6 +472,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(w.document.getElementById('mine-ore-list').textContent.includes('No ores yet.')&&!cyr.test(w.document.getElementById('screen-mine').textContent),'шахта EN без кириллицы');
  w.enterCityLocation('craft');w.openCraftNpc('crafter');
  assert(w.document.getElementById('workshop-recipe-grid').children.length===30&&w.document.getElementById('workshop-materials').querySelectorAll('.mat-chip').length===5&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская крафтера EN без кириллицы');
+ assert([...w.document.getElementById('workshop-recipe-grid').children].every(b=>b.querySelector('.grade-badge')&&b.querySelector('.ci-name').textContent.includes('['+b.getAttribute('data-grade')+'] ')),'мастерская крафтера EN: грейды на иконках и в названиях без кириллицы');
  w.openCraftNpc('alchemist');
  assert(w.document.getElementById('workshop-detail').textContent.includes('No recipes yet.')&&!cyr.test(w.document.getElementById('screen-workshop').textContent),'мастерская алхимика EN без кириллицы');
  assert(errs.length===0,'нет ошибок в состояниях материалов/мастерской: '+errs.join(' | '));
