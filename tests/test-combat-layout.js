@@ -40,7 +40,8 @@ assert(pUnit.classList.contains('attacking-right'),'анимация удара 
 assert(pUnit.style.getPropertyValue('--atk-dur')==='1800ms','анимация длится 1800 мс — ровно время применения умения (сейчас '+pUnit.style.getPropertyValue('--atk-dur')+')');
 assert(eUnit.classList.contains('attacking-left')&&eUnit.style.getPropertyValue('--atk-dur')==='2800ms','крыса тоже анимирует удар 2800 мс');
 assert(ev('typeof updateCombatAnimations')==='function'&&ev('typeof swingPhasePose')==='function','анимация удара ведётся rAF и подстраивается под длительность каста');
-assert(css.includes('.combat-unit.swing-striking .cu-weapon{filter:')&&!css.includes('@keyframes weaponSwingRight')&&!css.includes('@keyframes bodySwingLeft'),'плавная rAF-анимация без рывков старых keyframes + вспышка удара');
+assert(css.includes('.combat-unit.swing-striking .cu-avatar::before{animation:strikeFlash')&&!css.includes('@keyframes weaponSwingRight')&&!css.includes('@keyframes bodySwingLeft'),'плавная rAF-анимация без старых keyframes + дешёвая вспышка удара');
+assert(!css.includes('.cu-weapon{transition:filter')&&!css.includes('.combat-unit.swing-striking .cu-weapon{filter:'),'анимация не трогает filter/box-shadow огромных emoji-слоёв');
 assert(!css.includes('.combat-unit.attacking-right .cu-body{animation'),'модель персонажа в атаке не двигается');
 assert(css.includes('.cu-weapon{position:absolute;right:6%;top:36%;z-index:15')&&css.includes('.cu-weapon{position:absolute;right:6%;top:36%;z-index:15;line-height:1;font-size:min(24vh,12vw,9rem)')&&css.includes('.combat-unit.is-player .cu-weapon{font-size:min(36vh,18vw,13.5rem)'),'топор увеличен в 1.5 раза и вынесен над карточкой (z-index)');
 assert(pUnit.querySelector('.cu-weapon')&&!pUnit.querySelector('.cu-avatar .cu-weapon'),'топор вне обрезки аватара и может улетать на карточку врага');
@@ -51,9 +52,13 @@ assert(weaponPose0&&weaponPose0.includes('rotate(-8'),'в старте зама�
 assert(!!ev('combat.allies[0]._swing'),'состояние замаха хранится у юнита');
 ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur*0.9)');
 const weaponPoseStrike=pW.style.transform;
-assert(weaponPoseStrike!==weaponPose0&&weaponPoseStrike.includes('translate('),'rAF двигает оружие к цели по фазе каста: '+weaponPoseStrike);
+assert(weaponPoseStrike!==weaponPose0&&weaponPoseStrike.includes('translate3d('),'rAF двигает оружие к цели по фазе каста: '+weaponPoseStrike);
+ev('updateCombatAnimations(combat.allies[0]._swing.start+combat.allies[0]._swing.dur)');
+assert(ev('combat.allies[0]._swing.done')===true,'после удара rAF-анимация останавливает покадровую работу в простое (sw.done)');
+assert(!/combat-cast-fill[^>]*style="width:0%"/.test(html),'инлайн width:0% снят и не конфликтует с transform-полоской каста');
+assert(typeof w.cacheCombatGeometry==='function'&&!!ev('combat.enemies[0]._geo')&&!!ev('document.querySelector(\'[data-combat-id="rat_0"]\')._geo'),'геометрия боя закэширована заранее — удары не вызывают layout');
 assert(pUnit.querySelector('.cu-weapon-glyph')&&css.includes('.cu-weapon-glyph{display:inline-block;line-height:1;transform:scaleX(-1)}'),'топор отзеркален и бьёт лезвием вперёд');
-assert(css.includes('.combat-cast-fill{display:block;height:100%;width:0%')&&!css.includes('.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);transition:width'),'полоска каста без ступенчатого CSS-перехода — её ведёт rAF');
+assert(css.includes('.combat-cast-fill{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:transform}')&&!css.includes('.combat-cast-fill{display:block;height:100%;width:0%'),'полоска каста растягивается GPU-transform без layout-перехода');
 assert(typeof w.requestAnimationFrame==='function'&&ev('typeof startCastLoop')==='function','цикл плавной отрисовки каста существует');
 const hpBefore=ev('combat.enemies[0].hp');
 /* До прихода тайминга удара урона/лога нет */
@@ -65,8 +70,8 @@ assert(ev('combat.currentTime')===1800 && ev('combat.enemies[0].hp')<hpBefore,'�
 assert(ev('combat.logs.length')===2 && ev('combat.logs[1]').includes('Крыса'),'лог боя записан в момент удара');
 assert(pUnit.classList.contains('attacking-right'),'в момент удара игрок рубит');
 assert(eUnit.classList.contains('hit-shake'),'цель вздрагивает в момент удара');
-assert(css.includes('@keyframes hitShake')&&css.includes('translateX(calc(var(--shake,4px) * -1))')&&css.includes('.combat-unit.hit-shake.hit-flash .cu-avatar{animation:hitShake 0.3s cubic-bezier(.36,.07,.19,.97),hitFlash 0.3s ease}'),'иконка карточки делает бамп+вспышку одной анимацией от --shake (flash не перезаписывает shake)');
-assert(css.includes('.combat-unit.hit-shake .cu-avatar{animation:hitShake')&&!css.includes('.combat-unit.hit-flash{animation:'),'анимация тряски/вспышки на рамке-иконке .cu-avatar');
+assert(css.includes('@keyframes hitShake')&&css.includes('translateX(calc(var(--shake,4px) * -1))')&&css.includes('.combat-unit.hit-shake .cu-avatar{animation:hitShake 0.3s cubic-bezier(.36,.07,.19,.97)}')&&css.includes('.combat-unit.hit-shake.hit-alt .cu-avatar{animation:hitShakeAlt 0.3s'),'тряска от --shake перезапускается alt-анимацией без принудительного reflow');
+assert(css.includes('.combat-unit.hit-flash .cu-avatar::after{animation:hitFlash .28s ease-out}')&&css.includes('@keyframes hitFlash{0%{opacity:0}18%{opacity:1}')&&!css.includes('box-shadow:inset 0 0 0 999px'),'вспышка урона — opacity-слой поверх иконки, а не тяжёлый inset box-shadow');
 const shakeHit=parseFloat(eUnit.style.getPropertyValue('--shake'));
 assert(shakeHit>0&&shakeHit<=18,'сила шейка от % потерянного HP: '+shakeHit+'px');
 const impacts=eUnit.querySelectorAll('.cu-impact');
@@ -93,21 +98,22 @@ assert(css.includes('@keyframes impactCore')&&css.includes('@keyframes impactRin
 /* Панель каста и слоты умений */
 assert(!!$('combat-cast')&&!$('combat-cast').classList.contains('hidden'),'панель применяемого умения видна');
 assert($('combat-cast-icon').textContent==='⚔'&&$('combat-cast-name').textContent==='Разрубающий удар','показаны иконка и название умения');
-const fill0=parseFloat($('combat-cast-fill').style.width);
+const castFillPct=()=>{const m=/scaleX\(([-\d.]+)\)/.exec($('combat-cast-fill').style.transform||'');return m?parseFloat(m[1])*100:NaN};
+const fill0=castFillPct();
 assert(fill0===0,'новый каст стартует с 0% сразу в момент удара (без паузы-рассинхрона): '+fill0);
 assert($('combat-cast').classList.contains('cast-hit'),'панель каста коротко вспыхивает в момент применения умения');
 for(let i=0;i<4;i++)ev('combatTick()');
-const fillMid=parseFloat($('combat-cast-fill').style.width);
-assert(fillMid>44&&fillMid<45,'полоска нового каста заполняется по прошедшему времени: '+fillMid+'% (800 из 1800 мс)');
+const fillMid=castFillPct();
+assert(fillMid>44&&fillMid<45,'полоска нового каста заполняется по прошедшему времени (transform scaleX): '+fillMid+'% (800 из 1800 мс)');
 assert($('combat-cast-time').textContent.endsWith('с'),'таймер каста отображается: '+$('combat-cast-time').textContent);
 /* Перед ударом прогресс доходит почти до 100%, а на тике удара — ровно 100% */
 ev('combat.currentTime=3500;updateCombatCast();');
-const fillLate=parseFloat($('combat-cast-fill').style.width);
+const fillLate=castFillPct();
 assert(fillLate>90&&fillLate<100,'перед ударом полоска почти заполнена: '+fillLate+'%');
 /* В реальном бою полоска считается от реального времени старта каста */
 assert(ev('combat.playerPending.startReal')>0,'у активного каста есть реальная метка старта');
 ev('combat.tickTimer=1;combat.playerPending.startReal=combatNow()-900;updateCombatCast();');
-const fillReal=parseFloat($('combat-cast-fill').style.width);
+const fillReal=castFillPct();
 assert(fillReal>49&&fillReal<51,'полоска каста идёт по реальному времени применения: '+fillReal+'%');
 ev('combat.tickTimer=null;combat.playerPending.startReal=undefined;');
 const slots=w.document.querySelectorAll('.combat-skill-slot');

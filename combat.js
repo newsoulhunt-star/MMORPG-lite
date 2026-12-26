@@ -304,30 +304,35 @@ const max=(cls.gauge&&cls.gauge.max)||100;
 const pct=Math.max(0,Math.min(100,(gauge/max)*100));
 const active=!!combat&&!combat.finished;
 const alive=!!player&&player.hp>0;
+const setText=(el,val)=>{if(el&&el.textContent!==val)el.textContent=val};
+const setWidth=(el,val)=>{const w=val.toFixed(1)+'%';if(el&&el.style.width!==w)el.style.width=w};
+const setClass=(el,cls,on)=>{if(el&&el.classList.contains(cls)!==!!on)el.classList.toggle(cls,!!on)};
+const setTitle=(el,val)=>{if(el&&el.title!==val)el.title=val};
+const setDisabled=(el,val)=>{if(el&&el.disabled!==!!val)el.disabled=!!val};
 if(ult){
- const icon=document.getElementById('ult-icon');if(icon)icon.textContent=ult.icon;
- const name=document.getElementById('ult-name');if(name)name.textContent=tr(ult.name);
- const fill=document.getElementById('ult-fill');if(fill)fill.style.width=pct.toFixed(1)+'%';
- const sub=document.getElementById('ult-sub');if(sub)sub.textContent=pct>=100?L('Готово','Ready'):Math.floor(pct)+'%';
+ const icon=document.getElementById('ult-icon');setText(icon,ult.icon);
+ const name=document.getElementById('ult-name');setText(name,tr(ult.name));
+ const fill=document.getElementById('ult-fill');setWidth(fill,pct);
+ const sub=document.getElementById('ult-sub');setText(sub,pct>=100?L('Готово','Ready'):Math.floor(pct)+'%');
  const btn=document.getElementById('btn-ult');
  if(btn){
-  btn.disabled=!(active&&alive&&pct>=100);
-  btn.classList.toggle('ready',active&&alive&&pct>=100);
-  btn.title=tr(ult.name)+' — '+tr(ult.desc);
+  setDisabled(btn,!(active&&alive&&pct>=100));
+  setClass(btn,'ready',active&&alive&&pct>=100);
+  setTitle(btn,tr(ult.name)+' — '+tr(ult.desc));
  }
 }
 if(def){
- const icon=document.getElementById('def-icon');if(icon)icon.textContent=def.icon;
- const name=document.getElementById('def-name');if(name)name.textContent=tr(def.name);
+ const icon=document.getElementById('def-icon');setText(icon,def.icon);
+ const name=document.getElementById('def-name');setText(name,tr(def.name));
  const left=combat?Math.max(0,(combat.defenseReadyAt||0)-combat.currentTime):0;
  const defActive=!!combat&&combat.currentTime<(combat.playerDefendUntil||0);
  const sub=document.getElementById('def-sub');
- if(sub)sub.textContent=left>0?Math.ceil(left/1000)+L('с','s'):(defActive?L('Активно','Active'):L('Готово','Ready'));
+ setText(sub,left>0?Math.ceil(left/1000)+L('с','s'):(defActive?L('Активно','Active'):L('Готово','Ready')));
  const btn=document.getElementById('btn-defense');
  if(btn){
-  btn.disabled=!(active&&alive)||left>0;
-  btn.classList.toggle('active',defActive);
-  btn.title=tr(def.name)+' — '+tr(def.desc);
+  setDisabled(btn,!(active&&alive)||left>0);
+  setClass(btn,'active',defActive);
+  setTitle(btn,tr(def.name)+' — '+tr(def.desc));
  }
 }
 }
@@ -485,7 +490,7 @@ renderCombatUI();
 renderFarmStrip();
 renderCombatSkillbar();
 const castFillInit=document.getElementById('combat-cast-fill');
-if(castFillInit){castFillInit.style.transition='none';castFillInit.style.width='0%';void castFillInit.offsetWidth;castFillInit.style.transition=''}
+if(castFillInit)castFillInit.style.transform='scaleX(0)';
 updateCombatCast();
 startCastLoop();
 if(playerUnit&&firstAct)scheduleAttackSwing(playerUnit,true,firstAligned);
@@ -527,11 +532,13 @@ if(typeof requestAnimationFrame==='function'){
   const now=combatNow();
   let dt=now-(combat._schedLast||now);
   if(dt<0)dt=0;
-  if(dt>1000)dt=1000;
+  /* Ограничиваем догон после фона/сильного лага: не более 2 тиков за кадр,
+     чтобы не получить всплеск DOM-работы и рывок анимаций. */
+  if(dt>400)dt=400;
   combat._schedLast=now;
   combat._tickAccum=(combat._tickAccum||0)+dt;
   let guard=0;
-  while(combat&&!combat.finished&&combat._tickAccum>=TICK_MS&&guard<10){
+  while(combat&&!combat.finished&&combat._tickAccum>=TICK_MS&&guard<2){
    combat._tickAccum-=TICK_MS;
    combatTick();
    guard++;
@@ -655,16 +662,17 @@ el.querySelectorAll('.combat-skill-slot').forEach(slot=>{
 const i=Number(slot.getAttribute('data-combat-slot'));
 const slotId=state.skillQueue[i];
 const isActive=!!slotId&&slotId===pendingId&&!combat.finished;
-slot.classList.toggle('active',isActive);
+if(slot.classList.contains('active')!==isActive)slot.classList.toggle('active',isActive);
 const cdEl=slot.querySelector('[data-cd]');
 if(cdEl){
 const cdLeft=slotId?Math.max(0,(state.skillCooldowns&&state.skillCooldowns[slotId])||0):0;
 if(cdLeft>0){
-slot.classList.add('cooling');
-cdEl.textContent=(cdLeft/1000).toFixed(1);
+ if(!slot.classList.contains('cooling'))slot.classList.add('cooling');
+ const txt=(cdLeft/1000).toFixed(1);
+ if(cdEl.textContent!==txt)cdEl.textContent=txt;
 }else{
-slot.classList.remove('cooling');
-cdEl.textContent='';
+ if(slot.classList.contains('cooling'))slot.classList.remove('cooling');
+ if(cdEl.textContent!=='')cdEl.textContent='';
 }
 }
 });
@@ -687,16 +695,17 @@ const box=document.getElementById('combat-cast');
 if(!box)return;
 const pending=combat&&!combat.finished?combat.playerPending:null;
 if(!pending||!pending.sk){
-box.classList.add('hidden');
+if(!box.classList.contains('hidden'))box.classList.add('hidden');
 return;
 }
-box.classList.remove('hidden');
+if(box.classList.contains('hidden'))box.classList.remove('hidden');
 const iconEl=document.getElementById('combat-cast-icon');
 const nameEl=document.getElementById('combat-cast-name');
 const fillEl=document.getElementById('combat-cast-fill');
 const timeEl=document.getElementById('combat-cast-time');
-if(iconEl)iconEl.textContent=pending.sk.icon;
-if(nameEl)nameEl.textContent=tr(pending.sk.name);
+if(iconEl&&iconEl.textContent!==pending.sk.icon)iconEl.textContent=pending.sk.icon;
+const skName=tr(pending.sk.name);
+if(nameEl&&nameEl.textContent!==skName)nameEl.textContent=skName;
 const dur=Math.max(1,pending.duration||1);
 /* В бою полоска ведётся от реального времени старта каста (совпадает с анимацией замаха и тиком удара),
    в ручных тестах без запущенного цикла — от детерминированного combat.currentTime. */
@@ -707,22 +716,32 @@ elapsed=Math.max(0,Math.min(dur,combatNow()-pending.startReal));
 elapsed=Math.max(0,Math.min(dur,combat.currentTime-(pending.startAt||0)));
 }
 const pct=Math.max(0,Math.min(100,(elapsed/dur)*100));
-if(fillEl)fillEl.style.width=pct.toFixed(2)+'%';
-if(timeEl)timeEl.textContent=(Math.max(0,dur-elapsed)/1000).toFixed(1)+L('с','s');
+/* Полоска растягивается через transform (GPU, без пересчёта layout каждый кадр) */
+if(fillEl){
+ const sx='scaleX('+(pct/100).toFixed(4)+')';
+ if(fillEl.style.transform!==sx)fillEl.style.transform=sx;
 }
-/* Короткая вспышка панели в момент применения умения (не задерживает старт следующего каста) */
+if(timeEl){
+ const txt=(Math.max(0,dur-elapsed)/1000).toFixed(1)+L('с','s');
+ if(timeEl.textContent!==txt)timeEl.textContent=txt;
+}
+}
+/* Короткая вспышка панели в момент применения умения (не задерживает старт следующего каста).
+   Анимация — opacity псевдоэлемента (композитор), alt-класс перезапускает её без reflow. */
 function markCombatCastCompleted(){
 if(!combat)return;
 const box=document.getElementById('combat-cast');
 if(!box)return;
-box.classList.remove('cast-hit');
-void box.offsetWidth;
+const alt=!combat._castHitAlt;
+combat._castHitAlt=alt;
+box.classList.toggle('cast-hit-alt',alt);
 box.classList.add('cast-hit');
 if(combat._castHitTimer)clearTimeout(combat._castHitTimer);
 combat._castHitTimer=setTimeout(()=>{
  combat._castHitTimer=null;
  const el=document.getElementById('combat-cast');
- if(el)el.classList.remove('cast-hit');
+ if(el)el.classList.remove('cast-hit','cast-hit-alt');
+ combat._castHitAlt=false;
 },240);
 }
 function getPlayerAutoAction(){
@@ -1100,7 +1119,8 @@ entry.className='log-entry';
 entry.innerHTML=html;
 logBox.appendChild(entry);
 while(logBox.children.length>60)logBox.removeChild(logBox.firstChild);
-logBox.scrollTop=logBox.scrollHeight;
+const logPanel=document.getElementById('combat-log-panel');
+if(logPanel&&logPanel.classList.contains('open'))logBox.scrollTop=logBox.scrollHeight;
 }
 const logCount=document.getElementById('combat-log-count');
 if(logCount)logCount.textContent=String(combat.logs.length);
@@ -1310,6 +1330,7 @@ buildCombatSide('combat-enemies',combat.enemies);
 updateCombatBars();
 updateCombatActions();
 renderBossMechanicUI();
+if(typeof cacheCombatGeometry==='function')cacheCombatGeometry(true);
 }
 function buildCombatSide(containerId,units){
 const c=document.getElementById(containerId);
@@ -1327,20 +1348,35 @@ unitEl.innerHTML=
 '<div class="cu-hp"><div class="cu-hp-fill" data-hp-fill style="width:100%"></div><div class="cu-hp-text" data-hp-text></div></div>'+
 '</div>';
 c.appendChild(unitEl);
+unit._el=unitEl;
+unit._fillEl=unitEl.querySelector('[data-hp-fill]');
+unit._hpTextEl=unitEl.querySelector('[data-hp-text]');
+unit._uiDead=false;unit._uiHpPct=100;unit._uiHpText='';
 });
 }
 function updateCombatBars(){
 if(!combat)return;
 combat.allies.concat(combat.enemies).forEach(unit=>{
-const el=document.querySelector('[data-combat-id="'+unit.id+'"]');
+if(unit._el&&!unit._el.isConnected)unit._el=null;
+const el=unit._el||document.querySelector('[data-combat-id="'+unit.id+'"]');
 if(!el)return;
-if(unit.hp<=0)cancelUnitAttackAnimation(unit);
-el.classList.toggle('dead',unit.hp<=0);
+unit._el=el;
+const dead=unit.hp<=0;
+if(unit._uiDead!==dead){
+ unit._uiDead=dead;
+ if(dead)cancelUnitAttackAnimation(unit);
+ if(el.classList.contains('dead')!==dead)el.classList.toggle('dead',dead);
+}
 const hpPct=Math.max(0,Math.min(100,(unit.hp/unit.maxHp)*100));
-const fill=el.querySelector('[data-hp-fill]');
-if(fill)fill.style.width=hpPct+'%';
-const text=el.querySelector('[data-hp-text]');
-if(text)text.textContent=unit.hp+' / '+unit.maxHp;
+const fill=unit._fillEl||(unit._fillEl=el.querySelector('[data-hp-fill]'));
+if(fill){
+ /* Полоса HP двигается только transform'ом (GPU), без layout-перехода width */
+ const sx='scaleX('+(hpPct/100).toFixed(4)+')';
+ if(fill._lastSx!==sx){fill._lastSx=sx;fill.style.transform=sx}
+}
+const text=unit.hp+' / '+unit.maxHp;
+const textEl=unit._hpTextEl||(unit._hpTextEl=el.querySelector('[data-hp-text]'));
+if(textEl&&textEl.textContent!==text)textEl.textContent=text;
 });
 }
 function renderFarmStrip(){
@@ -1360,4 +1396,23 @@ el.innerHTML=
 '<span>✨ <strong>+'+farmSession.xp+'</strong></span>'+
 penBadge+
 '<span class="fs-hint">'+L('непрерывная охота','continuous hunt')+'</span>';
+}
+
+/* При повороте экрана/фуллскрине пересчитываем кэш геометрии в следующем кадре (без layout в бою). */
+if(typeof window!=='undefined'&&window.addEventListener&&!window._combatGeoResizeHooked){
+window._combatGeoResizeHooked=true;
+let geoResizeRafId=null;
+const refreshCombatGeometry=()=>{
+ geoResizeRafId=null;
+ if(typeof combat==='undefined'||!combat||combat.finished)return;
+ if(typeof cacheCombatGeometry==='function')cacheCombatGeometry(true);
+};
+const onCombatResize=()=>{
+ if(typeof combat==='undefined'||!combat||combat.finished)return;
+ if(geoResizeRafId!=null)return;
+ if(typeof requestAnimationFrame==='function')geoResizeRafId=requestAnimationFrame(refreshCombatGeometry);
+ else refreshCombatGeometry();
+};
+window.addEventListener('resize',onCombatResize);
+window.addEventListener('orientationchange',onCombatResize);
 }

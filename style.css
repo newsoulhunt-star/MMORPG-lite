@@ -415,12 +415,12 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-group-label{flex-shrink:0;font-size:0.58rem;color:var(--muted);margin-bottom:2px;text-align:center;font-weight:bold;letter-spacing:1px}
 .combat-unit{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:5px;position:relative;transition:transform 0.15s}
 .combat-unit.dead{opacity:.3;filter:grayscale(1)}
-.cu-avatar{flex:1 1 auto;min-height:0;width:100%;background:radial-gradient(circle at 50% 45%,#2b2419 0%,#1a1815 62%,#0d0b09 100%);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:min(34vh,17vw,13rem);line-height:1;overflow:hidden;text-shadow:0 4px 14px rgba(0,0,0,.6)}
+.cu-avatar{flex:1 1 auto;min-height:0;width:100%;background:radial-gradient(circle at 50% 45%,#2b2419 0%,#1a1815 62%,#0d0b09 100%);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:min(34vh,17vw,13rem);line-height:1;overflow:hidden;text-shadow:0 4px 14px rgba(0,0,0,.6);position:relative;will-change:transform}
 .combat-unit.is-player .cu-avatar{font-size:min(100vh,50vw,38rem)}
 .combat-group>div[id].duo .cu-avatar{font-size:min(19vh,13vw,7rem)}
 .combat-group>div[id].duo .combat-unit.is-player .cu-avatar{font-size:min(56vh,34vw,21rem)}
 .cu-body{display:inline-block;line-height:1;will-change:transform}
-.cu-weapon{position:absolute;right:6%;top:36%;z-index:15;line-height:1;font-size:min(24vh,12vw,9rem);pointer-events:none;transform-origin:65% 78%;transform:rotate(-8deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.65));will-change:transform}
+.cu-weapon{position:absolute;right:6%;top:36%;z-index:15;line-height:1;font-size:min(24vh,12vw,9rem);pointer-events:none;transform-origin:65% 78%;transform:rotate(-8deg);text-shadow:0 3px 5px rgba(0,0,0,.65);backface-visibility:hidden;will-change:transform}
 /* Зеркалим топор/клинок, чтобы удар наносился лезвием вперёд, а не обухом */
 .cu-weapon-glyph{display:inline-block;line-height:1;transform:scaleX(-1)}
 .combat-unit.is-player .cu-weapon{font-size:min(36vh,18vw,13.5rem);right:5%;top:34%}
@@ -431,19 +431,23 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .cu-name{font-weight:bold;color:var(--accent);font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cu-lvl{font-size:0.6rem;color:var(--muted);white-space:nowrap}
 .cu-hp{position:relative;height:16px;background:var(--hp-bg);border:1px solid #692424;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
-.cu-hp-fill{height:100%;background:linear-gradient(180deg,#c94a4a,#8f2626);transition:width 0.15s}
+.cu-hp-fill{height:100%;width:100%;transform-origin:left center;transform:scaleX(1);background:linear-gradient(180deg,#c94a4a,#8f2626);transition:transform 0.16s ease-out;will-change:transform}
 .cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.62rem;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000}
 /* Панель применяемого умения и прогресс каста */
-.combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px}
+.combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px;position:relative}
 .combat-cast.hidden{display:none}
 .combat-cast-icon{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.05rem;line-height:1;background:linear-gradient(180deg,#3a3022,#1c1813);border:1px solid #7a6437;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,226,160,.2)}
 .combat-cast-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .combat-cast-name{font-size:0.64rem;font-weight:bold;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combat-cast-track{position:relative;height:9px;background:#12100e;border:1px solid #3c3024;border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
-.combat-cast-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:width}
+.combat-cast-fill{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#7a5a22,#e0b468 60%,#ffe6a8);box-shadow:0 0 6px rgba(224,180,104,.6);will-change:transform}
 .combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
-.combat-cast.cast-hit{border-color:var(--accent);animation:castHitFlash .24s ease-out}
-@keyframes castHitFlash{0%{box-shadow:0 0 0 1px rgba(255,230,170,.95),0 0 14px rgba(224,180,104,.85)}100%{box-shadow:0 0 0 0 rgba(224,180,104,0)}}
+.combat-cast::after{content:'';position:absolute;inset:-1px;border-radius:5px;pointer-events:none;opacity:0;box-shadow:0 0 0 1px rgba(255,230,170,.95),0 0 14px rgba(224,180,104,.85)}
+.combat-cast.cast-hit{border-color:var(--accent)}
+.combat-cast.cast-hit::after{animation:castHitFlash .24s ease-out}
+.combat-cast.cast-hit.cast-hit-alt::after{animation:castHitFlashAlt .24s ease-out}
+@keyframes castHitFlash{0%{opacity:1}100%{opacity:0}}
+@keyframes castHitFlashAlt{0%{opacity:1}100%{opacity:0}}
 /* 4 слота активных умений в бою (настраиваются нажатием) */
 .combat-skillbar{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .combat-skill-slot{position:relative;background:var(--panel-light);border:1px solid var(--border);border-radius:5px;padding:2px 2px;min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;text-align:center;color:var(--text);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -481,18 +485,19 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 .combat-footer{flex-shrink:0;display:flex;gap:5px}
 .combat-footer .btn,.combat-footer .btn-secondary{flex:1 1 auto;padding:5px 8px;font-size:0.7rem}
 /* Attack animations */
-@keyframes hitFlash{
-0%{box-shadow:inset 0 0 0 0 rgba(255,80,80,0)}
-30%{box-shadow:inset 0 0 0 999px rgba(255,90,70,.3)}
-100%{box-shadow:inset 0 0 0 0 rgba(255,80,80,0)}
-}
-/* Анимация удара ведётся rAF в sound.js: длительность = реальному времени каста,
-   оружие/тело плавно возвращается из точки удара в следующий замах без рывков. */
-.combat-unit .cu-weapon{transition:filter .09s linear}
-.combat-unit.swing-striking .cu-weapon{filter:drop-shadow(0 0 10px rgba(255,214,140,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.65))}
-.combat-unit.swing-striking .cu-body{filter:drop-shadow(0 0 8px rgba(255,214,140,.55))}
+/* Удар ведётся rAF в sound.js по реальному времени каста; на графике только дешёвые
+   opacity/transform-анимации (без filter и box-shadow на огромных emoji-слоях). */
+.cu-avatar::before,.cu-avatar::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:2}
+.cu-avatar::before{background:radial-gradient(circle at 62% 42%,rgba(255,238,190,.95),rgba(255,196,100,.32) 30%,transparent 62%)}
+.cu-avatar::after{background:radial-gradient(circle at 50% 45%,rgba(255,140,110,.55),rgba(255,70,50,.26));z-index:3}
+.combat-unit.swing-striking .cu-avatar::before{animation:strikeFlash .2s ease-out}
+@keyframes strikeFlash{0%{opacity:0;transform:scale(.86)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+.combat-unit.hit-flash .cu-avatar::after{animation:hitFlash .28s ease-out}
+.combat-unit.hit-flash.hit-alt .cu-avatar::after{animation:hitFlashAlt .28s ease-out}
+@keyframes hitFlash{0%{opacity:0}18%{opacity:1}42%{opacity:.4}100%{opacity:0}}
+@keyframes hitFlashAlt{0%{opacity:0}18%{opacity:1}42%{opacity:.4}100%{opacity:0}}
 /* Импакт в точке контакта */
-.cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9}
+.cu-impact{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:9;will-change:transform,opacity}
 .cu-impact.cu-impact-core{background:radial-gradient(circle,#fff 0%,#ffd98a 38%,rgba(255,140,70,0) 72%);box-shadow:0 0 12px rgba(255,200,120,.85);animation:impactCore .34s ease-out forwards}
 .cu-impact.cu-impact-ring{border:2px solid rgba(255,224,160,.9);box-shadow:0 0 8px rgba(255,200,120,.55);animation:impactRing .42s ease-out forwards}
 .cu-impact.crit.cu-impact-core{background:radial-gradient(circle,#fff 0%,#ffe066 35%,rgba(255,120,40,0) 72%);box-shadow:0 0 18px rgba(255,210,90,.95);animation:impactCore .4s ease-out forwards}
@@ -506,7 +511,8 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 0%{opacity:.95;transform:scale(.3)}
 100%{opacity:0;transform:scale(3.4)}
 }
-/* Бампающая карточка: сила тряски/подскока берётся из --shake/--bump (зависит от % потерянного HP) */
+/* Бампающая карточка: сила тряски/подскока из --shake/--bump; alt-имя анимации перезапускает
+   тряску без принудительного reflow (частая проблема быстрых двойных ударов). */
 @keyframes hitShake{
 0%,100%{transform:translateX(0) scale(1)}
 15%{transform:translateX(calc(var(--shake,4px) * -1)) scale(var(--bump,1.03))}
@@ -514,11 +520,15 @@ display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow-y:auto;
 55%{transform:translateX(calc(var(--shake,4px) * -.62)) scale(1.015)}
 75%{transform:translateX(calc(var(--shake,4px) * .45)) scale(1.008)}
 }
-/* Тряска + вспышка применяются к иконке с рамкой (.cu-avatar карточки).
-   Оба класса включают ОБЕ анимации в одном правиле, чтобы hitFlash не перезаписывал hitShake. */
+@keyframes hitShakeAlt{
+0%,100%{transform:translateX(0) scale(1)}
+15%{transform:translateX(calc(var(--shake,4px) * -1)) scale(var(--bump,1.03))}
+35%{transform:translateX(var(--shake,4px)) scale(var(--bump,1.03))}
+55%{transform:translateX(calc(var(--shake,4px) * -.62)) scale(1.015)}
+75%{transform:translateX(calc(var(--shake,4px) * .45)) scale(1.008)}
+}
 .combat-unit.hit-shake .cu-avatar{animation:hitShake 0.3s cubic-bezier(.36,.07,.19,.97)}
-.combat-unit.hit-flash .cu-avatar{animation:hitFlash 0.3s ease}
-.combat-unit.hit-shake.hit-flash .cu-avatar{animation:hitShake 0.3s cubic-bezier(.36,.07,.19,.97),hitFlash 0.3s ease}
+.combat-unit.hit-shake.hit-alt .cu-avatar{animation:hitShakeAlt 0.3s cubic-bezier(.36,.07,.19,.97)}
 /* Damage numbers: летят вверх со случайным отклонением, покачиваются */
 .dmg-float{
 position:absolute;top:42%;left:50%;
