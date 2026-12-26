@@ -60,7 +60,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  const necro=ev('HUNT_ZONES.ash_graveyard.enemies.find(e=>e.isBoss).mechanic');
  assert(necro.missEffect==='summon'&&necro.minion&&necro.minion.id==='risen_skeleton'&&necro.maxAdds===2&&necro.phase2Pct===0.5&&necro.phase2ExtraCircles===1,'Кладбище: призыв скелетов (до 2) и вторая фаза на 50% HP');
  /* Квесты зон */
- const newQuests=ev('Object.keys(QUESTS).filter(q=>!["story1","story2","story3","story4","story5","scroll"].includes(q))');
+ const newQuests=ev('Object.keys(QUESTS).filter(q=>!["story1","story2","story3","story4","story5","story6","scroll"].includes(q))');
  assert(newQuests.length===31,'добавлен 31 зонный квест (4–5 сюжетных + 1 повторяемое на зону)');
  for(const zid of ZONES){
   const qids=ev(`Object.keys(QUESTS).filter(q=>getQuestZoneId(q)==='${zid}')`);

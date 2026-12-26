@@ -71,7 +71,9 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
   const st={version:5,created:true,classId:'warrior',level:3,xp:20,skillPoints:2,freePoints:1,credits:123,baseStats:{str:6,agi:3,end:3,int:3,wis:3,spr:3,luk:3},currentHp:10,inventory:[],equipped:{},skills:{},skillQueue:['w_slash',null,null,null],quests:{},wins:0,fights:0};
   w.localStorage.setItem('old_city_rpg_v5',JSON.stringify(st));
  }));
- assert(w.eval('state.created')===true && w.eval('state.level')===3,'save loaded');
+ assert(ev('state.created')===true && ev('state.level')===3,'save loaded');
+ assert(w.eval('state.credits')===173 && w.eval("!('skillPoints' in state)"),'старые 2 очка умений конвертированы в +50 золота (123→173), поле skillPoints удалено');
+ assert(w.eval("!('passiveSlots' in state)") && w.eval("typeof state.talents==='object'&&Object.keys(state.talents).length===0"),'устаревшее поле passiveSlots очищено, таланты нормализованы');
  w.goToLogin();w.submitLogin({preventDefault(){}});
  assert(w.eval('currentScreen')==='city' && w.document.getElementById('screen-city').classList.contains('active'),'saved game: login -> city');
  assert(w.document.getElementById('hdr-char-lvl').textContent==='3','HUD level after login');

@@ -84,38 +84,37 @@ cleanupFight();
 /* 5. Прогрессия с нуля: новая таблица опыта и 2 уровень */
 assert(ev('XP_TABLE.length')===49,'в таблице опыта 49 переходов (1→50)');
 assert(ev('XP_TABLE[0]')===100 && ev('xpNeeded(1)')===4*ev('FOREST_ENEMIES.find(e=>e.id==="rat").xp'),'2 уровень с 4 крыс: 4 × 25 = 100 XP');
-assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===5111133410,'1→50 = 5 111 133 410 XP с учётом роста XP/ч');
+assert(ev('XP_TABLE.reduce((a,b)=>a+b,0)')===477105310,'1→50 = 477 105 310 XP с учётом роста XP/ч');
 assert(ev('XP_TABLE.slice(0,9).reduce((a,b)=>a+b,0)')===6210,'1→10 = 6 210 XP (ускоренный ранний старт)');
 assert(ev('XP_TABLE.slice(0,9).join(",")')==='100,180,280,400,550,750,1000,1300,1650','ранняя кривая: 100→1650 XP за уровни 1–9');
-assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===12388410,'1→30 = 12 388 410 XP');
-assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===566525000,'30→40 = 566 525 000 XP');
-assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===4532220000,'40→50 = 4 532 220 000 XP');
+assert(ev('XP_TABLE.slice(0,29).reduce((a,b)=>a+b,0)')===17898610,'1→30 = 17 898 610 XP');
+assert(ev('XP_TABLE.slice(29,39).reduce((a,b)=>a+b,0)')===78006800,'30→40 = 78 006 800 XP');
+assert(ev('XP_TABLE.slice(39).reduce((a,b)=>a+b,0)')===381199900,'40→50 = 381 199 900 XP');
 assert(ev('XP_TABLE.every((v,i)=>Number.isInteger(v)&&v>0&&(i===0||v>XP_TABLE[i-1]))'),'требования опыта растут монотонно');
-assert(ev('xpNeeded(1)')===100 && ev('xpNeeded(10)')===122700 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
+assert(ev('xpNeeded(1)')===100 && ev('xpNeeded(10)')===104500 && ev('xpNeeded(50)')===Infinity,'xpNeeded берёт значения из таблицы');
 const pace=L=>ev(`XP_PACE_PER_HOUR*Math.pow(XP_PACE_GROWTH_MULT,(${L}-1)/XP_PACE_GROWTH_LEVELS)`);
 const hoursTo=(a,b)=>{let h=0;for(let L=a;L<b;L++)h+=ev(`XP_TABLE[${L-1}]`)/pace(L);return h};
 const nearMs=(a,b,eps)=>Math.abs(a-b)<=eps;
 assert(nearMs(pace(6)/pace(1),2,1e-9)&&nearMs(pace(11)/pace(6),2,1e-9),'XP/ч растёт ×2 каждые 5 уровней');
 assert(nearMs(hoursTo(1,10),0.0965,0.002),'1→10 ≈ 6 мин по формуле темпа (6 210 XP)');
-assert(nearMs(hoursTo(10,30),23.5,0.1),'10→30 ≈ 23,5 ч (до 30 ≈ сутки)');
-assert(nearMs(hoursTo(30,40),168,2),'30→40 ≈ 7 дней');
-assert(nearMs(hoursTo(40,50),336,4),'40→50 ≈ ещё 14 дней');
+assert(nearMs(hoursTo(10,30),29.7447,0.1),'10→30 ≈ 29,7 ч (до 30 ≈ сутки)');
+assert(nearMs(hoursTo(30,40),22.5641,0.1),'30→40 ≈ 22,6 ч');
+assert(nearMs(hoursTo(40,50),27.6923,0.1),'40→50 ≈ 27,7 ч');
 ev('addXp(xpNeeded(state.level)-state.xp)');
 assert(ev('state.level')===2&&ev('state.xp')===0,'накопление 100 XP даёт 2 уровень (после 4 крыс)');
-assert(ev('state.skillPoints')===4,'на 2 уровне 4 очка умений (2 старт + 2 за уровень)');
+assert(ev("!('skillPoints' in state)")===true,'очки умений не начисляются за уровень');
 assert(ev('state.freePoints')===1 && ev('state.baseStats.str')===13,'за уровень дано +1 очко характеристик (свободное очко)');
 
 /* 6. Прокачка умений и время первого умения в очереди */
 assert(ev('state.skills.w_crush')===0 && ev('state.skills.wp_weapon')===0,'Сокрушение и пассивки стартуют закрытыми');
-w.unlockOrUpgradeSkill('w_crush');
-assert(ev('state.skills.w_crush')===1 && ev('state.skillPoints')===3,'открытие Сокрушения за 1 очко');
-w.unlockOrUpgradeSkill('w_crush');
-assert(ev('state.skills.w_crush')===2 && ev('state.skillPoints')===2,'улучшение Сокрушения до 2 уровня');
-w.unlockOrUpgradeSkill('wp_weapon');
-assert(ev('state.skills.wp_weapon')===1 && ev('state.skillPoints')===1,'открытие пассивки за 1 очко');
+ev('state.credits=200;saveState();');
+assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===1 && ev('state.credits')===180,'открытие Сокрушения за 20 золота');
+assert(w.unlockOrUpgradeSkill('w_crush')===true && ev('state.skills.w_crush')===2 && ev('state.credits')===155,'улучшение Сокрушения до 2 уровня за 25 золота');
+assert(w.unlockOrUpgradeSkill('wp_weapon')===true && ev('state.skills.wp_weapon')===1 && ev('state.credits')===140,'открытие пассивки за 15 золота');
 w.setQueueSlot(0,'w_crush');
 assert(ev('JSON.stringify(state.skillQueue)')==='["w_crush",null,null,null]','очередь умений настроена');
-assert(ev('state.skillPoints')===1,'осталось 1 очко умений');
+assert(ev('state.credits')===140 && ev("!('skillPoints' in state)"),'золото списано, поле skillPoints удалено');
+assert(w.eval('getSkillGoldCost("w_crush",3)')===35 && w.eval('getSkillGoldCost("wp_weapon",2)')===20,'цена умений растёт с уровнем (×1.35, округление до 5)');
 ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
 assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Сокрушению — через 3354 мс (timeMult 1.9)');
@@ -130,6 +129,16 @@ assert(firstHitT===3400,'Сокрушение применяется на тик
 assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Сокрушение добивает крысу');
 cleanupFight();
 
-/* 7. Ошибки JS */
+/* 7. Смерть без штрафа: бесплатное воскрешение в городе, опыт и золото сохраняются */
+assert(w.eval('isTalentsUnlocked()')===false && w.eval('TALENTS.length')===6 && w.eval('TALENT_UNLOCK_LEVEL')===30,'таланты закрыты до 30 ур./2-й профессии (6 талантов)');
+assert(w.eval('getTalentGoldCost("tal_vitality",1)')===80 && w.eval('getTalentGoldCost("tal_vitality",2)')===120,'цена таланта растёт ×1.5 за ранг');
+ev('state.credits=55;state.xp=12;saveState();');
+ev('state.currentHp=1;startCombat("rat","forest");stopCombatTick();combat.allies[0].hp=0;endCombatDefeat();');
+assert(ev('state.credits')===55 && ev('state.xp')===12 && ev('combat.finished')===true,'поражение не списывает золото и опыт');
+assert(w.document.getElementById('modal-title').textContent.includes('погибли') && w.document.getElementById('modal-actions').textContent.includes('Воскреснуть в городе'),'модалка поражения предлагает бесплатное воскрешение');
+w.revivePlayer();
+assert(ev('state.currentHp')===1 && ev('currentScreen')==='city' && ev('combat')===null && ev('state.credits')===55 && ev('state.xp')===12,'воскрешение бесплатно, HP=1, возврат в город');
+
+/* 8. Ошибки JS */
 assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
 process.exit(process.exitCode||0);

@@ -262,7 +262,9 @@ const ICONS={helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',
  assert(setBonusEn.includes('STR')&&setBonusEn.includes('P. Attack')&&setBonusEn.includes('Crit Power')&&setBonusEn.includes('Lifesteal')&&!cyr.test(setBonusEn),'EN: бонусы A Top описывают STR, P. Attack, Crit Power, Lifesteal');
  const i18nVals=j('RU_EN');
  assert(!Object.values(i18nVals).some(v=>typeof v==='string'&&/credit|credits|кр\.|\bcr\./i.test(v)),'EN-словарь не содержит credits/cr. — только gold/золото');
- assert(ev('RU_EN["золота"]')==='gold'&&ev('RU_EN["Недостаточно золота"]')==='Not enough gold'&&ev('RU_EN["Воскрешение за 100 золота"]')==='Revived for 100 gold','строки валюты: золота → gold, «Недостаточно золота» → «Not enough gold»');
+ assert(ev('RU_EN["золота"]')==='gold'&&ev('RU_EN["Недостаточно золота"]')==='Not enough gold'&&ev('RU_EN["💀 Воскреснуть в городе"]')==='💀 Revive in town','строки валюты и бесплатного воскрешения: золота → gold, «Воскреснуть в городе» → «Revive in town»');
+ assert(ev('RU_EN["Воскрешение за 100 золота"]')===undefined&&ev('RU_EN["Воскрешение в городе. Потеряно "]')===undefined&&ev('RU_EN["Выберите способ воскрешения."]')===undefined,'старые строки платного воскрешения удалены из словаря');
+ assert(ev('!!RU_EN["Таланты"]')&&ev('!!RU_EN["🐺 Испытание Альфа-волка"]')&&ev('!!RU_EN["Точность"]'),'новые строки талантов и квеста профессии переведены');
  assert(ev('RU_EN["Недостаточно кредитов"]')===undefined&&ev('RU_EN["кр."]')===undefined,'старые строки «кредиты»/«кр.» удалены из словаря');
  w.setLang('ru');
  const ruNames=j('NG_ITEMS.map(it=>itemDisplayName(it))');

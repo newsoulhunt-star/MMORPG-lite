@@ -1,18 +1,21 @@
 /* ============ СТАТЫ (новая система: 7 характеристик, пороги 30/40/50) ============ */
 const MAX_LEVEL=50;
 /* Опыт для перехода L → L+1 (индекс L-1).
-   Ожидаемый темп фарма растёт: XP_PACE_PER_HOUR на 1 ур., ×2 каждые 5 уровней.
-   Ранний старт ускорен: 1→2 = 100 XP (4 крысы по 25), 1→10 = 6 210 XP;
-   далее 1→30 ≈ 24 ч, 30→40 ≈ 7 дней, 40→50 ≈ ещё 14 дней (итого 1→50 ≈ 22 дня). */
+   Темп фарма: XP_PACE_PER_HOUR на 1 ур., ×2 каждые 5 уровней (множитель растёт вместе с XP мобов).
+   Ранний старт ускорен: 1→2 = 100 XP (4 крысы по 25), 1→10 = 6 210 XP.
+   После 10 ур. цена уровня = ожидаемый темп фарма × плавно растущее время (1–3 ч):
+   XP_TABLE[L-1] = round(XP_PACE_PER_HOUR × growth^(L-1)/5 × hours(L) / 100) × 100,
+   где hours(L) = 1 + (L-10) × 2 / 39 для L=10..49.
+   Итог: 10→30 ≈ 30 ч, 30→40 ≈ 22,5 ч, 40→50 ≈ 28 ч, весь путь 1→50 ≈ 80 ч (~3,3 суток). */
 const XP_PACE_PER_HOUR=30000;
 const XP_PACE_GROWTH_LEVELS=5;
 const XP_PACE_GROWTH_MULT=2;
 const XP_TABLE=[
 100,180,280,400,550,750,1000,1300,1650,
-122700,141000,162000,186100,213700,245500,282000,323900,372100,427400,491000,
-564000,647900,744200,854900,982000,1128000,1295700,1488400,1709700,
-28080000,32256000,37052000,42562000,48891000,56161000,64512000,74105000,85124000,97782000,
-224640000,258050000,296420000,340500000,391130000,449290000,516100000,592840000,680990000,782260000
+104500,126200,152000,182700,219200,262500,313800,374700,446600,531700,632200,
+750800,890700,1055600,1249900,1478600,1747700,2064100,2436000,2872900,3385800,
+3987700,4693800,5521600,6491900,7628700,8960000,10518500,12342500,14476300,16971700,
+19889200,23299100,27283400,31937300,37372100,43716900,51122400,59763600,69844200
 ];
 const STAT_KEYS=['str','agi','end','int','wis','spr','luk'];
 const CREATION_MIN_STAT=3;
@@ -106,10 +109,8 @@ const GENDERS={
  male:{id:'male',name:'Мужчина',icon:'♂',avatar:'👨'},
  female:{id:'female',name:'Женщина',icon:'♀',avatar:'👩'}
 };
-/* D3-стиль: большой пул пассивок, но в бою работают только выбранные слоты */
-const PASSIVE_SLOT_COUNT=3;
 /* Базовые классы до 1-й профессии: только базовая атака, один атакующий скилл и 2 пассивки (оружие/броня).
-   Остальные умения открываются ветками профессий на 10 уровне. */
+   Все изученные пассивки работают автоматически; остальные умения открываются ветками профессий на 10 уровне. */
 const CLASSES={
  warrior:{
  id:'warrior',name:'Воин',icon:'⚔',
@@ -166,6 +167,46 @@ const PROFESSIONS={
   active:[{id:'pr_curse',name:'Проклятие немощи',icon:'🕸',type:'attack',school:'magic',baseMult:1.05,perLvl:0.06,cd:6,timeMult:1.1,dot:{kind:'poison',basePct:0.16,perLvl:0.02,intervalMs:1000,durationMs:6000},debuff:{stat:'mDef',basePct:0.2,perLvl:0.015,durationMs:6000},desc:'Проклятие, отравляющее цель и снижающее её М. защиту на 6 с.'}],
   passive:[{id:'prp_venom',name:'Тёмная токсичность',icon:'☠️',desc:'Урон периодических эффектов, М. атака и вампиризм растут с уровнем.',dotPowerPerLvl:0.06,mAtkFlatPerLvl:1.5,lifestealPerLvl:0.01}]}
 };
+/* Стоимость изучения умений и пассивок за золото: ветка (базовый класс / профессия) и уровень.
+   Формула: round(base × 1.35^(ур-1) / 5) × 5 — цена растёт с каждым уровнем умения. */
+const SKILL_GOLD_BASE={baseActive:20,basePassive:15,profActive:50,profPassive:35};
+const SKILL_GOLD_GROWTH=1.35;
+function getSkillGoldBase(skillId){
+for(const cid of Object.keys(CLASSES)){
+ const c=CLASSES[cid];
+ if((c.active||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.baseActive;
+ if((c.passive||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.basePassive;
+}
+for(const pid of Object.keys(PROFESSIONS)){
+ const p=PROFESSIONS[pid];
+ if((p.active||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.profActive;
+ if((p.passive||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.profPassive;
+}
+return SKILL_GOLD_BASE.baseActive;
+}
+function getSkillGoldCost(skillId,nextLv){
+const base=getSkillGoldBase(skillId);
+const lv=Math.max(1,Math.min(10,Math.round(nextLv||1)));
+return Math.max(5,Math.round(base*Math.pow(SKILL_GOLD_GROWTH,lv-1)/5)*5);
+}
+/* Таланты — отдельная система после 2-й профессии (открывается на 30 уровне).
+   Ранги покупаются за золото, бонусы складываются с остальными множителями в calcDerivedStats. */
+const TALENT_UNLOCK_LEVEL=30;
+const TALENTS=[
+{id:'tal_vitality',name:'Живучесть',icon:'❤️',desc:'+12 HP и +2 Ф. защиты за ранг.',maxRank:3,cost:80,bonuses:{hp:12,pDef:2}},
+{id:'tal_fury',name:'Боевая ярость',icon:'⚔️',desc:'+2 Ф. атаки и +1% Ф. атаки за ранг.',maxRank:3,cost:90,bonuses:{pAtk:2,pAtkPct:0.01}},
+{id:'tal_arcane',name:'Тайная мощь',icon:'🔮',desc:'+2 М. атаки и +1% М. атаки за ранг.',maxRank:3,cost:90,bonuses:{mAtk:2,mAtkPct:0.01}},
+{id:'tal_precision',name:'Точность',icon:'🎯',desc:'+15 рейтинга крита (+1.5%) за ранг.',maxRank:3,cost:80,bonuses:{critRating:15}},
+{id:'tal_leech',name:'Кровопийца',icon:'🩸',desc:'+1% вампиризма за ранг.',maxRank:3,cost:100,bonuses:{lifesteal:0.01}},
+{id:'tal_ward',name:'Стойкость',icon:'🛡️',desc:'+2% снижения получаемого урона за ранг.',maxRank:3,cost:100,bonuses:{dmgTakenReduction:0.02}}
+];
+function getTalentDef(id){return TALENTS.find(t=>t.id===id)||null}
+function getTalentGoldCost(talent,nextRank){
+const t=typeof talent==='string'?getTalentDef(talent):talent;
+if(!t)return 0;
+const lv=Math.max(1,Math.round(nextRank||1));
+return Math.max(10,Math.round((t.cost||80)*Math.pow(1.5,lv-1)/10)*10);
+}
 /* Архетипы сложности мобов (раздел GDD 7.2) */
 const ARCHETYPES={
  normal:{hpMult:1,atkMult:1,xpMult:1,intervalMult:1},

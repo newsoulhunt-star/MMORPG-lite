@@ -91,29 +91,22 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  assert(spread.mDef>base.mDef && spread.buffDuration>base.buffDuration,'SPR повышает М. защиту и длительность баффов');
  assert(spread.dropChanceMult>base.dropChanceMult && spread.critChance>base.critChance,'LUK повышает крит и шанс дропа');
 
- /* UI умений: 3 слота пассивок, автозелья; выбор пассивки усиливает Мистика */
+ /* UI умений: все изученные пассивки работают автоматически, слоты удалены, таланты и автозелья */
  {
-  const before=w.eval('calcDerivedStats(state.baseStats,state.equipped).mAtk');
-  w.eval("state.skills.mp_weapon=1;state.passiveSlots=[null,null,null];saveState();renderAll();");
+  const before=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+  w.eval("state.skills.mp_weapon=1;state.passiveSlots=['mp_weapon',null,null];validateState();saveState();renderAll();");
   w.openCharacter();w.switchCharTab('skills');
-  assert(w.document.querySelectorAll('#passive-slots .passive-slot').length===3,'в интерфейсе 3 слота пассивок');
+  assert(!w.document.getElementById('passive-slots'),'слоты пассивок убраны из интерфейса');
+  assert(!!w.document.getElementById('talents-box')&&w.document.getElementById('talents-box').textContent.includes('Таланты')&&w.document.getElementById('talents-box').textContent.includes('30'),'блок талантов есть и закрыт до 30 уровня');
   assert(!!w.document.getElementById('auto-potion-box'),'блок автозелий в умениях');
-  w.setPassiveSlot(0,'mp_weapon');
-  const after=w.eval('calcDerivedStats(state.baseStats,state.equipped).mAtk');
-  assert(after>before,'выбранная пассивка «Базовое владение оружием» усиливает М. атаку ('+before.toFixed(1)+' → '+after.toFixed(1)+')');
-  assert(w.eval('state.passiveSlots[0]')==='mp_weapon','пассивка записана в слот 0');
-  /* Незалоченную пассивку выбрать нельзя, невыбранная не работает */
-  const baseDef=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
-  w.eval("state.skills.mp_armor=1;state.passiveSlots[1]=null;saveState();renderAll();");
-  const noArmor=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
-  assert(near(noArmor.maxHp,baseDef.maxHp,0.001) && near(noArmor.pDef,baseDef.pDef,0.001),'невыбранная пассивка не даёт бонусов');
-  w.setPassiveSlot(1,'mp_armor');
-  assert(w.eval('calcDerivedStats(state.baseStats,state.equipped).maxHp')>baseDef.maxHp,'выбранная «Базовое владение бронёй» повышает HP и защиту');
-  w.setPassiveSlot(2,'mp_weapon');
-  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_armor","mp_weapon"]','одна пассивка не занимает два слота');
-  w.clearPassiveSlot(2);
-  assert(w.eval('JSON.stringify(state.passiveSlots)')==='[null,"mp_armor",null]','слот пассивки очищается');
-  w.eval("state.passiveSlots=[null,null,null];saveState();calcDerivedStats(state.baseStats,state.equipped);");
+  const afterWeapon=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+  assert(afterWeapon.mAtk>before.mAtk,'изученная пассивка «Базовое владение оружием» сразу усиливает М. атаку ('+before.mAtk.toFixed(1)+' → '+afterWeapon.mAtk.toFixed(1)+')');
+  assert(w.eval("state.passiveSlots===undefined"),'validateState очистил устаревшее поле passiveSlots');
+  w.eval("state.skills.mp_armor=1;saveState();renderAll();");
+  const both=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
+  assert(both.maxHp>afterWeapon.maxHp && both.pDef>afterWeapon.pDef,'вторая изученная пассивка «Базовое владение бронёй» тоже работает без слотов');
+  assert(both.mAtk===afterWeapon.mAtk,'несколько пассивок работают одновременно');
+  w.eval("state.skills.mp_weapon=0;state.skills.mp_armor=0;saveState();calcDerivedStats(state.baseStats,state.equipped);");
   w.closeCharacter();
  }
 
@@ -131,8 +124,8 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  w.closeCharacter();
 
  /* Бой Мистика: профессия Колдун на 10 ур., яд, дебафф защиты, тик DoT, истечение эффектов */
- w.eval('state.level=10;');
- assert(w.chooseProfession('warlock')===true && w.eval('state.profession')==='warlock','на 10 ур. выбрана профессия Колдун');
+ w.eval("state.level=10;state.quests.story6.status='completed';saveState();renderAll();");
+ assert(w.chooseProfession('warlock')===true && w.eval('state.profession')==='warlock','на 10 ур. после квеста выбрана профессия Колдун');
  w.startCombat('rat','forest');w.stopCombatTick();
  w.eval('combat.playerNextActionAt=1e9;combat.enemies[0].nextActionAt=1e9;combat.allies[0].hp=combat.allies[0].maxHp;combat.currentTime=0;');
  w.eval('state.skills.pr_curse=1;');
@@ -248,7 +241,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
  w.openCharacter();w.switchCharTab('skills');
  const skills=w.document.getElementById('char-pane-skills');
  assert(!cyr.test(skills.textContent),'вкладка умений с пассивками и автозельями без русского');
- assert(skills.textContent.includes('Auto Potions') && skills.textContent.includes('Passive (choose 3)'),'новые блоки умений переведены');
+ assert(skills.textContent.includes('Auto Potions') && skills.textContent.includes('Passive (learned active)'),'новые блоки умений переведены');
  w.closeCharacter();
  w.startCombat('rat','forest');w.stopCombatTick();
  assert(!cyr.test(w.document.getElementById('screen-combat').textContent),'экран боя с ультой и защитой без русского');

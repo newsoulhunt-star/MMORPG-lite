@@ -12,8 +12,8 @@ function boot(){
 function makeBuild(w,cfg){
  w.localStorage.clear();
  w.eval('state=getDefaultState();validateState();combat=null;farmSession=null;if(clearRespawnTimer)clearRespawnTimer();');
- const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['w_slash',null,null,null],passiveSlots=[null,null,null]}=cfg;
- w.eval(`state.created=true;state.classId='warrior';state.level=${level};state.xp=0;state.skillPoints=0;state.freePoints=0;`);
+ const {level=1,stats={},weapon='low',gear='starter',skills={},queue=['w_slash',null,null,null]}=cfg;
+ w.eval(`state.created=true;state.classId='warrior';state.level=${level};state.xp=0;state.freePoints=0;`);
  for(const k of ['str','agi','end','int','wis','spr','luk']) w.eval(`state.baseStats.${k}=${stats[k]??3};`);
  w.eval('state.inventory=[];state.equipped=getDefaultEquipped();');
  if(weapon){const wid=weapon==='low'?'ng_1':weapon==='mid'?'ng_2':weapon==='top'?'ng_3':weapon;const wi=w.eval(`NG_CATALOG[${JSON.stringify(wid)}]&&JSON.parse(JSON.stringify(NG_CATALOG[${JSON.stringify(wid)}]))`);if(wi)w.eval(`state.equipped.weapon1=${JSON.stringify(wi)};`);}
@@ -30,7 +30,7 @@ function makeBuild(w,cfg){
  Object.keys(skillObj).forEach(k=>skillObj[k]=0);
  skillObj.w_slash=1;
  Object.assign(skillObj,skills);
- w.eval(`state.skills=${JSON.stringify(skillObj)};state.skillQueue=${JSON.stringify(queue)};state.passiveSlots=${JSON.stringify(passiveSlots)};`);
+ w.eval(`state.skills=${JSON.stringify(skillObj)};state.skillQueue=${JSON.stringify(queue)};delete state.passiveSlots;`);
  w.eval('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
  return w.eval('JSON.stringify(state)');
 }
@@ -61,10 +61,10 @@ if(require.main===module){
  const builds={
   'L1 low basic':{level:1,stats:defaultStats,weapon:'low',skills:{}},
   'L1 low crush':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1},queue:['w_crush','w_slash',null,null]},
-  'L1 low weapon passive':{level:1,stats:defaultStats,weapon:'low',skills:{wp_weapon:1},passiveSlots:['wp_weapon',null,null]},
-  'L1 low crush+weapon':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_weapon',null,null]},
-  'L1 low crush+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_armor:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_armor',null,null]},
-  'L1 low crush+weapon+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1,wp_armor:1},queue:['w_crush','w_slash',null,null],passiveSlots:['wp_weapon','wp_armor',null]},
+  'L1 low weapon passive':{level:1,stats:defaultStats,weapon:'low',skills:{wp_weapon:1}},
+  'L1 low crush+weapon':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1},queue:['w_crush','w_slash',null,null]},
+  'L1 low crush+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_armor:1},queue:['w_crush','w_slash',null,null]},
+  'L1 low crush+weapon+armor':{level:1,stats:defaultStats,weapon:'low',skills:{w_crush:1,wp_weapon:1,wp_armor:1},queue:['w_crush','w_slash',null,null]},
  };
  for(const [name,cfg] of Object.entries(builds)){
   const snap=makeBuild(w,cfg);

@@ -89,13 +89,12 @@ state.skillCooldowns={};
 state.skills=getDefaultSkills();
 state.baseStats={...creationTempStats};
 state.freePoints=creationTempFree;
-state.skillPoints=2;
 state.created=true;
 state.level=1;
 state.xp=0;
 state.gauge=0;
 state.quests=getDefaultQuests();
-state.passiveSlots=new Array(PASSIVE_SLOT_COUNT).fill(null);
+state.talents={};
 state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
 /* Стартовое NG-оружие класса и простая экипировка сразу надеваются, а не лежат в сумке */
 state.equipped=getDefaultEquipped();
@@ -189,14 +188,19 @@ return tr(sk.desc);
 }
 function unlockOrUpgradeSkill(skillId){
 const cls=getClassDef();
-if(!cls||(!cls.active.some(s=>s.id===skillId)&&!cls.passive.some(s=>s.id===skillId)))return;
+if(!cls||(!cls.active.some(s=>s.id===skillId)&&!cls.passive.some(s=>s.id===skillId)))return false;
 const lv=state.skills[skillId]||0;
-if(lv>=10){showToast(L('Максимальный уровень','Maximum level'));return}
-if(state.skillPoints<=0){showToast(L('Нет очков умений','No skill points'));return}
+if(lv>=10){showToast(L('Максимальный уровень','Maximum level'));return false}
+const cost=getSkillGoldCost(skillId,lv+1);
+if((state.credits||0)<cost){
+ showToast(L('Недостаточно золота: нужно ','Not enough gold: need ')+cost+L(' золота',' gold'),'error');
+ return false;
+}
+state.credits-=cost;
 state.skills[skillId]=lv+1;
-state.skillPoints-=1;
 saveState();
 renderAll();
+return true;
 }
 /* ============ QUEST / TAVERN / SHOP / MINE / BLACKSMITH ============ */
 function getQuestLockReason(qid){
@@ -265,14 +269,14 @@ if(!checkQuestReady(qid)){showToast(L('Условия не выполнены','
 if(q.cost)Object.keys(q.cost).forEach(m=>{state.materials[m]-=q.cost[m]});
 state.quests[qid].status=q.repeatable?'none':'completed';
 state.quests[qid].ready=false;
-if(q.reward.credits)state.credits+=q.reward.credits;
+const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
+if(totalGold)state.credits+=totalGold;
 if(q.reward.statPoints){state.freePoints+=q.reward.statPoints;tempFree+=q.reward.statPoints}
-if(q.reward.skillPoints)state.skillPoints+=q.reward.skillPoints;
 const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 saveState();
 renderAll();
 showModal(L('Квест выполнен!','Quest completed!'),
-'<div>'+L('Награда','Reward')+': <strong>'+(q.reward.credits||0)+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.reward.skillPoints?'<br>+'+q.reward.skillPoints+' '+L('очков умений','skill points'):'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
+'<div>'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?'<br>+'+q.reward.xp+' XP':'')+(q.reward.statPoints?'<br>+'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(q.unlockProfession?'<br><strong style="color:#68d391">'+L('Доступна 1-я профессия!','1st profession available!')+'</strong>':'')+'</div>'+(xpRes.leveledUp?'<div style="margin-top:6px;color:#68d391">'+L('Уровень повышен до ','Level increased to ')+state.level+'!</div>':''),
 [{label:'OK',primary:true,onClick:()=>{}}]);
 }
 function healAtTavern(){
@@ -464,35 +468,23 @@ renderSkillsTab();
 closeModal();
 showToast(L('Слот ','Slot ')+(slotIndex+1)+': '+tr(getActiveSkill(skillId).name));
 }
-function setPassiveSlot(slotIndex,skillId){
-const cls=getClassDef();
-if(!cls||slotIndex<0||slotIndex>=getPassiveSlotCount())return;
-const sk=cls.passive.find(p=>p.id===skillId);
-if(!sk)return;
-if((state.skills[skillId]||0)<1){showToast(L('Сначала откройте умение','Unlock the skill first'),'error');return}
-if(!Array.isArray(state.passiveSlots))state.passiveSlots=[];
-while(state.passiveSlots.length<getPassiveSlotCount())state.passiveSlots.push(null);
-state.passiveSlots=state.passiveSlots.slice(0,getPassiveSlotCount());
-for(let i=0;i<state.passiveSlots.length;i++){
- if(i!==slotIndex&&state.passiveSlots[i]===skillId)state.passiveSlots[i]=null;
-}
-state.passiveSlots[slotIndex]=skillId;
-const dualLost=enforceDualWieldRequirement();
-closeModal();
+function unlockOrUpgradeTalent(talentId){
+const t=getTalentDef(talentId);
+if(!t)return false;
+if(!isTalentsUnlocked()){showToast(L('Таланты откроются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)'),'error');return false}
+if(!state.talents||typeof state.talents!=='object'||Array.isArray(state.talents))state.talents={};
+const rank=state.talents[t.id]||0;
+if(rank>=t.maxRank){showToast(L('Максимальный ранг таланта','Maximum talent rank'));return false}
+const cost=getTalentGoldCost(t,rank+1);
+if((state.credits||0)<cost){showToast(L('Недостаточно золота: нужно ','Not enough gold: need ')+cost+L(' золота',' gold'),'error');return false}
+state.credits-=cost;
+state.talents[t.id]=rank+1;
 const p=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp>p.maxHp)state.currentHp=p.maxHp;
 saveState();
 renderAll();
-showToast(L('Пассивка: ','Passive: ')+tr(sk.name)+(dualLost?L(' • второе оружие снято',' • off-hand weapon unequipped'):''));
-}
-function clearPassiveSlot(slotIndex){
-if(!Array.isArray(state.passiveSlots))return;
-state.passiveSlots[slotIndex]=null;
-const dualLost=enforceDualWieldRequirement();
-saveState();
-closeModal();
-renderAll();
-showToast(L('Слот пассивки очищен','Passive slot cleared')+(dualLost?L(' • второе оружие снято',' • off-hand weapon unequipped'):''));
+showToast(L('Талант изучен: ','Talent learned: ')+tr(t.name)+' ('+(rank+1)+'/'+t.maxRank+')','success');
+return true;
 }
 function setAutoPotionEnabled(on){
 if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};

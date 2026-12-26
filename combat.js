@@ -923,7 +923,7 @@ if(combat.xpReward>0){
 const resXp=addXp(combat.xpReward);
 addCombatLog('<span class="log-sys">'+L('✨ +','✨ +')+combat.xpReward+L(' опыта',' XP')+'</span>');
 if(resXp.leveledUp){
-addCombatLog('<span class="log-sys">'+L('⬆ Уровень ','⬆ Level ')+state.level+L('! +2 очка умений, +1 очко характеристик','! +2 skill points, +1 stat point')+'</span>');
+addCombatLog('<span class="log-sys">'+L('⬆ Уровень ','⬆ Level ')+state.level+L('! +1 очко характеристик','! +1 stat point')+'</span>');
 }
 }
 /* Квесты сюжета 1–10: прогресс не штрафуется при фарме ниже уровня */
@@ -1000,25 +1000,12 @@ updateCombatBars();
 renderHeader();
 playSound('defeat');
 saveState();
-const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
-const canPay=state.credits>=100;
-const actions=[];
-if(canPay){actions.push({label:L('💸 Воскреснуть за 100 золота (без потери XP)','💸 Revive for 100 gold (no XP loss)'),primary:true,onClick:()=>revivePlayer(true)})}
-actions.push({label:L('💀 Воскреснуть в городе (потеря ','💀 Revive in town (lose ')+xpLoss+' XP)',primary:!canPay,onClick:()=>revivePlayer(false)});
-showModal(L('Вы погибли','You died'),'<div>'+L('Выберите способ воскрешения.','Choose how to revive.')+'</div>'+
-(canPay?'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('У вас ','You have ')+state.credits+L(' золота',' gold')+'</div>':'<div style="margin-top:6px;color:var(--muted);font-size:0.72rem">'+L('Недостаточно золота (нужно 100)','Not enough gold (need 100)')+'</div>'),
-actions);
+/* Штраф за смерть временно отключён: бесплатное воскрешение в городе без потери золота/опыта/прогресса. */
+showModal(L('Вы погибли','You died'),
+'<div>'+L('Штраф за смерть временно отключён: воскрешение бесплатно, опыт и золото сохраняются.','Death penalty is temporarily disabled: revive for free, XP and gold are kept.')+'</div>',
+[{label:L('💀 Воскреснуть в городе','💀 Revive in town'),primary:true,onClick:()=>revivePlayer()}]);
 }
-function revivePlayer(paid){
-if(paid){
-if(state.credits<100){showToast(L('Недостаточно золота','Not enough gold'),'error');return}
-state.credits-=100;
-showToast(L('Воскрешение за 100 золота','Revived for 100 gold'),'success');
-}else{
-const xpLoss=Math.min(state.xp,Math.floor(xpNeeded(state.level)*0.05));
-state.xp-=xpLoss;
-showToast(L('Воскрешение в городе. Потеряно ','Revived in town. Lost ')+xpLoss+' XP','error');
-}
+function revivePlayer(){
 state.currentHp=1;
 clearRespawnTimer();
 stopCombatTick();

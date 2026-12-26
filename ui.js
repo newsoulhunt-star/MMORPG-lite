@@ -136,8 +136,10 @@ const style=isCurrent?'color:var(--accent);font-weight:bold;':(isNext?'color:#68
 rows+='<div class="skill-level-row" style="'+style+'">'+L('Ур. ','Lv. ')+lv+': '+eff+'</div>';
 }
 const extra=isPassive?'':(L(' • КД: ',' • CD: ')+(sk.cd||0)+L('с • Время: ×','s • Time: ×')+(sk.timeMult||1.0).toFixed(1));
-const canUp=state.skillPoints>0&&curLv<10;
-const btnLabel=curLv>=10?L('Макс. уровень','Max level'):(curLv===0?L('Открыть (1 очко)','Unlock (1 point)'):L('Улучшить до ','Upgrade to ')+(curLv+1));
+const nextLv=curLv+1;
+const cost=curLv>=10?0:getSkillGoldCost(sk.id,nextLv);
+const canUp=curLv<10&&(state.credits||0)>=cost;
+const btnLabel=curLv>=10?L('Макс. уровень','Max level'):((curLv===0?L('Открыть','Unlock'):L('Улучшить до ','Upgrade to ')+nextLv)+' ('+cost+' '+L('золота','gold')+')');
 const body='<div class="skill-modal-head">'+
 '<span class="skill-modal-icon">'+sk.icon+'</span>'+
 '<div><div class="skill-modal-title">'+tr(sk.name)+'</div>'+
@@ -145,7 +147,7 @@ const body='<div class="skill-modal-head">'+
 '</div>'+
 '<div>'+tr(sk.desc)+'</div>'+
 '<div class="skill-level-table">'+rows+'</div>'+
-'<div style="font-size:0.72rem;color:var(--muted)">'+L('Очки умений','Skill points')+': <strong style="color:var(--accent)">'+state.skillPoints+'</strong></div>';
+'<div style="font-size:0.72rem;color:var(--muted)">'+L('Золото','Gold')+': <strong style="color:var(--accent)">'+(state.credits||0)+'</strong>'+(curLv<10?' • '+L('Цена','Cost')+': <strong style="color:'+(canUp?'#68d391':'#ff8b8b')+'">'+cost+' '+L('золота','gold')+'</strong>':'')+'</div>';
 const actions=[
 {label:btnLabel,primary:true,disabled:!canUp,onClick:()=>{unlockOrUpgradeSkill(sk.id);openSkillDetail(sk.id)}},
 {label:L('Закрыть','Close'),onClick:()=>{}}
@@ -704,6 +706,15 @@ return getQuestZoneId(qid)===target;
 });
 return qids.length?L('Новый доступный квест','New quest available'):null;
 }
+function getZoneQuestBadge(zoneId){
+const has=Object.keys(QUESTS).some(qid=>{
+if(!isQuestUnlocked(qid))return false;
+const st=state.quests[qid];
+if(st&&st.status!=='none')return false;
+return getQuestZoneId(qid)===zoneId;
+});
+return has?L('Новый доступный квест','New quest available'):null;
+}
 function isChainHidden(qid){
 const q=QUESTS[qid];
 if(!q||!q.after)return false;
@@ -788,10 +799,10 @@ if(checkQuestReady(qid)){statusText='<strong style="color:#68d391">'+L('Гото
 else{statusText='<strong>'+L('В процессе','In progress')+'</strong>. <span style="color:var(--muted);font-size:0.68rem">'+getQuestProgressText(qid)+'</span>'}
 }else if(st.status==='completed'){statusText='<strong style="color:#68d391">'+L('Завершено.','Completed.')+'</strong>'}
 const rewardText=[];
-if(q.reward.credits)rewardText.push(q.reward.credits+' '+L('золота','gold'));
+const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
+if(totalGold)rewardText.push(totalGold+' '+L('золота','gold'));
 if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
 if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
-if(q.reward.skillPoints)rewardText.push('+'+q.reward.skillPoints+' '+L('умений','skills'));
 card.innerHTML='<div class="quest-title">'+tr(q.name)+(q.repeatable?' <span class="quest-repeat">'+L('Повторяемое','Repeatable')+'</span>':'')+'</div>'+
 '<div class="quest-desc">'+tr(q.desc)+'</div>'+
 '<div class="quest-status'+(st.status==='active'&&unlocked&&checkQuestReady(qid)?' ready':'')+'">'+statusText+' <span style="color:var(--accent)">'+L('Награда','Reward')+': '+rewardText.join(', ')+'</span></div>'+
@@ -1026,6 +1037,8 @@ card.className='compact-card';
 card.innerHTML='<div class="compact-card-head"><span class="compact-card-icon">'+z.icon+'</span><span class="compact-card-name">'+L(z.nameRu,z.nameEn)+'</span><span class="compact-card-lvl">Lvl '+z.minLevel+'–'+z.maxLevel+'</span></div>'+
 '<div style="font-size:0.66rem;color:var(--muted);margin:2px 0 4px">'+L(z.descRu,z.descEn)+'</div>'+
 '<button class="btn" data-hunt-zone="'+zid+'">'+L('Войти','Enter')+'</button>';
+const zoneBadge=getZoneQuestBadge(zid);
+if(zoneBadge)card.innerHTML+='<span class="compact-quest-badge" title="'+zoneBadge+'">!</span>';
 card.querySelector('[data-hunt-zone]').onclick=function(){openHuntZone(zid)};
 wrap.appendChild(card);
 });
@@ -1121,12 +1134,12 @@ const passiveEl=document.getElementById('passive-skills-list');
 if(!infoEl||!activeEl||!passiveEl)return;
 const cls=getClassDef();
 if(!cls)return;
-infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+(cls.titleIcon||cls.icon)+' '+tr(cls.title)+'</strong>'+(cls.profession?' <span style="color:var(--muted)">('+tr(cls.role||'')+')</span>':'')+' • '+L('Очки умений: ','Skill points: ')+'<strong>'+state.skillPoints+'</strong>';
+infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+(cls.titleIcon||cls.icon)+' '+tr(cls.title)+'</strong>'+(cls.profession?' <span style="color:var(--muted)">('+tr(cls.role||'')+')</span>':'')+' • '+L('Золото: ','Gold: ')+'<strong style="color:var(--accent)">'+(state.credits||0)+'</strong>';
 const titleEl=document.getElementById('passive-col-title');
-if(titleEl)titleEl.textContent=L('Пассивные (выберите ','Passive (choose ')+getPassiveSlotCount()+')';
+if(titleEl)titleEl.textContent=L('Пассивные (изученные работают)','Passive (learned active)');
 renderQueueSlots();
 renderAutoPotionBox();
-renderPassiveSlots();
+renderTalentsBox();
 renderSkillTiles(activeEl,cls.active,false);
 renderSkillTiles(passiveEl,cls.passive,true);
 }
@@ -1177,57 +1190,29 @@ actions.push({label:L('Очистить слот','Clear slot'),onClick:()=>{cle
 actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
 showModal(L('Очередь умений слот ','Skill queue slot ')+(slotIndex+1),html,actions);
 }
-function getPassiveSlotCount(){return typeof PASSIVE_SLOT_COUNT==='number'?PASSIVE_SLOT_COUNT:3}
-function renderPassiveSlots(){
-const el=document.getElementById('passive-slots');
+function renderTalentsBox(){
+const el=document.getElementById('talents-box');
 if(!el)return;
-const cls=getClassDef();
-if(!cls)return;
-el.innerHTML='';
-for(let i=0;i<getPassiveSlotCount();i++){
- const id=Array.isArray(state.passiveSlots)?state.passiveSlots[i]:null;
- const sk=id?cls.passive.find(p=>p.id===id):null;
- const lv=sk?(state.skills[sk.id]||0):0;
- const slot=document.createElement('div');
- slot.className='passive-slot'+(sk&&lv>0?' filled':'');
- slot.id='passive-slot-'+i;
- slot.title=L('Слот пассивки ','Passive slot ')+(i+1);
- slot.onclick=function(){openPassivePicker(i)};
- if(sk&&lv>0){
-  slot.innerHTML='<span class="ps-num">'+(i+1)+'</span><span class="ps-icon">'+sk.icon+'</span><span class="ps-name">'+tr(sk.name)+'</span>';
- }else{
-  slot.innerHTML='<span class="ps-num">'+(i+1)+'</span><span class="ps-empty">+</span>';
- }
- el.appendChild(slot);
+let html='<div class="talents-head" title="'+L('Таланты открываются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)')+'">✨ '+L('Таланты','Talents')+' <span class="talents-gold">'+L('Золото: ','Gold: ')+(state.credits||0)+'</span></div>';
+if(!isTalentsUnlocked()){
+ el.innerHTML=html+'<div class="talents-locked">🔒 '+L('Таланты откроются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)')+'</div>';
+ return;
 }
-}
-function openPassivePicker(slotIndex){
-const cls=getClassDef();
-if(!cls)return;
-const unlocked=cls.passive.filter(sk=>(state.skills[sk.id]||0)>0);
-let html='<div style="margin-bottom:6px;font-size:0.74rem;color:var(--muted)">'+L('Выберите пассивное умение для слота ','Choose a passive skill for slot ')+(slotIndex+1)+'. '+L('Работают только выбранные пассивки (слотов: ','Only selected passives take effect (slots: ')+getPassiveSlotCount()+').</div>';
-if(unlocked.length===0){
- html+='<div class="login-hint">'+L('Нет открытых пассивных умений','No unlocked passive skills')+'</div>';
-}else{
- html+='<div class="queue-picker-list">';
- unlocked.forEach(sk=>{
-  const lv=state.skills[sk.id]||0;
-  const cur=state.passiveSlots&&state.passiveSlots[slotIndex]===sk.id;
-  const inOther=state.passiveSlots&&state.passiveSlots.indexOf(sk.id)>=0&&!cur;
-  html+='<button class="queue-picker-item'+(inOther?' disabled':'')+'"'+(inOther?' disabled':'')+' onclick="setPassiveSlot('+slotIndex+',\''+sk.id+'\')">'+
-  '<span class="qp-icon">'+sk.icon+'</span>'+
-  '<div><div class="qp-name">'+tr(sk.name)+(cur?' ✓':'')+'</div>'+
-  '<div class="qp-desc">'+L('Ур. ','Lv. ')+lv+' • '+getPassiveEffectText(sk,lv)+(inOther?' • '+L('уже в другом слоте','already in another slot'):'')+'</div></div>'+
-  '</button>';
- });
- html+='</div>';
-}
-const actions=[];
-if(state.passiveSlots&&state.passiveSlots[slotIndex]){
- actions.push({label:L('Очистить слот','Clear slot'),onClick:()=>{clearPassiveSlot(slotIndex)}});
-}
-actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
-showModal(L('Слот пассивки ','Passive slot ')+(slotIndex+1),html,actions);
+const talents=state.talents&&typeof state.talents==='object'?state.talents:{};
+html+='<div class="talents-grid">';
+TALENTS.forEach(t=>{
+ const rank=talents[t.id]||0;
+ const maxed=rank>=t.maxRank;
+ const cost=maxed?0:getTalentGoldCost(t,rank+1);
+ const can=!maxed&&(state.credits||0)>=cost;
+ html+='<button class="talent-tile'+(maxed?' maxed':'')+(maxed||!can?' disabled':'')+'"'+(maxed?' disabled':'')+' onclick="unlockOrUpgradeTalent(\''+t.id+'\')" title="'+tr(t.desc)+'">'+
+ '<span class="tt-icon">'+t.icon+'</span>'+
+ '<span class="tt-name">'+tr(t.name)+'</span>'+
+ '<span class="tt-rank">'+(maxed?L('МАКС','MAX'):rank+'/'+t.maxRank)+(maxed?'':' • '+cost+L(' з.','g'))+'</span>'+
+ '</button>';
+});
+html+='</div>';
+el.innerHTML=html;
 }
 function getAutoPotionCount(){
 return (state.inventory||[]).filter(it=>it&&it.slot==='consumable'&&(it.heal||0)>0).length;
@@ -1251,15 +1236,16 @@ container.innerHTML='';
 list.forEach(sk=>{
 const lv=state.skills[sk.id]||0;
 const tile=document.createElement('div');
-const selected=isPassive&&Array.isArray(state.passiveSlots)&&state.passiveSlots.indexOf(sk.id)>=0;
-tile.className='skill-tile'+(lv===0?' locked':'')+(selected?' selected':'');
+tile.className='skill-tile'+(lv===0?' locked':'');
 tile.onclick=function(){openSkillDetail(sk.id)};
+const cost=lv>=10?0:getSkillGoldCost(sk.id,lv+1);
+tile.title=lv>=10?L('Максимальный уровень','Maximum level'):L('Цена улучшения: ','Upgrade cost: ')+cost+' '+L('золота','gold');
 const lvlText=lv===0?'🔒':(lv>=10?L('МАКС','MAX'):lv+'/10');
 const lvlClass=lv>=10?' max':'';
 tile.innerHTML=
 '<div class="skill-tile-icon">'+sk.icon+'</div>'+
 '<div class="skill-tile-name">'+tr(sk.name)+'</div>'+
-'<div class="skill-tile-lvl'+lvlClass+'">'+lvlText+'</div>';
+'<div class="skill-tile-lvl'+lvlClass+'">'+lvlText+(lv>=10?'':' • '+cost+L(' з.','g'))+'</div>';
 container.appendChild(tile);
 });
 }
@@ -1297,6 +1283,7 @@ function chooseProfession(profId){
 const prof=PROFESSIONS[profId];
 if(!prof)return false;
 if(state.level<10){showToast(L('Профессия откроется на 10 уровне','Profession unlocks at level 10'),'error');return false}
+if(!isProfessionUnlocked()){showToast(L('Сначала завершите квест «Испытание Альфа-волка»','Complete the Alpha Wolf Trial quest first'),'error');return false}
 if(prof.baseClass!==state.classId){showToast(L('Эта ветка недоступна для вашего класса','This branch is unavailable for your class'),'error');return false}
 if(state.profession===profId)return true;
 if(state.profession){showToast(L('Профессия уже выбрана','Profession already chosen'),'error');return false}
@@ -1312,6 +1299,10 @@ if(!el)return;
 const cd=getClassDef();
 if(state.level<10){
 el.innerHTML='<div class="profession-locked">🔒 '+L('1-я профессия откроется на 10 уровне','1st profession unlocks at level 10')+'</div>';
+return;
+}
+if(!isProfessionUnlocked()){
+el.innerHTML='<div class="profession-locked">🔒 '+L('Сначала завершите квест: ','Complete the quest first: ')+tr(QUESTS[PROFESSION_QUEST_ID].name)+' — '+L('победите Альфа-волка','defeat the Alpha Wolf')+'</div>';
 return;
 }
 if(state.profession&&cd){
