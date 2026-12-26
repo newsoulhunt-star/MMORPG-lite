@@ -508,6 +508,8 @@ const firstInterval=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,pla
 const firstAligned=Math.ceil(firstInterval/TICK_MS)*TICK_MS;
 combat.playerNextActionAt=playerUnit?firstInterval:0;
 combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv,startAt:0,startReal:combatNow(),duration:firstAligned}:null;
+/* КД первого умения тоже стартует в момент начала его применения (в начале боя) */
+if(firstAct&&playerUnit)startSkillCooldown(firstAct.sk,playerUnit);
 combat._lastRealTick=combatNow();
 combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
@@ -817,6 +819,13 @@ const basic=cls.active.find(s=>s.id===cls.basicAttackId);
 if(!basic)return null;
 return {sk:basic,lv:state.skills[basic.id]||1};
 }
+function startSkillCooldown(sk,player){
+if(!sk||!(sk.cd>0))return;
+if(!state.skillCooldowns)state.skillCooldowns={};
+const red=getSkillSchool(sk)==='magic'?((player&&player.magCdRed)||0):((player&&player.physCdRed)||0);
+state.skillCooldowns[sk.id]=Math.round(sk.cd*1000*(1-red));
+saveState();
+}
 function executePlayerAutoAction(){
 const player=combat.allies.find(a=>a.isPlayer);
 const act=combat.playerPending||getPlayerAutoAction();
@@ -827,17 +836,16 @@ const lv=act.lv;
 executeSkillAction(player,chosen,lv);
 const gcls=getClassDef();
 if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainBasic:gcls.gauge.gainSkill);
-if(chosen.cd&&chosen.cd>0){
-const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
-if(!state.skillCooldowns)state.skillCooldowns={};
-state.skillCooldowns[chosen.id]=Math.round(chosen.cd*1000*(1-red));
-saveState();
-}
-const nextInterval=getAttackIntervalMs(chosen,player);
-combat.playerNextActionAt=combat.currentTime+nextInterval;
-const nextAligned=Math.ceil(nextInterval/TICK_MS)*TICK_MS;
 const nextAct=getPlayerAutoAction();
+/* Интервал до следующего действия — время применения СЛЕДУЮЩЕГО умения (или базовой атаки),
+   а не только что использованного: иначе порядок умений в очереди менял бы общее время пары ударов
+   и полоска каста следующего умения шла бы по timeMult предыдущего. */
+const nextInterval=getAttackIntervalMs(nextAct?nextAct.sk:null,player);
+combat.playerNextActionAt=combat.currentTime+nextInterval;
+const nextAligned=Math.max(TICK_MS,Math.ceil(nextInterval/TICK_MS)*TICK_MS);
 combat.playerPending=nextAct?{sk:nextAct.sk,lv:nextAct.lv,startAt:combat.currentTime,startReal:combatNow(),duration:nextAligned}:null;
+/* КД следующего умения стартует в момент начала его применения, а не в момент удара */
+if(nextAct)startSkillCooldown(nextAct.sk,player);
 if(nextAct)scheduleAttackSwing(player,true,nextAligned);
 updateCombatCast();
 updateCombatSkillbar();

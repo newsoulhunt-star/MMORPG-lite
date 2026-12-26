@@ -204,6 +204,57 @@ ev('clearCombatAnimations();');
 assert(castAnim2.cancelled,'clearCombatAnimations отменяет WAAPI-анимацию каста');
 w.stopCombatTick();
 delete w.Element.prototype.animate;
+/* Тайминг пары умений: интервал до следующего действия считается по СЛЕДУЮЩЕМУ умению, порядок не меняет сумму */
+function setupTwoHit(queue,crushCd){
+ ev(`clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;
+  state=Object.assign(getDefaultState(),{created:true,nick:'Timing',level:8,xp:0,classId:'warrior',baseStats:{str:15,agi:20,end:15,int:3,wis:3,spr:3,luk:5},talents:{},equipped:getDefaultEquipped(),inventory:[],quests:getDefaultQuests(),skillQueue:${JSON.stringify(queue)}});
+  validateState();
+  state.skills.w_crush=3;
+  state.equipped.weapon1=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_2'])));
+  state.skillCooldowns=${crushCd?'{w_crush:'+crushCd+'}':'{}'};
+  state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;
+  Math.random=function(){return 0.99};
+  startCombat('bear','forest');stopCombatTick();
+  combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=1e9;
+  combat.allies[0].hp=99999;combat.allies[0].maxHp=99999;
+ `);
+}
+const align=x=>Math.ceil(x/200)*200;
+function measureTwo(queue,crushCd,expectFirst,expectSecond){
+ setupTwoHit(queue,crushCd);
+ const rates=ev(`(()=>{const p=combat.allies.find(a=>a.isPlayer);const cls=CLASSES.warrior;const find=id=>cls.active.find(s=>s.id===id);return {slash:getAttackIntervalMs(find('w_slash'),p),crush:getAttackIntervalMs(find('w_crush'),p)}})()`);
+ const first=ev('combat.playerPending.sk.id');
+ const d1=ev('combat.playerPending.duration');
+ for(let i=0;i<d1/200;i++)ev('combatTick()');
+ const t1=ev('combat.currentTime');
+ const second=ev('combat.playerPending.sk.id');
+ const d2=ev('combat.playerPending.duration');
+ const nextAt=ev('combat.playerNextActionAt');
+ for(let i=0;i<d2/200;i++)ev('combatTick()');
+ const t2=ev('combat.currentTime');
+ assert(first===expectFirst&&d1===align(rates[expectFirst==='w_crush'?'crush':'slash']),'первый удар пары '+first+': каст '+d1+' мс по своему timeMult');
+ assert(second===expectSecond&&d2===align(rates[expectSecond==='w_crush'?'crush':'slash'])&&nextAt===t1+rates[expectSecond==='w_crush'?'crush':'slash'],'после '+first+' следующий '+second+' получает свой интервал '+d2+' мс, а не timeMult предыдущего');
+ assert(t1===d1&&t2===d1+d2,'второй удар пары наступает через сумму интервалов двух умений ('+t2+' мс)');
+ return {t1,t2,total:t2,rateSum:align(rates.crush)+align(rates.slash)};
+}
+setupTwoHit(['w_crush','w_slash',null,null],0);
+const cdFull=ev("(function(){const p=combat.allies.find(a=>a.isPlayer);return Math.round(2000*(1-(p.physCdRed||0)))})()");
+const dFirst=ev('combat.playerPending.duration');
+assert(ev('combat.playerPending.sk.id')==='w_crush'&&ev('state.skillCooldowns.w_crush')===cdFull&&ev('combat.enemies[0].hp')===1e9,'КД умения стартует в момент старта применения: выставлен сразу до удара');
+ev('combatTick()');
+assert(ev('state.skillCooldowns.w_crush')===cdFull-200,'КД тикает уже во время каста');
+for(let i=1;i<dFirst/200;i++)ev('combatTick()');
+assert(ev('combat.currentTime')===dFirst&&ev('state.skillCooldowns.w_crush')===cdFull-dFirst,'после удара КД не сбрасывается заново, а продолжает идти с момента старта каста');
+const seqA=measureTwo(['w_crush','w_slash',null,null],0,'w_crush','w_slash');
+const seqB=measureTwo(['w_slash','w_crush',null,null],0,'w_crush','w_slash');
+assert(seqA.total===seqB.total&&seqA.total===seqA.rateSum,'порядок слотов очереди не влияет на время пары ударов ('+seqA.total+' мс)');
+const seqC=measureTwo(['w_crush','w_slash',null,null],400,'w_slash','w_crush');
+assert(seqC.total===seqA.total,'Выпад→Разрубающий и Разрубающий→Выпад дают одинаковое суммарное время двух ударов ('+seqA.total+' мс)');
+setupTwoHit(['w_crush','w_slash',null,null],400);
+const slashFirstDur=ev('combat.playerPending.duration');
+for(let i=0;i<slashFirstDur/200;i++)ev('combatTick()');
+assert(ev('combat.playerPending.sk.id')==='w_crush'&&ev('state.skillCooldowns.w_crush')===cdFull,'после базовой атаки КД Выпада стартует в момент начала его каста (на тике выбора следующего умения)');
+ev('clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;');
 ev('setTimeout(()=>{},0);');
 assert(errs.length===0,'нет ошибок: '+errs.join(' | '));
 console.log('done');
