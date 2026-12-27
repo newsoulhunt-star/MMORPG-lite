@@ -366,12 +366,40 @@
 <script src="./data/mobs.js"></script>
 <script src="./data/quests.js"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n.js"></script>
-<script src="./state.js"></script>
+<script src="./i18n/base.js"></script>
+<script src="./i18n/zones.js"></script>
+<script src="./i18n/late.js"></script>
+<script src="./i18n/core.js"></script>
+<script src="./state/core.js"></script>
+<script src="./state/items.js"></script>
+<script src="./state/validate.js"></script>
+<script src="./state/derived.js"></script>
+<script src="./state/describe.js"></script>
+<script src="./state/init.js"></script>
 <script src="./sound.js"></script>
-<script src="./combat.js"></script>
-<script src="./ui.js"></script>
-<script src="./game.js"></script>
+<script src="./combat/core.js"></script>
+<script src="./combat/abilities.js"></script>
+<script src="./combat/start.js"></script>
+<script src="./combat/cast.js"></script>
+<script src="./combat/strike.js"></script>
+<script src="./combat/offline.js"></script>
+<script src="./combat/end.js"></script>
+<script src="./combat/boss.js"></script>
+<script src="./ui/hud.js"></script>
+<script src="./ui/inventory.js"></script>
+<script src="./ui/doll.js"></script>
+<script src="./ui/screens.js"></script>
+<script src="./ui/trade.js"></script>
+<script src="./ui/character.js"></script>
+<script src="./ui/enchant.js"></script>
+<script src="./ui/offline.js"></script>
+<script src="./game/nav.js"></script>
+<script src="./game/skills.js"></script>
+<script src="./game/quests.js"></script>
+<script src="./game/economy.js"></script>
+<script src="./game/actions.js"></script>
+<script src="./game/session.js"></script>
+<script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
 </script>

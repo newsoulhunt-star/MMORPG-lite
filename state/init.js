@@ -1,0 +1,30 @@
+/* state/init.js — загрузка/валидация состояния и глобальные runtime-переменные. */
+let state=loadState();
+validateState();
+let tempStats={...state.baseStats};
+let tempFree=state.freePoints;
+let combat=null;
+let farmSession=null;
+let currentScreen='city';
+let characterReturnScreen='city';
+let charTab='inventory';
+let shopSelectedOffer=null;
+let shopVendor='wonder';
+let shopTab='consumables';
+let craftNpc='crafter';
+let craftRecipeSelected=null;
+let invSubTab='gear';
+let invSelected=null;
+let enchantSelected=null;
+let miningCooldownUntil=0;
+let forestTimer=null;
+let huntZone='forest';
+let creationClass=null;
+let creationRace='human';
+let creationGender='male';
+let creationNick='';
+let creationTempStats=getDefaultBaseStats();
+let creationTempFree=10;
+const TICK_MS=200;
+const FOREST_RESPAWN_DELAY_MS=800;
+

@@ -1,8 +1,9 @@
 # Тесты проекта
 
-- Полный прогон: `npm test` (`node tests/run-all.js`) — 12 синтаксических проверок `node --check` + 18 проверок: 17 jsdom-сценариев (включая `sim-fast.js`) и статическая `pwa.js`. Запуск параллельный (3 воркера), таймаут одного файла 180 с; обычно ~40–60 с.
-- Точечно при отладке: `node tests/<файл>.js` (например, `node tests/test-offline-farm.js`); финальная проверка задачи — один `npm test`.
-- Синтаксис без тестов: `npm run check`.
+- Полный прогон: `npm test` (`node tests/run-all.js`) — 40 синтаксических проверок (39 скриптов из `index.html` + `sw.js`) + 18 проверок: 17 jsdom-сценариев (включая `sim-fast.js`) и статическая `pwa.js`. Запуск параллельный (по умолчанию 4 воркера, `--concurrency=N` или `TEST_CONCURRENCY`), таймаут одного файла 180 с.
+- Быстро по изменениям: `npm run test:changed` (`node tests/run-all.js --changed`) — читает `git status` и запускает релевантные тесты по карте в `run-all.js`; общие файлы (`data.js`, `data/*`, `index.html`, `state/core.js`, `state/init.js` и др.) запускают всё, изменения только в `.md` — только синтаксис.
+- Точечно: `node tests/run-all.js --filter=lang,enchant` (подстрока имени теста) или `node tests/<файл>.js`; список — `node tests/run-all.js --list`. Во время отладки допустимы точечные запуски, финальная проверка задачи — один `npm test`.
+- Синтаксис без тестов: `npm run check` (`tests/check-syntax.js`).
 
 ## Карта проверок
 
@@ -25,12 +26,13 @@
 | `test-task1.js` | Письмо мэра, подсветка таверны, диалог, квест-трекер, маркеры всех состояний, повторяемые квесты |
 | `test-offline-farm.js` | `offlineFarm` и миграция, хуки охоты, лимит 24 ч, отчёт/награды, отсутствие двойного начисления, EN, гибель, дискретные удары врага |
 | `test-enchant.js` | Заточка: константы/шансы, прирост/пороги, разрушение/кристаллы, `uid`/стопки, свитки в квестах/лавке/дропе, UI и тултипы; парное владение, усреднение статов двух оружий и множители пассивок |
-| `pwa.js` | `index.html` (манифест/иконки/установка), `manifest.json`, `sw.js` (`SW_SHELL`, `SW_CACHE` синхронно с тестом) |
+| `pwa.js` | `index.html` (манифест/иконки/установка), `manifest.json`, `sw.js` (`SW_SHELL`, `SW_CACHE` синхронно с тестом), загрузка всех скриптов из `index.html` |
 
 ## Как устроены jsdom-тесты
 
-- Читают `index.html`, удаляют `<script src>`, создают `JSDOM` с `runScripts:'dangerously'` и вставляют скрипты в порядке: `data.js` → `data/items.js` → `data/mobs.js` → `data/quests.js` → `data/dialogues.js` → `i18n.js` → `state.js` → `sound.js` → `combat.js` → `ui.js` → `game.js`.
+- Общий харнесс — `tests/lib/harness.js`: `const {w,errs,close}=mountGame({beforeParse, setup, savedLang})`. Он читает `index.html`, удаляет `<script src>`, создаёт `JSDOM` с `runScripts:'dangerously'`, `url:'http://localhost/'` и подключает скрипты в порядке из `index.html` (список — `getAppScripts()` из `tests/lib/app-files.js`). `beforeParse(w)` вызывается до создания DOM-событий/скриптов (удобно для `localStorage`), `setup(w)` — после создания `JSDOM`, но до загрузки скриптов; `close()` останавливает бой/респавн и закрывает окно.
+- Список скриптов не дублируется в тестах: при добавлении/разбиении модуля достаточно обновить `index.html` (и `SW_SHELL` для PWA). Для статических проверок исходников используйте `readGroup('state'|'combat'|'ui'|'game'|'i18n')` или `readAppFile('style.css')`/`readAppFile('index.html')` из `tests/lib/app-files.js`.
 - Доступ к игре — через `w.eval(...)`, DOM — через `document.getElementById`; ошибки окна собираются в `errs` и проверяются в конце.
 - Для детерминизма тесты часто подменяют `w.Math.random` (например, `()=>0.5` или `()=>0.9`); после сценария возвращайте исходное значение.
 - Если тест переключил язык на `en`, перед завершением возвращайте `ru` (или учитывайте EN в проверках), чтобы не влиять на последующие сценарии в том же файле.
-- Новый тест-файл нужно добавить в массив `tests` в `tests/run-all.js`.
+- Новый тест-файл нужно добавить в массив `tests` в `tests/run-all.js`; при необходимости — в карту `--changed` (`mapChangedToTests`), иначе для его исходников будет запускаться полный набор.

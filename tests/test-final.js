@@ -1,12 +1,8 @@
-const {JSDOM}=require('jsdom');
 const fs=require('fs'),path=require('path');
 const dir=path.resolve(__dirname,'..');
-let html=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
-for(const f of ['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js']){
- const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);
-}
+const {mountGame}=require('./lib/harness');
+const {readGroup}=require('./lib/app-files');
+const {w,errs}=mountGame();
 const $=id=>w.document.getElementById(id), ev=c=>w.eval(c), q=s=>w.document.querySelector(s), qa=s=>w.document.querySelectorAll(s);
 const log=(...a)=>console.log(...a);
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log('ok -',m)};
@@ -99,7 +95,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(css.includes('.hud-settings{display:grid;grid-template-columns:29px 29px minmax(29px,max-content);grid-template-rows:26px 26px'),'settings grid is 3×2 with enlarged buttons');
  assert(css.includes('.hud-settings .hud-btn{width:29px;height:26px'),'settings buttons enlarged ~1.2× (24×22 → 29×26)');
  assert(css.includes('.coin-icon{')&&css.includes('@keyframes coinGlint'),'shiny coin icon styles present');
- const uiSrc=fs.readFileSync(path.join(dir,'ui.js'),'utf8'),combatSrc=fs.readFileSync(path.join(dir,'combat.js'),'utf8');
+ const uiSrc=readGroup('ui'),combatSrc=readGroup('combat');
  assert(!uiSrc.includes('💰')&&!combatSrc.includes('💰')&&uiSrc.includes('COIN_ICON')&&combatSrc.includes('COIN_ICON'),'old gold emoji replaced by coin icon in UI and combat');
  assert(css.includes('.hud-xp-text{font-size:0.7rem'),'xp digits reduced');
  assert(css.includes('.hud-bar-text{') && css.includes('font-size:0.6rem'),'bar digits reduced');

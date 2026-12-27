@@ -1,5 +1,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const dir=path.resolve(__dirname,'..');
+const {getAppScripts,readGroup}=require('./lib/app-files');
+const {mountGame}=require('./lib/harness');
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const read=f=>fs.readFileSync(path.join(dir,f),'utf8');
 const exists=f=>fs.existsSync(path.join(dir,f));
@@ -12,10 +14,10 @@ assert(/<meta name="apple-mobile-web-app-capable" content="yes">/.test(html),'ap
 assert(/<meta name="mobile-web-app-capable" content="yes">/.test(html),'mobile-web-app-capable');
 assert(/<link rel="apple-touch-icon" href="\.\/icons\/icon-180\.png">/.test(html),'apple-touch-icon подключён');
 assert(/<link rel="icon"[^>]*\.\/icons\/icon-32\.png/.test(html),'favicon подключён');
-assert(/href="\.\/style\.css"/.test(html)&&/<script src="\.\/data\.js"><\/script>/.test(html)&&/<script src="\.\/game\.js"><\/script>/.test(html),'все локальные пути index.html начинаются с ./');
+assert(/href="\.\/style\.css"/.test(html)&&/<script src="\.\/data\.js"><\/script>/.test(html)&&/<script src="\.\/game\/pwa\.js"><\/script>/.test(html),'все локальные пути index.html начинаются с ./');
 assert(!/(?:href|src)="\/(?!\/)/.test(html)&&!/href="(?!\.\/|https?:|#)[^"]+"/.test(html.replace(/<!--[\s\S]*?-->/g,'')),'в index.html нет абсолютных путей от корня');
 assert(!html.includes('manifest.webmanifest'),'старый manifest.webmanifest не используется');
-const game=read('game.js');
+const game=readGroup('game');
 assert(/<body[\s\S]*navigator\.serviceWorker\.register\('\.\/sw\.js'\)[\s\S]*<\/body>/.test(html),'в body есть регистрация ./sw.js');
 assert(/\/\^https\?:\$\/\.test\(location\.protocol\)/.test(html),'регистрация SW только по http(s)');
 assert(!game.includes("serviceWorker.register("),'регистрация SW только в index.html, без дубля в game.js');
@@ -53,19 +55,14 @@ assert(!/(["'(])\/(?!\/)/.test(read('sw.js').replace(/\/\*[\s\S]*?\*\//g,'').rep
 
 /* 2b. Кнопка установки: beforeinstallprompt и запасная инструкция */
 {
- const {JSDOM}=require('jsdom');
- const dom=new JSDOM(html.replace(/<script src="[^"]+"><\/script>/g,''),{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
- const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of ['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js']){
-  const s=w.document.createElement('script');s.textContent=read(f);w.document.body.appendChild(s);
- }
+ const {w,errs,close}=mountGame();
  assert(w.eval('isPwaStandalone()')===false,'в браузере режим standalone не активен');
  assert(w.document.getElementById('btn-install-login').style.display!=='none','кнопка установки видна в браузере');
  w.eval("deferredInstallPrompt={prompt(){window.__installPrompted=true},userChoice:Promise.resolve({outcome:'accepted'})};installPwa();");
  assert(w.__installPrompted===true,'installPwa вызывает системный prompt при beforeinstallprompt');
  w.eval('deferredInstallPrompt=null;installPwa();');
  assert(w.document.getElementById('modal-backdrop').style.display==='flex'&&/Chrome|Safari/.test(w.document.getElementById('modal-body').textContent),'без системного prompt показывается инструкция по установке');
- w.close();
+ close();
  assert(errs.length===0,'нет ошибок в сценарии установки: '+errs.join(' | '));
 }
 
@@ -75,7 +72,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v41','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v42','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}
@@ -116,7 +113,8 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  let waitP;
  handlers.install({waitUntil:p=>{waitP=p}});
  await waitP;
- assert(store.has('./')&&store.has('./index.html')&&store.has('./game.js')&&store.has('./manifest.json'),'install кладёт оболочку в кэш');
+ assert(store.has('./')&&store.has('./index.html')&&store.has('./game/pwa.js')&&store.has('./manifest.json'),'install кладёт оболочку в кэш');
+ assert(getAppScripts().every(f=>store.has('./'+f)),'SW_SHELL содержит все скрипты из index.html');
  assert(store.has('./icon-512.png')&&store.has('./icon-192.png'),'корневые иконки 192/512 в кэше оболочки');
  handlers.activate({waitUntil:p=>{waitP=p}});
  await waitP;
@@ -129,9 +127,9 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  assert(store.get('http://localhost/offline.html').body==='new','online: ответ обновляет кэш');
  // сеть недоступна: отдаётся кэш, для навигации — fallback на index.html
  online=false;
- handlers.fetch({request:{method:'GET',url:'http://localhost/game.js',mode:'no-cors'},respondWith:p=>{resp=p}});
+ handlers.fetch({request:{method:'GET',url:'http://localhost/game/pwa.js',mode:'no-cors'},respondWith:p=>{resp=p}});
  const r2=await resp;
- assert(r2&&r2.body==='./game.js','offline: файл отдаётся из кэша');
+ assert(r2&&r2.body==='./game/pwa.js','offline: файл отдаётся из кэша');
  handlers.fetch({request:{method:'GET',url:'http://localhost/unknown-route',mode:'navigate'},respondWith:p=>{resp=p}});
  const r3=await resp;
  assert(r3&&r3.body==='./index.html','offline: навигация падает на ./index.html');

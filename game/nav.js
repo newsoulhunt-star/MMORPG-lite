@@ -1,0 +1,139 @@
+/* game/nav.js — навигация по экранам, HUD-действия и confirmCreation. */
+/* ============ SCREENS / NAV ============ */
+var loginUser='';
+function hudPlayerKey(e){
+if(e.key==='Enter'||e.key===' '){e.preventDefault();openCharacter()}
+}
+function handleHudCity(){
+if(currentScreen==='city')return;
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
+switchTab('city');
+}
+function showScreen(tabId){
+currentScreen=tabId;
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+const el=document.getElementById('screen-'+tabId);
+if(el)el.classList.add('active');
+document.body.classList.toggle('in-combat',tabId==='combat');
+document.body.classList.toggle('in-creation',tabId==='creation');
+document.body.classList.toggle('in-auth',tabId==='login');
+const fs=document.getElementById('farm-strip');
+if(fs&&tabId!=='combat')fs.style.display='none';
+updateHud();
+if(tabId==='forest'){
+if(!forestTimer)forestTimer=setInterval(()=>{if(currentScreen==='forest')renderForestLobby()},1000);
+}else if(forestTimer){clearInterval(forestTimer);forestTimer=null}
+if(typeof applyI18n==='function'&&el)applyI18n(el);
+if(tabId==='tavern'&&!state.tavernIntroShown){state.tavernIntroShown=true;saveState();showTavernIntroDialog();}
+if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){if(!soundMuted&&typeof startMenuMusic==='function')startMenuMusic()}else if(typeof stopMenuMusic==='function')stopMenuMusic();
+}
+function openCharacter(){
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
+if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
+if(currentScreen!=='character')characterReturnScreen=currentScreen;
+tempStats={...state.baseStats};
+tempFree=state.freePoints;
+showScreen('character');
+switchCharTab(charTab);
+renderAll();
+}
+function closeCharacter(){
+if(currentScreen!=='character')return;
+showScreen(characterReturnScreen||'city');
+renderAll();
+}
+function switchTab(tabId){
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
+if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
+if(tabId==='character'){openCharacter();return}
+if(currentScreen==='character'){
+if(tabId!=='city'&&tabId!==characterReturnScreen){showToast(L('Сначала вернитесь назад или в город','Go back or return to the city first'));return}
+}else if(currentScreen!=='city'&&tabId!=='city'&&tabId!==currentScreen){
+showToast(L('Сначала вернитесь в город','Return to the city first'));return;
+}
+showScreen(tabId);
+renderAll();
+}
+function enterCityLocation(target){
+showScreen(target);
+renderAll();
+}
+function switchCharTab(tab){
+charTab=tab;
+['inventory','stats','skills','enchant'].forEach(t=>{
+const pane=document.getElementById('char-pane-'+t);
+if(pane)pane.classList.toggle('active',t===tab);
+const btn=document.getElementById('char-tab-btn-'+t);
+if(btn)btn.classList.toggle('active',t===tab);
+});
+if(tab==='enchant'&&typeof renderEnchantTab==='function')renderEnchantTab();
+}
+function toggleVendorInfo(id){
+const el=document.getElementById('vendor-info-'+id);
+if(!el)return;
+el.style.display=(el.style.display==='none'||!el.style.display)?'block':'none';
+}
+/* ============ CREATION ============ */
+function confirmCreation(){
+const race=RACES[creationRace];
+if(!race||!race.playable){showToast(L('Выберите расу','Choose a race'));return}
+if(!GENDERS[creationGender]){showToast(L('Выберите пол','Choose gender'));return}
+if(!creationClass||!CLASSES[creationClass]){showToast(L('Выберите класс','Choose a class'));return}
+const nick=String(creationNick||'').trim().slice(0,24);
+if(!nick){showToast(L('Введите ник','Enter a nickname'));return}
+state.race=creationRace;
+state.gender=creationGender;
+state.nick=nick;
+state.classId=creationClass;
+state.profession=null;
+state.profession2=null;
+state.bossCooldown={};
+state.skillCooldowns={};
+state.skills=getDefaultSkills();
+state.baseStats={...creationTempStats};
+state.freePoints=creationTempFree;
+state.created=true;
+state.level=1;
+state.xp=0;
+state.gauge=0;
+state.quests=getDefaultQuests();
+state.talents=TALENT_SLOT_LEVELS.map(()=>null);
+state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
+/* Стартовое NG-оружие класса и простая экипировка сразу надеваются, а не лежат в сумке */
+state.equipped=getDefaultEquipped();
+state.inventory=[];
+getStarterItems(creationClass).forEach(it=>{
+ const copy=normalizeItem(JSON.parse(JSON.stringify(it)));
+ let slot=copy.slot;
+ if(slot==='ring'||slot==='earring'){
+  const pair=slot==='earring'?['earring1','earring2']:['ring1','ring2'];
+  slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
+ }
+ if(slot&&ALL_SLOTS.includes(slot)&&!isItemGradeLocked(copy,1)){
+  if(state.equipped[slot])state.inventory.push(state.equipped[slot]);
+  state.equipped[slot]=copy;
+ } else state.inventory.push(copy);
+});
+const p=calcDerivedStats(state.baseStats,state.equipped);
+state.currentHp=p.maxHp;
+tempStats={...state.baseStats};
+tempFree=state.freePoints;
+const hadLetter=state.mayorLetterSeen;
+state.mayorLetterSeen=true;
+saveState();
+showScreen('city');
+renderAll();
+if(!hadLetter){
+const letterHtml='<div class="mayor-letter-body">'+
+'<div class="mayor-letter-flourish" aria-hidden="true">✦ ❖ ✦</div>'+
+'<p class="mayor-letter-salutation">'+L('Страннику, ступившему под сень Старого Города!','To the wanderer who has stepped beneath the shade of the Old City!')+'</p>'+
+'<p class="mayor-letter-drop">'+L('Пусть факелы ратуши озарят твой путь: туман уже лижет древние стены, а город ждёт героя, способного развеять тьму.','May the town hall torches light your path: mist already licks the ancient walls, and the city awaits a hero who can dispel the dark.')+'</p>'+
+'<p>'+L('Не вступай во тьму с пустыми руками. Загляни в таверну «Пьяный Вепрь» — там Магистр Алдрик укажет тебе первую охоту, достойную твоего клинка.','Do not walk into the dark empty-handed. Visit the Drunken Boar Tavern — Magister Aldric there will point you to the first hunt worthy of your blade.')+'</p>'+
+'<p class="mayor-letter-tip">'+L('Совет мэра: первое задание принесёт золото и опыт.','The Mayor’s advice: your first quest will bring gold and experience.')+'</p>'+
+'<div class="mayor-letter-sign"><span>'+L('Мэр Старого Города','Mayor of the Old City')+'</span><span class="mayor-letter-seal" aria-hidden="true">⚜</span></div>'+
+'</div>';
+showModal(L('Письмо мэра','Mayor letter'),letterHtml,
+[{label:L('К таверне','Go to the tavern'),primary:true,onClick:()=>{showScreen('tavern');renderAll();}},
+{label:L('Закрыть','Close'),onClick:()=>{}}],{className:'mayor-scroll-window'});
+}
+}

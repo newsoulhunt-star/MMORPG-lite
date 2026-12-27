@@ -1,14 +1,7 @@
-const {JSDOM}=require('jsdom');
-const fs=require('fs'),path=require('path');
-const dir=path.resolve(__dirname,'..');
-const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const FILES=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
+const {mountGame}=require('./lib/harness');
+const {readGroup}=require('./lib/app-files');
 function mount(legacy){
- const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true,
-  beforeParse(w){if(legacy)w.localStorage.setItem('old_city_rpg_v5',JSON.stringify(legacy))}});
- const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of FILES){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
- return {w,errs,close:()=>{try{w.stopCombatTick&&w.stopCombatTick();w.clearRespawnTimer&&w.clearRespawnTimer();w.close()}catch(e){}}};
+ return mountGame({beforeParse:w=>{if(legacy)w.localStorage.setItem('old_city_rpg_v5',JSON.stringify(legacy))}});
 }
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const cyr=/[А-Яа-яЁё]/;
@@ -41,7 +34,7 @@ const cyr=/[А-Яа-яЁё]/;
   const collect=o=>{if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{if(!meta.has(k))fields.add(k)});};
   data.rogueActive.forEach(collect);data.roguePassive.forEach(collect);data.brawlerActive.forEach(collect);data.brawlerPassive.forEach(collect);data.hhActive.forEach(collect);data.hhPassive.forEach(collect);data.talents.forEach(collect);collect(data.ult);collect(data.defense);
   data.glActive.forEach(collect);data.glPassive.forEach(collect);data.glTalents.forEach(collect);collect(data.glUlt);collect(data.glDefense);
-  const logic=['state.js','combat.js','game.js','ui.js'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
+  const logic=['state','combat','game','ui'].map(g=>readGroup(g)).join('\n');
   const dead=[...fields].filter(k=>!new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(logic));
   assert(fields.size>80 && dead.length===0,'все поля умений/пассивок/талантов Разбойника/Охотника и Браулера/Гладиатора реально читаются в коде'+(dead.length?': '+dead.join(', '):''));
  }

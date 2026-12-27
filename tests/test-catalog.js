@@ -1,14 +1,7 @@
-const {JSDOM}=require('jsdom');
-const fs=require('fs'),path=require('path');
+const path=require('path');
 const dir=path.resolve(__dirname,'..');
-const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const FILES=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
-function mount(){
- const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true});
- const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of FILES){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s);}
- return {w,errs,close:()=>{try{w.stopCombatTick&&w.stopCombatTick();w.clearRespawnTimer&&w.clearRespawnTimer();w.close()}catch(e){}}};
-}
+const {mountGame}=require('./lib/harness');
+function mount(){return mountGame();}
 function newChar(w){
  w.goToLogin();
  w.document.getElementById('login-user').value='CAT_'+Math.random();

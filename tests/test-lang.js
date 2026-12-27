@@ -1,15 +1,5 @@
-const {JSDOM}=require('jsdom');
-const fs=require('fs'),path=require('path');
-const dir=path.resolve(__dirname,'..');
-const rawHtml=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script src="[^"]+"><\/script>/g,'');
-const files=['data.js','data/items.js','data/mobs.js','data/quests.js','data/dialogues.js','i18n.js','state.js','sound.js','combat.js','ui.js','game.js'];
-function mount(savedLang){
- const dom=new JSDOM(rawHtml,{runScripts:'dangerously',url:'http://localhost/',pretendToBeVisual:true,
-  beforeParse(w){if(savedLang)w.localStorage.setItem('old_city_lang',savedLang)}});
- const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(String(e.error||e.message)));
- for(const f of files){const s=w.document.createElement('script');s.textContent=fs.readFileSync(path.join(dir,f),'utf8');w.document.body.appendChild(s)}
- return {w,errs};
-}
+const {mountGame}=require('./lib/harness');
+function mount(savedLang){return mountGame({savedLang});}
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const cyr=/[А-Яа-яЁё]/;
 (async()=>{
