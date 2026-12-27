@@ -185,7 +185,7 @@ const PROFESSIONS={
  rogue:{id:'rogue',baseClass:'warrior',name:'Разбойник',icon:'🗡',role:'Убийца',desc:'Быстрые удары, кровотечения и высокий шанс крита.',
   active:[
    {id:'pr_rupture',name:'Кровавый порез',icon:'🩸',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,dot:{kind:'bleed',basePct:0.2,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Порез, вызывающий кровотечение на 6 с.'},
-   {id:'pr_backstab',name:'Удар в спину',icon:'🗡',type:'heavy',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.0,desc:'Точный удар с повышенным шансом крита.'}
+   {id:'pr_backstab',name:'Удар в спину',icon:'🗡',type:'heavy',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.0,bleedBonusPct:0.25,bleedRefundSkillId:'pr_rupture',bleedRefundSec:2,desc:'Точный удар с повышенным шансом крита. По кровоточащей цели наносит +25% урона и сокращает КД «Кровавого пореза» на 2 с.'}
   ],
   passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Ф. атака, крит, сила кровотечений, вампиризм и шанс дропа растут с уровнем; первый удар в бою усилен.',pAtkFlat:2,critRating:20,hp:2,critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02,dotPowerPerLvl:0.02,firstStrikeDmgPct:0.10}]},
  brawler:{id:'brawler',baseClass:'warrior',name:'Браулер',icon:'👊',role:'Боец',desc:'Свирепые тяжёлые удары и огромный запас сил.',
@@ -235,32 +235,35 @@ const SECOND_PROFESSIONS={
  headhunter:{
   id:'headhunter',baseClass:'warrior',requiresProfession:'rogue',unlockLevel:25,
   name:'Охотник за головами',icon:'🎯',role:'Мастер клинка и охоты',
-  desc:'Два кинжала, смертоносные криты, кровотечения, метки и добивание раненых целей.',
+  desc:'Два кинжала, кровотечения, метки добычи и добивание: охотник превращает раны цели в смертельную ловушку.',
   ult:{id:'hh_guillotine',name:'Гильотинный удар',icon:'⚔️',desc:'Сокрушительный удар; всегда критует по кровоточащим целям и добивает цели ниже 35% HP (+60% урона).',school:'phys',baseMult:3.0,perLvl:0.06,executeUnderPct:0.35,executeMult:1.6,alwaysCritVsBleeding:true},
   defense:{id:'hh_smoke',name:'Теневой шаг',icon:'💨',desc:'Снижает получаемый урон на 60% на 4 с.',cdMs:12000,durationMs:4000,reduction:0.6},
   active:[
-   {id:'hh_garrote',name:'Удавка',icon:'🪢',type:'attack',baseMult:1.35,perLvl:0.08,cd:6,timeMult:1.0,dot:{kind:'bleed',basePct:0.28,perLvl:0.025,intervalMs:1000,durationMs:8000},desc:'Глубокий порез, вызывающий сильное кровотечение на 8 с.'},
-   {id:'hh_mark',name:'Метка охотника',icon:'🎯',type:'attack',baseMult:1.15,perLvl:0.06,cd:9,timeMult:1.0,mark:{pct:0.15,durationMs:10000},desc:'Ставит метку на 10 с: цель получает +15% урона от ваших атак.'},
-   {id:'hh_ambush',name:'Засада',icon:'🗡',type:'heavy',baseMult:2.0,perLvl:0.10,cd:10,timeMult:1.0,critBonusPerLvl:1.0,desc:'Внезапный удар с высоким шансом крита.'},
-   {id:'hh_sentence',name:'Приговор',icon:'💀',type:'heavy',baseMult:1.9,perLvl:0.10,cd:12,timeMult:1.2,executeUnderPct:0.35,executeMult:1.7,desc:'Добивающий удар: +70% урона по целям ниже 35% HP.'}
+   {id:'hh_garrote',name:'Удавка',icon:'🪢',type:'attack',baseMult:1.35,perLvl:0.08,cd:6,timeMult:1.0,triggerBleedTick:true,extendBleedMs:2000,bleedMaxDurationMs:16000,dot:{kind:'bleed',basePct:0.18,perLvl:0.015,intervalMs:1000,durationMs:5000},desc:'Сжимает раны: наносит урон, мгновенно вызывает тик всех кровотечений цели и продлевает их на 2 с. Если цель не кровоточит — накладывает кровотечение на 5 с.'},
+   {id:'hh_mark',name:'Метка добычи',icon:'🎯',type:'attack',baseMult:1.15,perLvl:0.06,cd:9,timeMult:1.0,mark:{pct:0.15,durationMs:10000},desc:'Ставит метку добычи на 10 с: цель получает +15% урона от ваших атак. «Приговор» по меченой цели особенно опасен.'},
+   {id:'hh_ambush',name:'Засада',icon:'🗡',type:'heavy',baseMult:2.0,perLvl:0.10,cd:10,timeMult:1.0,alwaysCritVsMarked:true,alwaysCritVsBleeding:true,desc:'Внезапный удар, который всегда критует по меченым или кровоточащим целям.'},
+   {id:'hh_sentence',name:'Приговор',icon:'💀',type:'heavy',baseMult:1.75,perLvl:0.09,cd:11,timeMult:1.2,consumeMark:true,consumeMarkDmgPct:0.6,consumeMarkCdRedSec:3,desc:'Тяжёлый удар. По меченой цели наносит +60% урона, снимает метку и сокращает КД остальных умений на 3 с.'}
   ],
-  passive:[{id:'hhp_bounty',name:'Охотничий азарт',icon:'🩸',desc:'Ф. атака, крит, крит. урон, сила кровотечений и усиление первого удара растут с уровнем.',pAtkFlat:4,pAtkFlatPerLvl:2.5,critRating:30,critRatingPerLvl:35,critPowerPct:0.10,critPowerPctPerLvl:0.01,dotPowerPerLvl:0.03,firstStrikeDmgPct:0.15,hpPerLvl:2}],
+  passive:[
+   {id:'hhp_bounty',name:'Охотничий азарт',icon:'🩸',desc:'Ф. атака, крит, крит. урон, сила и длительность кровотечений, урон DoT и первый удар растут с уровнем.',pAtkFlat:4,pAtkFlatPerLvl:2.5,critRating:130,critRatingPerLvl:35,critPowerPct:0.10,critPowerPctPerLvl:0.01,dotPowerPerLvl:0.03,bleedPowerPerLvl:0.05,bleedDurationPerLvl:0.05,firstStrikeDmgPct:0.65,hpPerLvl:2},
+   {id:'hhp_predator',name:'Хищный инстинкт',icon:'🐆',desc:'Ф. атака, макс. HP, весь урон, крит. урон, вампиризм и урон по раненым целям растут с уровнем.',pAtkPctPerLvl:0.01,hpPctPerLvl:0.01,pveDmgPctPerLvl:0.015,critPowerPctPerLvl:0.025,lifestealPerLvl:0.004,lowHpDmgUnder50PerLvl:0.02,lowHpDmgUnder25PerLvl:0.02}
+  ],
   talents:[
-   {id:'hh_t_firstblood',name:'Первая кровь',icon:'🩸',unlockLevel:25,desc:'Первый удар в бою гарантированно критует и наносит +50% урона.',firstStrikeCrit:true,firstStrikeDmgPct:0.5},
-   {id:'hh_t_hemorrhage',name:'Кровопускание',icon:'💉',unlockLevel:27,desc:'Кровотечения наносят на 50% больше урона и длятся на 50% дольше.',bleedPowerMult:1.5,bleedDurationMult:1.5},
-   {id:'hh_t_keen_edge',name:'Острый край',icon:'🔪',unlockLevel:29,desc:'Критические удары накладывают кровотечение на 4 с (25% Ф. атаки в секунду).',critAppliesBleedPct:0.25,critAppliesBleedMs:4000},
-   {id:'hh_t_executioner',name:'Палач',icon:'🪓',unlockLevel:31,desc:'«Приговор» и ульта наносят +40% урона целям ниже 50% HP; убийство сбрасывает КД «Приговора».',executeBonusPct:0.4,executeKillResetCd:true},
-   {id:'hh_t_mark',name:'Метка охотника',icon:'🎯',unlockLevel:33,desc:'Метка длится на 40% дольше, снижает Ф. защиту цели на 20% и даёт +15% шанса крита по меченой цели.',markDurationMult:1.4,markDefPen:0.2,critVsMarked:15},
-   {id:'hh_t_ambush',name:'Мастер засады',icon:'🌒',unlockLevel:35,desc:'«Засада» наносит +25% урона, её КД −2 с, и она всегда критует по меченым или кровоточащим целям.',ambushDmgPct:0.25,ambushCdRedSec:2,ambushCritCondition:true},
+   {id:'hh_t_firstblood',name:'Первая кровь',icon:'🩸',unlockLevel:25,desc:'Первый удар в бою гарантированно критует и накладывает кровотечение на 4 с (20% Ф. атаки/с).',firstStrikeCrit:true,firstStrikeBleedPct:0.2,firstStrikeBleedMs:4000},
+   {id:'hh_t_hemorrhage',name:'Кровопускание',icon:'💉',unlockLevel:27,desc:'Повторное наложение кровотечения усиливает его: +20% урона за стак, до 4 стаков.',bleedStackPct:0.2,bleedMaxStacks:4},
+   {id:'hh_t_keen_edge',name:'Острый край',icon:'🔪',unlockLevel:29,desc:'Критические удары накладывают кровотечение на 4 с (25% Ф. атаки в секунду); по кровоточащей цели крит обновляет кровотечение.',critAppliesBleedPct:0.25,critAppliesBleedMs:4000},
+   {id:'hh_t_executioner',name:'Палач',icon:'🪓',unlockLevel:31,desc:'«Гильотинный удар» добивает цели ниже 50% HP (вместо 35%); убийство ультой возвращает 25 шкалы и сокращает КД умений на 3 с.',ultExecuteThresholdBonus:0.15,ultKillGauge:25,ultKillCdRedSec:3},
+   {id:'hh_t_mark',name:'Метка охотника',icon:'🎯',unlockLevel:33,desc:'Метка добычи длится на 40% дольше, снижает Ф. защиту цели на 20% и даёт +15% шанса крита по меченой цели.',markDurationMult:1.4,markDefPen:0.2,critVsMarked:15},
+   {id:'hh_t_ambush',name:'Мастер засады',icon:'🌒',unlockLevel:35,desc:'«Засада» наносит +25% урона, её КД −2 с, а после её применения следующая атака гарантированно критует.',ambushDmgPct:0.25,ambushCdRedSec:2,ambushGrantsNextCrit:true},
    {id:'hh_t_bloodhound',name:'Кровавый гончий',icon:'🐕',unlockLevel:37,desc:'Тики ваших кровотечений восстанавливают 1% макс. HP и дают +4 шкалы.',bleedTickHealPct:0.01,bleedTickGauge:4},
    {id:'hh_t_throat',name:'Перерезанное горло',icon:'🩸',unlockLevel:39,desc:'Кровотечения могут критовать (с вашим шансом и силой крита).',dotCanCrit:true},
-   {id:'hh_t_lowhp',name:'Жажда финала',icon:'💀',unlockLevel:41,desc:'+20% урона по целям ниже 50% HP и ещё +20% по целям ниже 25% HP.',lowHpDmgUnder50:0.2,lowHpDmgUnder25:0.2},
-   {id:'hh_t_shadowstep',name:'Теневой шаг',icon:'💨',unlockLevel:43,desc:'«Теневой шаг» даёт +50% уклонения, следующая атака гарантированно критует, КД −3 с.',defEvasionBonus:0.5,defEmpowerCrit:true,defCdRedSec:3},
-   {id:'hh_t_vampiric',name:'Кровавая жажда',icon:'🧛',unlockLevel:45,desc:'+4% вампиризма; критические удары лечат на 2% макс. HP.',bonuses:{lifesteal:0.04},critHealPct:0.02},
-   {id:'hh_t_headtaker',name:'Охотник за головами',icon:'🏆',unlockLevel:47,desc:'Убийство врага лечит на 10% макс. HP, даёт +20 шкалы и сокращает КД всех умений на 3 с.',killHealPct:0.1,killGauge:20,killCdRedSec:3},
-   {id:'hh_t_perfect',name:'Безупречный удар',icon:'✨',unlockLevel:49,desc:'+10% шанса крита; критические удары сокращают КД умений на 1.5 с.',bonuses:{critRating:100},critCdRedSec:1.5},
-   {id:'hh_t_deathmark',name:'Печать смерти',icon:'☠️',unlockLevel:50,desc:'Метка дополнительно усиливает получаемый целью урон на 20%; убийство меченой цели даёт +25% урона на 8 с.',deathMarkAmpPct:0.2,markKillBuffPct:0.25,markKillBuffMs:8000},
-   {id:'hh_t_legend',name:'Легенда гильдии',icon:'👑',unlockLevel:50,desc:'+15% всего урона, +25% крит. урона, +10% макс. HP и +10% Ф. атаки.',bonuses:{pveDmgPct:0.15,critPowerPct:0.25,hpPct:0.10,pAtkPct:0.10}}
+   {id:'hh_t_lowhp',name:'Жажда финала',icon:'💀',unlockLevel:41,desc:'Когда впервые за бой цель опускается ниже 35% HP, она получает метку добычи на 6 с и кровотечение на 4 с (25% Ф. атаки/с).',finisherTriggerPct:0.35,finisherMarkMs:6000,finisherBleedPct:0.25,finisherBleedMs:4000},
+   {id:'hh_t_shadowstep',name:'Исчезновение',icon:'💨',unlockLevel:43,desc:'«Теневой шаг» даёт +50% уклонения, следующая атака гарантированно критует, КД защиты −3 с.',defEvasionBonus:0.5,defEmpowerCrit:true,defCdRedSec:3},
+   {id:'hh_t_vampiric',name:'Кровавая жажда',icon:'🧛',unlockLevel:45,desc:'Критические удары лечат на 2% макс. HP; всё избыточное лечение превращается в щит до 15% макс. HP.',critHealPct:0.02,overhealShieldPct:0.15},
+   {id:'hh_t_headtaker',name:'Охотник за головами',icon:'🏆',unlockLevel:47,desc:'Убийство врага лечит на 10% макс. HP, даёт +20 шкалы, сокращает КД умений на 3 с и гарантирует крит следующей атаки.',killHealPct:0.1,killGauge:20,killCdRedSec:3,killGrantsNextCrit:true},
+   {id:'hh_t_perfect',name:'Безупречная серия',icon:'✨',unlockLevel:49,desc:'Критические удары сокращают КД умений на 1.5 с; крит по меченой или кровоточащей цели дополнительно сокращает КД на 1.5 с и даёт +3 шкалы.',critCdRedSec:1.5,critBonusVsMarkedBleedCdRedSec:1.5,critBonusVsMarkedBleedGauge:3},
+   {id:'hh_t_deathmark',name:'Печать смерти',icon:'☠️',unlockLevel:50,desc:'Убийство меченой цели вызывает взрыв крови: 150% Ф. атаки по остальным врагам и метка добычи на 6 с на выживших.',deathMarkExplodePct:1.5,deathMarkSpreadMs:6000},
+   {id:'hh_t_legend',name:'Легенда гильдии',icon:'👑',unlockLevel:50,desc:'«Приговор» не снимает метку, а продлевает её на 4 с; «Гильотинный удар» мгновенно вызывает тик всех кровотечений цели.',sentenceKeepsMark:true,sentenceKeepMarkMs:4000,ultTriggersBleedTick:true}
   ]
  }
 };

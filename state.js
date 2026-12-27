@@ -633,6 +633,15 @@ if(of.active){
 }else{of.zoneId=null;of.templateId=null;of.lastSeenAt=0;of.startedAt=0}
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
+/* Пассивки выбранных профессий всегда открыты (миграция сейвов до новых пассивок ветки) */
+if(state.profession){
+ const profM=PROFESSIONS[state.profession];
+ if(profM)(profM.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+}
+if(state.profession2){
+ const spM=SECOND_PROFESSIONS[state.profession2];
+ if(spM)(spM.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+}
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
 const classDef=getClassDef(state.classId,state.profession,state.profession2);
 const activeIds=classDef.active.map(x=>x.id);
@@ -819,20 +828,22 @@ function applyEnchant(it){
 const cls=getClassDef(classId);
 /* Механики 2-й профессии и талантов (собираются из пассивок и выбранных талантов) */
 const mech={
- firstStrikeDmgPct:0,firstStrikeCrit:false,
- bleedPowerMult:1,bleedDurationMult:1,
+ firstStrikeDmgPct:0,firstStrikeCrit:false,firstStrikeBleedPct:0,firstStrikeBleedMs:0,
+ bleedPowerMult:1,bleedDurationMult:1,bleedStackPct:0,bleedMaxStacks:0,
  critAppliesBleedPct:0,critAppliesBleedMs:0,
- executeBonusPct:0,executeKillResetCd:false,
+ ultExecuteThresholdBonus:0,ultKillGauge:0,ultKillCdRedSec:0,
  markDurationMult:1,critVsMarked:0,markDefPen:0,
- ambushDmgPct:0,ambushCdRedSec:0,ambushCritCondition:false,
+ ambushDmgPct:0,ambushCdRedSec:0,ambushGrantsNextCrit:false,
  bleedTickHealPct:0,bleedTickGauge:0,
  dotCanCrit:false,
  lowHpDmgUnder50:0,lowHpDmgUnder25:0,
+ finisherTriggerPct:0,finisherMarkMs:0,finisherBleedPct:0,finisherBleedMs:0,
  defEvasionBonus:0,defEmpowerCrit:false,defCdRedSec:0,
- critHealPct:0,
- killHealPct:0,killGauge:0,killCdRedSec:0,
- critCdRedSec:0,
- deathMarkAmpPct:0,markKillBuffPct:0,markKillBuffMs:0
+ critHealPct:0,overhealShieldPct:0,
+ killHealPct:0,killGauge:0,killCdRedSec:0,killGrantsNextCrit:false,
+ critCdRedSec:0,critBonusVsMarkedBleedCdRedSec:0,critBonusVsMarkedBleedGauge:0,
+ deathMarkExplodePct:0,deathMarkSpreadMs:0,
+ sentenceKeepsMark:false,sentenceKeepMarkMs:0,ultTriggersBleedTick:false
 };
 /* Двуручное владение: два одноручных оружия работают, как только изучена пассивка dualWield */
 const unlockedEq=getUnlockedEquipped(equippedObj);
@@ -933,18 +944,23 @@ if(cls&&skills){
   if(p.doubleCastPerLvl)b.doubleCastChance+=p.doubleCastPerLvl*lv;
   if(p.dotPowerPerLvl)b.dotPower*=1+p.dotPowerPerLvl*lv;
   if(p.gaugeGainPerLvl)b.gaugeGainMult*=1+p.gaugeGainPerLvl*lv;
+  if(p.bleedPowerPerLvl)mech.bleedPowerMult*=1+p.bleedPowerPerLvl*lv;
+  if(p.bleedDurationPerLvl)mech.bleedDurationMult*=1+p.bleedDurationPerLvl*lv;
+  if(p.lowHpDmgUnder50PerLvl)mech.lowHpDmgUnder50+=p.lowHpDmgUnder50PerLvl*lv;
+  if(p.lowHpDmgUnder25PerLvl)mech.lowHpDmgUnder25+=p.lowHpDmgUnder25PerLvl*lv;
+  if(p.pAtkPctPerLvl)b.pAtkPct+=p.pAtkPctPerLvl*lv;
+  if(p.hpPctPerLvl)b.hpPct+=p.hpPctPerLvl*lv;
+  if(p.pveDmgPctPerLvl)b.pveDmgPct+=p.pveDmgPctPerLvl*lv;
  });
 }
 /* Таланты 2-й профессии: 6 слотов, бонусы и механики выбранных талантов */
 if(typeof state!=='undefined'&&state&&Array.isArray(state.talents)&&isTalentsUnlocked()){
- const ADD_MECH=['firstStrikeDmgPct','critAppliesBleedPct','critAppliesBleedMs','executeBonusPct','critVsMarked','markDefPen','ambushDmgPct','ambushCdRedSec','bleedTickHealPct','bleedTickGauge','lowHpDmgUnder50','lowHpDmgUnder25','defEvasionBonus','defCdRedSec','critHealPct','killHealPct','killCdRedSec','killGauge','critCdRedSec','deathMarkAmpPct','markKillBuffPct','markKillBuffMs'];
- const FLAG_MECH=['firstStrikeCrit','executeKillResetCd','ambushCritCondition','dotCanCrit','defEmpowerCrit'];
+ const ADD_MECH=['firstStrikeBleedPct','firstStrikeBleedMs','bleedStackPct','bleedMaxStacks','critAppliesBleedPct','critAppliesBleedMs','ultExecuteThresholdBonus','ultKillGauge','ultKillCdRedSec','critVsMarked','markDefPen','ambushDmgPct','ambushCdRedSec','bleedTickHealPct','bleedTickGauge','finisherTriggerPct','finisherMarkMs','finisherBleedPct','finisherBleedMs','defEvasionBonus','defCdRedSec','critHealPct','overhealShieldPct','killHealPct','killGauge','killCdRedSec','critCdRedSec','critBonusVsMarkedBleedCdRedSec','critBonusVsMarkedBleedGauge','deathMarkExplodePct','deathMarkSpreadMs','sentenceKeepMarkMs'];
+ const FLAG_MECH=['firstStrikeCrit','ambushGrantsNextCrit','dotCanCrit','defEmpowerCrit','killGrantsNextCrit','sentenceKeepsMark','ultTriggersBleedTick'];
  state.talents.forEach(id=>{
   const t=id&&getTalentDef(id);
   if(!t)return;
   if(t.bonuses)applyStats(t.bonuses);
-  if(t.bleedPowerMult)mech.bleedPowerMult*=t.bleedPowerMult;
-  if(t.bleedDurationMult)mech.bleedDurationMult*=t.bleedDurationMult;
   if(t.markDurationMult)mech.markDurationMult*=t.markDurationMult;
   ADD_MECH.forEach(k=>{if(typeof t[k]==='number')mech[k]=(mech[k]||0)+t[k]});
   FLAG_MECH.forEach(k=>{if(t[k]===true)mech[k]=true});

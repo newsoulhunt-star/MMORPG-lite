@@ -156,6 +156,11 @@ if(sk.debuff){const db=Math.round(((sk.debuff.basePct||0)+b*(sk.debuff.perLvl||0
 if(sk.mark){s+=', '+L('Метка','Mark')+': +'+Math.round((sk.mark.pct||0)*100)+'%'}
 if(sk.executeUnderPct)s+=', '+L('Добивание','Execute')+': +'+Math.round(((sk.executeMult||1.5)-1)*100)+'% '+L('ниже','below')+' '+Math.round(sk.executeUnderPct*100)+'% HP';
 if(sk.alwaysCritVsBleeding)s+=', '+L('крит по кровоточащим','crit vs bleeding');
+if(sk.alwaysCritVsMarked)s+=', '+L('крит по меченым','crit vs marked');
+if(sk.bleedBonusPct)s+=', '+L('по кровоточащим +','vs bleeding +')+Math.round(sk.bleedBonusPct*100)+'%';
+if(sk.triggerBleedTick)s+=', '+L('тик кровотечений +','bleed tick +')+Math.round((sk.extendBleedMs||0)/1000)+L(' с',' s');
+if(sk.consumeMark)s+=', '+L('по метке +','vs marked +')+Math.round((sk.consumeMarkDmgPct||0)*100)+'%, '+L('снимает метку','consumes mark')+(sk.consumeMarkCdRedSec?', '+L('КД −','CD −')+sk.consumeMarkCdRedSec+L(' с',' s'):'');
+if(sk.bleedRefundSkillId)s+=', '+L('по кровоточащим КД −','vs bleeding CD −')+(sk.bleedRefundSec||0)+L(' с',' s');
 if(sk.alwaysCrit)s+=', '+L('всегда крит','always crit');
 return s;
 }
@@ -222,6 +227,13 @@ if(sk.doubleCastPerLvl)add(num(sk.doubleCastPerLvl*lv*100),'% '+L('двойно�
 if(sk.dotPowerPerLvl)add(num(sk.dotPowerPerLvl*lv*100),'% '+L('урон периодических эффектов','DoT damage'));
 if(sk.critPowerPctPerLvl)add(num(sk.critPowerPctPerLvl*lv*100),'% '+L('крит. урон','crit damage'));
 if(sk.gaugeGainPerLvl)add(num(sk.gaugeGainPerLvl*lv*100),'% '+L('заряд шкалы','gauge charge'));
+if(sk.pAtkPctPerLvl)add(num(sk.pAtkPctPerLvl*lv*100),'% '+L('Ф. атака','P. Attack'));
+if(sk.hpPctPerLvl)add(num(sk.hpPctPerLvl*lv*100),'% HP');
+if(sk.pveDmgPctPerLvl)add(num(sk.pveDmgPctPerLvl*lv*100),'% '+L('весь урон','all damage'));
+if(sk.bleedPowerPerLvl)add(num(sk.bleedPowerPerLvl*lv*100),'% '+L('сила кровотечений','bleed power'));
+if(sk.bleedDurationPerLvl)add(num(sk.bleedDurationPerLvl*lv*100),'% '+L('длит. кровотечений','bleed duration'));
+if(sk.lowHpDmgUnder50PerLvl)add(num(sk.lowHpDmgUnder50PerLvl*lv*100),'% '+L('урон по целям <50% HP','damage vs targets <50% HP'));
+if(sk.lowHpDmgUnder25PerLvl)add(num(sk.lowHpDmgUnder25PerLvl*lv*100),'% '+L('урон по целям <25% HP','damage vs targets <25% HP'));
 if(sk.dualWield)parts.push(L('двойное владение','dual wield'));
 if(parts.length)return parts.join(', ');
 return tr(sk.desc);
