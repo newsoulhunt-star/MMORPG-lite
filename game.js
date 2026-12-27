@@ -234,6 +234,10 @@ if(sk.bleedPowerPerLvl)add(num(sk.bleedPowerPerLvl*lv*100),'% '+L('сила кр
 if(sk.bleedDurationPerLvl)add(num(sk.bleedDurationPerLvl*lv*100),'% '+L('длит. кровотечений','bleed duration'));
 if(sk.lowHpDmgUnder50PerLvl)add(num(sk.lowHpDmgUnder50PerLvl*lv*100),'% '+L('урон по целям <50% HP','damage vs targets <50% HP'));
 if(sk.lowHpDmgUnder25PerLvl)add(num(sk.lowHpDmgUnder25PerLvl*lv*100),'% '+L('урон по целям <25% HP','damage vs targets <25% HP'));
+if(sk.dualWieldAtkSpdPct||sk.dualWieldAtkSpdPctPerLvl)add(num(((sk.dualWieldAtkSpdPct||0)+(sk.dualWieldAtkSpdPctPerLvl||0)*lv)*100),'% '+L('скорость атаки','attack speed'));
+if(sk.dualWieldCritPowerPct||sk.dualWieldCritPowerPctPerLvl)add(num(((sk.dualWieldCritPowerPct||0)+(sk.dualWieldCritPowerPctPerLvl||0)*lv)*100),'% '+L('сила крита','crit power'));
+if(sk.dualWieldPAtkPct||sk.dualWieldPAtkPctPerLvl)add(num(((sk.dualWieldPAtkPct||0)+(sk.dualWieldPAtkPctPerLvl||0)*lv)*100),'% '+L('Ф. атака','P. Attack'));
+if(sk.dualWieldDoubleAttack||sk.dualWieldDoubleAttackPerLvl)add(num(((sk.dualWieldDoubleAttack||0)+(sk.dualWieldDoubleAttackPerLvl||0)*lv)*100),'% '+L('дабл-атака','double attack'));
 if(sk.dualWield)parts.push(L('двойное владение','dual wield'));
 if(parts.length)return parts.join(', ');
 return tr(sk.desc);

@@ -156,8 +156,7 @@ const CLASSES={
  ],
  passive:[
  {id:'wp_weapon',name:'Базовое владение оружием',icon:'🗡',desc:'Ф. атака и мощность физ. умений растут с уровнем.',pAtkFlatPerLvl:2,physSkillPowerPerLvl:0.02},
- {id:'wp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'Ф. защита и HP растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2},
- {id:'wp_dual',name:'Двойное владение оружием',icon:'⚔️',desc:'Позволяет держать одноручное оружие в обеих руках: урон, крит и скорость атаки — среднее двух оружий.',dualWield:true}
+ {id:'wp_armor',name:'Базовое владение бронёй',icon:'🛡',desc:'Ф. защита и HP растут с уровнем.',pDefFlatPerLvl:2,hpPerLvl:2}
  ]
  },
  mystic:{
@@ -246,7 +245,8 @@ const SECOND_PROFESSIONS={
   ],
   passive:[
    {id:'hhp_bounty',name:'Охотничий азарт',icon:'🩸',desc:'Ф. атака, крит, крит. урон, сила и длительность кровотечений, урон DoT и первый удар растут с уровнем.',pAtkFlat:4,pAtkFlatPerLvl:2.5,critRating:130,critRatingPerLvl:35,critPowerPct:0.10,critPowerPctPerLvl:0.01,dotPowerPerLvl:0.03,bleedPowerPerLvl:0.05,bleedDurationPerLvl:0.05,firstStrikeDmgPct:0.65,hpPerLvl:2},
-   {id:'hhp_predator',name:'Хищный инстинкт',icon:'🐆',desc:'Ф. атака, макс. HP, весь урон, крит. урон, вампиризм и урон по раненым целям растут с уровнем.',pAtkPctPerLvl:0.01,hpPctPerLvl:0.01,pveDmgPctPerLvl:0.015,critPowerPctPerLvl:0.025,lifestealPerLvl:0.004,lowHpDmgUnder50PerLvl:0.02,lowHpDmgUnder25PerLvl:0.02}
+   {id:'hhp_predator',name:'Хищный инстинкт',icon:'🐆',desc:'Ф. атака, макс. HP, весь урон, крит. урон, вампиризм и урон по раненым целям растут с уровнем.',pAtkPctPerLvl:0.01,hpPctPerLvl:0.01,pveDmgPctPerLvl:0.015,critPowerPctPerLvl:0.025,lifestealPerLvl:0.004,lowHpDmgUnder50PerLvl:0.02,lowHpDmgUnder25PerLvl:0.02},
+   {id:'hhp_twin_daggers',name:'Владение парными кинжалами',icon:'🗡️',desc:'Позволяет держать два кинжала. С двумя кинжалами скорость атаки и сила крита умножаются; все статы оружий усредняются.',dualWield:true,dualWieldTypes:['dagger'],dualWieldAtkSpdPct:0.10,dualWieldAtkSpdPctPerLvl:0.01,dualWieldCritPowerPct:0.15,dualWieldCritPowerPctPerLvl:0.015}
   ],
   talents:[
    {id:'hh_t_firstblood',name:'Первая кровь',icon:'🩸',unlockLevel:25,desc:'Первый удар в бою гарантированно критует и накладывает кровотечение на 4 с (20% Ф. атаки/с).',firstStrikeCrit:true,firstStrikeBleedPct:0.2,firstStrikeBleedMs:4000},
@@ -264,6 +264,37 @@ const SECOND_PROFESSIONS={
    {id:'hh_t_perfect',name:'Безупречная серия',icon:'✨',unlockLevel:49,desc:'Критические удары сокращают КД умений на 1.5 с; крит по меченой или кровоточащей цели дополнительно сокращает КД на 1.5 с и даёт +3 шкалы.',critCdRedSec:1.5,critBonusVsMarkedBleedCdRedSec:1.5,critBonusVsMarkedBleedGauge:3},
    {id:'hh_t_deathmark',name:'Печать смерти',icon:'☠️',unlockLevel:50,desc:'Убийство меченой цели вызывает взрыв крови: 150% Ф. атаки по остальным врагам и метка добычи на 6 с на выживших.',deathMarkExplodePct:1.5,deathMarkSpreadMs:6000},
    {id:'hh_t_legend',name:'Легенда гильдии',icon:'👑',unlockLevel:50,desc:'«Приговор» не снимает метку, а продлевает её на 4 с; «Гильотинный удар» мгновенно вызывает тик всех кровотечений цели.',sentenceKeepsMark:true,sentenceKeepMarkMs:4000,ultTriggersBleedTick:true}
+  ]
+ },
+ gladiator:{
+  id:'gladiator',baseClass:'warrior',requiresProfession:'brawler',unlockLevel:25,
+  name:'Гладиатор',icon:'⚔️',role:'Мастер фехтования',
+  desc:'Два меча, серии ударов и двойные атаки: гладиатор живёт ради боя и не знает пощады.',
+  ult:{id:'gl_whirlwind',name:'Клинковый вихрь',icon:'🌪',desc:'Сокрушительный удар; по цели ниже 30% HP наносит +50% урона.',school:'phys',baseMult:2.9,perLvl:0.06,executeUnderPct:0.3,executeMult:1.5},
+  defense:{id:'gl_iron_stance',name:'Железная стойка',icon:'🛡',desc:'Снижает получаемый урон на 65% на 4 с.',cdMs:12000,durationMs:4000,reduction:0.65},
+  active:[
+   {id:'gl_double_slash',name:'Двойной разрез',icon:'⚔️',type:'attack',baseMult:1.35,perLvl:0.08,cd:4,timeMult:0.9,desc:'Быстрый парный удар двумя клинками.'},
+   {id:'gl_pierce',name:'Пробивающий выпад',icon:'🗡',type:'heavy',baseMult:1.85,perLvl:0.10,critBonusPerLvl:1.5,cd:6,timeMult:1.2,debuff:{stat:'pDef',basePct:0.14,perLvl:0.01,durationMs:6000},desc:'Тяжёлый выпад, снижающий Ф. защиту цели на 6 с.'}
+  ],
+  passive:[
+   {id:'glp_twin_swords',name:'Владение парными мечами',icon:'⚔️',desc:'Позволяет держать два меча. С двумя мечами Ф. атака умножается, а шанс дабл-атаки растёт; все статы оружий усредняются.',dualWield:true,dualWieldTypes:['sword'],dualWieldPAtkPct:0.10,dualWieldPAtkPctPerLvl:0.01,dualWieldDoubleAttack:0.03,dualWieldDoubleAttackPerLvl:0.01}
+  ],
+  talents:[
+   {id:'gl_t_opening',name:'Открывающий удар',icon:'💥',unlockLevel:25,desc:'Первый удар в бою гарантированно критует.',firstStrikeCrit:true},
+   {id:'gl_t_bloodlust',name:'Жажда крови',icon:'🩸',unlockLevel:27,desc:'Убийство врага лечит на 8% макс. HP и даёт +10 шкалы.',killHealPct:0.08,killGauge:10},
+   {id:'gl_t_precise',name:'Точный глаз',icon:'🎯',unlockLevel:29,desc:'+40 к рейтингу крита и +5% к силе крита.',bonuses:{critRating:40,critPowerPct:0.05}},
+   {id:'gl_t_relentless',name:'Неумолимый натиск',icon:'⚡',unlockLevel:31,desc:'Критические удары сокращают КД умений на 1 с.',critCdRedSec:1},
+   {id:'gl_t_finisher',name:'Казнь гладиатора',icon:'🪓',unlockLevel:33,desc:'«Клинковый вихрь» добивает цели ниже 40% HP, а убийство ультой даёт +15 шкалы и −2 с КД умений.',ultExecuteThresholdBonus:0.1,ultKillGauge:15,ultKillCdRedSec:2},
+   {id:'gl_t_vampiric',name:'Кровавая стойка',icon:'🧛',unlockLevel:35,desc:'Критические удары лечат на 1.5% макс. HP; избыточное лечение превращается в щит до 10% макс. HP.',critHealPct:0.015,overhealShieldPct:0.10},
+   {id:'gl_t_guard',name:'Стойка парирования',icon:'🛡',unlockLevel:37,desc:'«Железная стойка» даёт +25% уклонения и перезаряжается на 2 с быстрее.',defEvasionBonus:0.25,defCdRedSec:2},
+   {id:'gl_t_fervor',name:'Боевой запал',icon:'🔥',unlockLevel:39,desc:'Первый удар в бою наносит +25% урона.',firstStrikeDmgPct:0.25},
+   {id:'gl_t_momentum',name:'Инерция боя',icon:'🌊',unlockLevel:41,desc:'После убийства врага следующая атака гарантированно критует.',killGrantsNextCrit:true},
+   {id:'gl_t_pressure',name:'Давление',icon:'💢',unlockLevel:43,desc:'Когда впервые за бой цель опускается ниже 30% HP, она получает кровотечение на 4 с (15% Ф. атаки/с).',finisherTriggerPct:0.3,finisherBleedPct:0.15,finisherBleedMs:4000},
+   {id:'gl_t_tactician',name:'Тактик',icon:'📜',unlockLevel:45,desc:'+8 Ф. атаки, +3% Ф. атаки и +5% шанса дабл-атаки.',bonuses:{pAtk:8,pAtkPct:0.03,doubleAttackChance:0.05}},
+   {id:'gl_t_secondwind',name:'Второе дыхание',icon:'💚',unlockLevel:47,desc:'+100 HP, +5% макс. HP и +6 Ф. защиты.',bonuses:{hp:100,hpPct:0.05,pDef:6}},
+   {id:'gl_t_ambidex',name:'Обеими руками',icon:'🤲',unlockLevel:49,desc:'+8% шанса дабл-атаки и +25 к рейтингу крита.',bonuses:{doubleAttackChance:0.08,critRating:25}},
+   {id:'gl_t_arena',name:'Любимец арены',icon:'🏟',unlockLevel:50,desc:'+4% Ф. атаки и +8% всего урона.',bonuses:{pAtkPct:0.04,pveDmgPct:0.08}},
+   {id:'gl_t_champion',name:'Чемпион арены',icon:'👑',unlockLevel:50,desc:'+8% Ф. атаки, +8% силы крита и +5% шанса дабл-атаки.',bonuses:{pAtkPct:0.08,critPowerPct:0.08,doubleAttackChance:0.05}}
   ]
  }
 };

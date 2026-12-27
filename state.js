@@ -642,6 +642,12 @@ if(state.profession2){
  const spM=SECOND_PROFESSIONS[state.profession2];
  if(spM)(spM.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
 }
+/* Парное оружие: без подходящей пассивки требуемого типа левая рука освобождается в инвентарь */
+if(state.equipped&&isOneHandedWeapon(state.equipped.weapon1)&&isOneHandedWeapon(state.equipped.weapon2)&&!isDualWieldActive(state.equipped,state.classId,state.skills)){
+ const off=state.equipped.weapon2;
+ state.equipped.weapon2=null;
+ if(off)state.inventory.push(off);
+}
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
 const classDef=getClassDef(state.classId,state.profession,state.profession2);
 const activeIds=classDef.active.map(x=>x.id);
@@ -845,13 +851,17 @@ const mech={
  deathMarkExplodePct:0,deathMarkSpreadMs:0,
  sentenceKeepsMark:false,sentenceKeepMarkMs:0,ultTriggersBleedTick:false
 };
-/* Двуручное владение: два одноручных оружия работают, как только изучена пассивка dualWield */
+/* Парное владение: два одноручных оружия работают только с подходящей изученной пассивкой (тип оружия проверяется) */
 const unlockedEq=getUnlockedEquipped(equippedObj);
 const dualWield=isDualWieldActive(equippedObj,classId,skills);
+const dualPassive=getDualWieldPassiveForItems(unlockedEq,classId,skills);
+const w2IsOffhandWeapon=!!(unlockedEq.weapon2&&isOneHandedWeapon(unlockedEq.weapon2));
 if(equippedObj){
 Object.entries(unlockedEq).forEach(([slot,item])=>{
  if(!item)return;
  if(dualWield&&(slot==='weapon1'||slot==='weapon2'))return;
+ /* Одноручное оружие в левой руке без подходящей пассивки не даёт статов */
+ if(slot==='weapon2'&&w2IsOffhandWeapon&&unlockedEq.weapon1)return;
  if(slot==='bracelet'&&item.sockets){
   state.braceletSockets.forEach(tid=>{
    if(!tid)return;
@@ -862,10 +872,12 @@ Object.entries(unlockedEq).forEach(([slot,item])=>{
  applyItem(item);
  applyEnchant(item);
 });
-/* При двух одноручных оружиях все статы оружий усредняются (а не складываются) */
+/* При двух одноручных оружиях все статы оружий усредняются (а не складываются):
+   база + заточка + пороговые бонусы каждого оружия складываются в его полный набор статов,
+   затем каждое числовое поле усредняется. Скорость/тип крита считаются отдельно ниже. */
 if(dualWield){
- const s1=Object.assign({},getItemStats(unlockedEq.weapon1),getEnchantFlatStats(unlockedEq.weapon1));
- const s2=Object.assign({},getItemStats(unlockedEq.weapon2),getEnchantFlatStats(unlockedEq.weapon2));
+ const fullWeaponStats=it=>Object.assign({},getEffectiveItemStats(it));
+ const s1=fullWeaponStats(unlockedEq.weapon1),s2=fullWeaponStats(unlockedEq.weapon2);
  const keys={};
  Object.keys(s1).forEach(k=>{keys[k]=1});Object.keys(s2).forEach(k=>{keys[k]=1});
  const avg={};
@@ -876,20 +888,28 @@ if(dualWield){
   if(v)avg[k]=v;
  });
  applyStats(avg);
- [unlockedEq.weapon1,unlockedEq.weapon2].forEach(it=>{
-  const bonus=getEnchantThresholdBonuses(it);
-  if(Object.keys(bonus).length)applyStats(bonus);
- });
 }
 /* Бонусы активных сетов (только полный сет): любые статы через общий applyStats */
 getActiveSets(equippedObj).forEach(set=>applyStats(set.bonuses||{}));
 }
+/* Множители парного владения от подходящей пассивки (только при двух оружиях нужного типа) */
+const dualMech={atkSpdMult:1,critPowerMult:1};
 /* Все изученные пассивки текущей ветки работают автоматически (без выбора слотов) */
 if(cls&&skills){
  cls.passive.forEach(sk=>{
   const lv=skills[sk.id]||0;
   if(lv<=0)return;
   const p=sk;
+  if(dualWield&&dualPassive&&dualPassive.id===p.id){
+   const atkPct=(p.dualWieldAtkSpdPct||0)+(p.dualWieldAtkSpdPctPerLvl||0)*lv;
+   const critPct=(p.dualWieldCritPowerPct||0)+(p.dualWieldCritPowerPctPerLvl||0)*lv;
+   const pAtkPct=(p.dualWieldPAtkPct||0)+(p.dualWieldPAtkPctPerLvl||0)*lv;
+   const dbl=(p.dualWieldDoubleAttack||0)+(p.dualWieldDoubleAttackPerLvl||0)*lv;
+   if(atkPct)dualMech.atkSpdMult*=1+atkPct;
+   if(critPct)dualMech.critPowerMult*=1+critPct;
+   if(pAtkPct)b.pAtkPct+=pAtkPct;
+   if(dbl)b.doubleAttackChance+=dbl;
+  }
   /* Уникальные плоские бонусы профессии применяются один раз при изучении пассивки */
   if(p.pAtkFlat)b.atkFlat+=p.pAtkFlat;
   if(p.mAtkFlat)b.mAtkFlat+=p.mAtkFlat;
@@ -979,11 +999,11 @@ const maxMp=Math.max(0,BASE_MAX_MP+b.maxMp);
 const weaponSpeed=getWeaponSpeedMult(equippedObj,classId,skills,dualWield);
 const w1=unlockedEq.weapon1,w2=unlockedEq.weapon2;
 const weaponCritMult=dualWield&&w1&&w2?(getWeaponCritMult(w1)+getWeaponCritMult(w2))/2:getWeaponCritMult(w1);
-const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct);
+const atkSpd=(BASE_PARAMS.atkSpd+agi*STAT_FLAT.atkSpd)*weaponSpeed*(1+agi/100)*(agi>=30?1.10:1)*(1+b.atkSpdPct)*dualMech.atkSpdMult;
 const castSpd=(BASE_PARAMS.castSpd+wis*STAT_FLAT.castSpd)*weaponSpeed*(1+wis/100)*(wis>=30?1.10:1)*(1+b.castSpdPct);
 const critRate=(BASE_PARAMS.critRate+luk*5+(luk>=30?50:0)+b.critRating)*weaponCritMult;
 const critChance=critRate/10;
-const critPower=(BASE_PARAMS.critPower+b.critPower)*b.critPowerMult;
+const critPower=(BASE_PARAMS.critPower+b.critPower)*b.critPowerMult*dualMech.critPowerMult;
 const pPen=(str>=50?10:0)+b.pPen;
 const mPen=(int_>=50?10:0)+b.mPen;
 const physSkillPower=(str>=40?1.10:1)*b.physSkillPower;
@@ -1011,11 +1031,37 @@ const evasion=Math.max(0,Math.min(0.5,b.evasion));
 return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed,mechanics:mech};
 }
 function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
-function hasDualWieldPassive(classId,skills){
+function getDualWieldPassiveTypes(sk){
+ if(!isDualWieldPassiveSkill(sk))return null;
+ if(Array.isArray(sk.dualWieldTypes)&&sk.dualWieldTypes.length)return sk.dualWieldTypes.map(t=>String(t).toLowerCase());
+ if(typeof sk.dualWieldType==='string'&&sk.dualWieldType)return [sk.dualWieldType.toLowerCase()];
+ return null;
+}
+function dualWieldPassiveMatchesItems(sk,item1,item2){
+ if(!isDualWieldPassiveSkill(sk))return false;
+ if(!isOneHandedWeapon(item1)||!isOneHandedWeapon(item2))return false;
+ const types=getDualWieldPassiveTypes(sk);
+ if(!types)return true;
+ const t1=getWeaponType(item1),t2=getWeaponType(item2);
+ return !!t1&&t1===t2&&types.indexOf(t1)>=0;
+}
+function getDualWieldPassives(classId,skills){
 const cls=getClassDef(classId);
 skills=skills||(typeof state!=='undefined'&&state?state.skills:null);
-if(!cls||!skills)return false;
-return cls.passive.some(sk=>(skills[sk.id]||0)>0&&isDualWieldPassiveSkill(sk));
+if(!cls||!skills)return [];
+return (cls.passive||[]).filter(sk=>(skills[sk.id]||0)>0&&isDualWieldPassiveSkill(sk));
+}
+function hasDualWieldPassive(classId,skills){
+return getDualWieldPassives(classId,skills).length>0;
+}
+function getDualWieldPassiveForItems(equippedObj,classId,skills){
+const eq=getUnlockedEquipped(equippedObj||{});
+if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return null;
+return getDualWieldPassives(classId,skills).find(sk=>dualWieldPassiveMatchesItems(sk,eq.weapon1,eq.weapon2))||null;
+}
+function hasDualWieldPassiveForItems(classId,skills,item1,item2){
+if(!isOneHandedWeapon(item1)||!isOneHandedWeapon(item2))return false;
+return getDualWieldPassives(classId,skills).some(sk=>dualWieldPassiveMatchesItems(sk,item1,item2));
 }
 function isShieldItem(item){return !!(item&&(item.shield===true||item.slot==='shield'||item.weaponType==='shield'))}
 function isOneHandedWeapon(item){
@@ -1026,8 +1072,7 @@ function isOneHandedWeapon(item){
 }
 function isDualWieldActive(equippedObj,classId,skills){
 const eq=getUnlockedEquipped(equippedObj||{});
-if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return false;
-return hasDualWieldPassive(classId,skills);
+return !!getDualWieldPassiveForItems(eq,classId,skills);
 }
 function getSingleWeaponSpeed(item){
 if(!item)return 1.0;

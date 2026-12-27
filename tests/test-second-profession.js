@@ -17,9 +17,10 @@ const cyr=/[А-Яа-яЁё]/;
 {
  const {w,errs,close}=mount();const ev=c=>w.eval(c);
  assert(ev('BASE_PARAMS.maxHp')===100 && ev('SAVE_VERSION')===11,'база HP 100 и версия сейва 11');
- assert(ev('Object.keys(SECOND_PROFESSIONS).join(",")')==='headhunter','реализована ветка Разбойник → Охотник за головами');
+ assert(ev('Object.keys(SECOND_PROFESSIONS).join(",")')==='headhunter,gladiator','реализованы ветки Разбойник → Охотник за головами и Браулер → Гладиатор');
  assert(ev('SECOND_PROFESSIONS.headhunter.baseClass')==='warrior'&&ev('SECOND_PROFESSIONS.headhunter.requiresProfession')==='rogue'&&ev('SECOND_PROFESSIONS.headhunter.unlockLevel')===25,'Охотник за головами доступен только Разбойнику на 25 ур.');
- assert(ev('TALENTS.length')===15,'у Охотника 15 уникальных талантов');
+ assert(ev('SECOND_PROFESSIONS.gladiator.baseClass')==='warrior'&&ev('SECOND_PROFESSIONS.gladiator.requiresProfession')==='brawler'&&ev('SECOND_PROFESSIONS.gladiator.unlockLevel')===25,'Гладиатор доступен только Браулеру на 25 ур.');
+ assert(ev('TALENTS.length')===15&&ev('getTalentPool("gladiator").length')===15,'у Охотника и Гладиатора по 15 уникальных талантов');
  const ids=ev('TALENTS.map(t=>t.id)'),levels=ev('TALENTS.map(t=>t.unlockLevel)');
  assert(new Set(ids).size===15,'id талантов уникальны');
  const expectedLevels=[25,27,29,31,33,35,37,39,41,43,45,47,49,50,50];
@@ -27,19 +28,22 @@ const cyr=/[А-Яа-яЁё]/;
  assert(ev('TALENT_SLOT_LEVELS.join(",")')==='25,30,35,40,45,50','6 слотов талантов: 25/30/35/40/45/50');
  assert(ev('getTalentDef("hh_t_legend").unlockLevel')===50 && ev('getTalentPool("headhunter").length')===15 && ev('getTalentPool("knight").length')===0,'хелперы пула/поиска талантов работают');
  assert(ev('SECOND_PROFESSIONS.headhunter.active.map(s=>s.id).join(",")')==='hh_garrote,hh_mark,hh_ambush,hh_sentence','активки Охотника: Удавка, Метка, Засада, Приговор');
- assert(ev('SECOND_PROFESSIONS.headhunter.passive.map(p=>p.id).join(",")')==='hhp_bounty,hhp_predator' && ev('SECOND_PROFESSIONS.headhunter.ult.id')==='hh_guillotine' && ev('SECOND_PROFESSIONS.headhunter.defense.id')==='hh_smoke','две пассивки, ульта и защита Охотника заданы');
+ assert(ev('SECOND_PROFESSIONS.headhunter.passive.map(p=>p.id).join(",")')==='hhp_bounty,hhp_predator,hhp_twin_daggers' && ev('SECOND_PROFESSIONS.headhunter.ult.id')==='hh_guillotine' && ev('SECOND_PROFESSIONS.headhunter.defense.id')==='hh_smoke','три пассивки (включая парные кинжалы), ульта и защита Охотника заданы');
+ assert(ev('SECOND_PROFESSIONS.gladiator.passive.map(p=>p.id).join(",")')==='glp_twin_swords' && ev('SECOND_PROFESSIONS.gladiator.ult.id')==='gl_whirlwind' && ev('SECOND_PROFESSIONS.gladiator.defense.id')==='gl_iron_stance','пассивка парных мечей, ульта и защита Гладиатора заданы');
+ assert(ev('SECOND_PROFESSIONS.headhunter.passive.find(p=>p.id==="hhp_twin_daggers").dualWieldTypes.join(",")')==='dagger' && ev('SECOND_PROFESSIONS.gladiator.passive.find(p=>p.id==="glp_twin_swords").dualWieldTypes.join(",")')==='sword','парные пассивки ограничены типом оружия (кинжалы/мечи)');
  assert(ev('PROFESSIONS.rogue.active.length')===2 && ev('PROFESSIONS.rogue.passive[0].id')==='prp_shadow' && ev('PROFESSIONS.rogue.active[1].bleedBonusPct')===0.25 && ev('PROFESSIONS.rogue.active[1].bleedRefundSkillId')==='pr_rupture','ветка Разбойника: 2 активки с кровотечением/комбо и пассивка');
  assert(ev('SECOND_PROFESSIONS.headhunter.active.find(s=>s.id==="hh_garrote").triggerBleedTick')===true && ev('SECOND_PROFESSIONS.headhunter.active.find(s=>s.id==="hh_sentence").consumeMark')===true && ev('SECOND_PROFESSIONS.headhunter.active.find(s=>s.id==="hh_ambush").alwaysCritVsMarked')===true,'активки Охотника переработаны под комбо (тик кровотечений, метка, крит по метке)');
  assert(ev('QUESTS.ash5.minLevel')===25 && ev('QUESTS.ash5.after')==='story6' && ev('QUESTS.ash5.goal.type')==='level' && ev('QUESTS.ash5.goal.level')===25 && ev('QUESTS.ash5.unlockProfession2')===true,'ash5 — таверн-квест 25 ур. после story6');
  {
-  const data=JSON.parse(ev('JSON.stringify({rogueActive:PROFESSIONS.rogue.active,roguePassive:PROFESSIONS.rogue.passive,hhActive:SECOND_PROFESSIONS.headhunter.active,hhPassive:SECOND_PROFESSIONS.headhunter.passive,ult:SECOND_PROFESSIONS.headhunter.ult,defense:SECOND_PROFESSIONS.headhunter.defense,talents:SECOND_PROFESSIONS.headhunter.talents})'));
+  const data=JSON.parse(ev('JSON.stringify({rogueActive:PROFESSIONS.rogue.active,roguePassive:PROFESSIONS.rogue.passive,brawlerActive:PROFESSIONS.brawler.active,brawlerPassive:PROFESSIONS.brawler.passive,hhActive:SECOND_PROFESSIONS.headhunter.active,hhPassive:SECOND_PROFESSIONS.headhunter.passive,ult:SECOND_PROFESSIONS.headhunter.ult,defense:SECOND_PROFESSIONS.headhunter.defense,talents:SECOND_PROFESSIONS.headhunter.talents,glActive:SECOND_PROFESSIONS.gladiator.active,glPassive:SECOND_PROFESSIONS.gladiator.passive,glUlt:SECOND_PROFESSIONS.gladiator.ult,glDefense:SECOND_PROFESSIONS.gladiator.defense,glTalents:SECOND_PROFESSIONS.gladiator.talents})'));
   const meta=new Set(['id','name','icon','desc','baseClass','requiresProfession','unlockLevel','school','baseMult','perLvl','cd','timeMult','type','dot','debuff','mark','bonuses']);
   const fields=new Set();
   const collect=o=>{if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{if(!meta.has(k))fields.add(k)});};
-  data.rogueActive.forEach(collect);data.roguePassive.forEach(collect);data.hhActive.forEach(collect);data.hhPassive.forEach(collect);data.talents.forEach(collect);collect(data.ult);collect(data.defense);
+  data.rogueActive.forEach(collect);data.roguePassive.forEach(collect);data.brawlerActive.forEach(collect);data.brawlerPassive.forEach(collect);data.hhActive.forEach(collect);data.hhPassive.forEach(collect);data.talents.forEach(collect);collect(data.ult);collect(data.defense);
+  data.glActive.forEach(collect);data.glPassive.forEach(collect);data.glTalents.forEach(collect);collect(data.glUlt);collect(data.glDefense);
   const logic=['state.js','combat.js','game.js','ui.js'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
   const dead=[...fields].filter(k=>!new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(logic));
-  assert(fields.size>50 && dead.length===0,'все поля умений/пассивок/талантов Разбойника и Охотника реально читаются в коде'+(dead.length?': '+dead.join(', '):''));
+  assert(fields.size>80 && dead.length===0,'все поля умений/пассивок/талантов Разбойника/Охотника и Браулера/Гладиатора реально читаются в коде'+(dead.length?': '+dead.join(', '):''));
  }
 
  /* 2. Квест ash5, модалка выбора 2-й профессии и необратимость */
@@ -61,7 +65,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert(w.chooseSecondProfession('knight')===false && ev('state.profession2')===null,'чужая ветка 2-й профессии недоступна');
  assert(w.chooseSecondProfession('headhunter')===true && ev('state.profession2')==='headhunter' && ev('state.profession')==='rogue','выбран Охотник за головами');
  assert(ev('getClassDef().title')==='Разбойник → Охотник за головами' && ev('getClassDef().ult.id')==='hh_guillotine' && ev('getClassDef().defense.id')==='hh_smoke','титул, ульта и защита 2-й профессии применяются');
- assert(ev('state.skills.hh_garrote')===1 && ev('state.skills.hh_mark')===1 && ev('state.skills.hh_ambush')===1 && ev('state.skills.hh_sentence')===1 && ev('state.skills.hhp_bounty')===1 && ev('state.skills.hhp_predator')===1,'умения и обе пассивки 2-й профессии открыты на 1 ур.');
+ assert(ev('state.skills.hh_garrote')===1 && ev('state.skills.hh_mark')===1 && ev('state.skills.hh_ambush')===1 && ev('state.skills.hh_sentence')===1 && ev('state.skills.hhp_bounty')===1 && ev('state.skills.hhp_predator')===1 && ev('state.skills.hhp_twin_daggers')===1,'умения и все пассивки 2-й профессии открыты на 1 ур.');
  assert(ev('getClassDef().active.length')===8 && ev('getClassDef().passive.length')===6,'в классе объединены базовые, 1-я и 2-я профессии (8 активок, 6 пассивок)');
  assert(ev('applySecondProfession("headhunter")')===false && ev('state.profession2')==='headhunter','2-я профессия необратима');
  assert(ev('chooseSecondProfessionFromModal')!==undefined && ev('typeof showSecondProfessionChoiceModal')==='function','UI 2-й профессии экспортирована');
@@ -75,7 +79,7 @@ const cyr=/[А-Яа-яЁё]/;
  const activeText=w.document.getElementById('active-skills-list').textContent;
  assert(['Удавка','Метка добычи','Засада','Приговор'].every(s=>activeText.includes(s)),'активки Охотника видны в списке умений');
  const passiveText=w.document.getElementById('passive-skills-list').textContent;
- assert(passiveText.includes('Охотничий азарт') && passiveText.includes('Хищный инстинкт'),'обе пассивки Охотника видны в списке умений');
+ assert(passiveText.includes('Охотничий азарт') && passiveText.includes('Хищный инстинкт') && passiveText.includes('Владение парными кинжалами'),'все пассивки Охотника видны в списке умений');
  assert(w.document.querySelectorAll('#talents-box .talent-tile').length===6 && w.document.getElementById('talents-box').textContent.includes('Открыто') && w.document.getElementById('talents-box').textContent.includes('Смена бесплатна'),'блок талантов показывает 6 слотов и бесплатную смену');
  assert(w.document.getElementById('talents-box').textContent.includes('Ур. 30') && w.document.getElementById('talents-box').textContent.includes('Ур. 50'),'закрытые слоты показывают уровни открытия');
  w.openTalentPicker(0);
@@ -282,6 +286,25 @@ const cyr=/[А-Яа-яЁё]/;
   ev('stopCombatTick();clearRespawnTimer();combat=null;');
   w.Math.random=originalRandom;
  }
+
+ /* 5b. Ветка Браулер → Гладиатор: модалка, выбор, умения и EN */
+ ev(`state=Object.assign(getDefaultState(),{created:true,nick:'GladTest',classId:'warrior',profession:'brawler',level:25,credits:1000,baseStats:{str:10,agi:10,end:10,int:3,wis:3,spr:3,luk:10}});
+ state.quests.story6={status:'completed',ready:false};state.quests.ash5={status:'completed',ready:false};validateState();saveState();`);
+ assert(ev('getCompatibleSecondProfessions().join(",")')==='gladiator' && ev('isSecondProfessionUnlocked()')===true,'для Браулера доступна ветка Гладиатора');
+ w.showSecondProfessionChoiceModal();
+ assert(w.document.getElementById('modal-backdrop').style.display==='flex' && w.document.querySelectorAll('#modal-body .profession-choice').length===1 && w.document.getElementById('modal-body').textContent.includes('Гладиатор') && w.document.getElementById('modal-body').textContent.includes('Владение парными мечами'),'модалка 2-й профессии показывает Гладиатора с парными мечами');
+ w.closeModal();
+ assert(w.chooseSecondProfession('gladiator')===true && ev('state.profession2')==='gladiator' && ev('getClassDef().title')==='Браулер → Гладиатор','выбран Гладиатор');
+ assert(ev('getClassDef().ult.id')==='gl_whirlwind' && ev('getClassDef().defense.id')==='gl_iron_stance' && ev('getClassDef().active.length')===5 && ev('getClassDef().passive.length')===4,'титул, ульта, защита и набор умений Гладиатора применяются');
+ assert(ev('state.skills.gl_double_slash')===1 && ev('state.skills.gl_pierce')===1 && ev('state.skills.glp_twin_swords')===1,'активки и парная пассивка Гладиатора открыты на 1 ур.');
+ w.openCharacter();w.switchCharTab('skills');
+ const glSkills=w.document.getElementById('char-pane-skills').textContent;
+ assert(glSkills.includes('Гладиатор') && glSkills.includes('Двойной разрез') && glSkills.includes('Пробивающий выпад') && glSkills.includes('Владение парными мечами'),'вкладка умений показывает Гладиатора и его пассивку');
+ w.setLang('en');w.openCharacter();w.switchCharTab('skills');
+ const glEn=w.document.getElementById('char-pane-skills').textContent;
+ assert(!cyr.test(glEn) && glEn.includes('Gladiator') && glEn.includes('Double Slash') && glEn.includes('Piercing Lunge') && glEn.includes('Twin Sword Mastery'),'вкладка умений Гладиатора на EN без кириллицы');
+ w.setLang('ru');w.closeCharacter();
+ ev('stopCombatTick();clearRespawnTimer();combat=null;');
 
  /* 6. Сброс профессии/талантов при создании нового персонажа */
  assert(ev('typeof confirmCreation')==='function','создание персонажа доступно');

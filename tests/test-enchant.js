@@ -77,17 +77,48 @@ function newChar(w){
  assert(derived5.pAtk>derived0.pAtk+14&&derived5.critPower>derived0.critPower&&derived5.pAtkPct===0.02,'calcDerivedStats учитывает прирост оружия и пороговые бонусы (+5: pAtk, крит-урон, +2% pAtk)');
  const armored5=ev("calcDerivedStats(getDefaultBaseStats(),{armor:normalizeItem(Object.assign({},NG_CATALOG[Object.keys(NG_CATALOG).find(k=>NG_CATALOG[k].grade==='D'&&NG_CATALOG[k].slot==='armor')],{enchant:5}))},'warrior',getDefaultSkills())");
  assert(armored5.maxMp===40&&armored5.maxHp>baseD.maxHp,'calcDerivedStats учитывает пороговые HP/MP брони (+5: maxMp 40)');
- ev("window.__skDW=Object.assign({},getDefaultSkills());window.__skDW.wp_dual=1;");
- assert(ev("isDualWieldActive({weapon1:normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1']))),weapon2:normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1'])))},'warrior',window.__skDW)"),'пассивка wp_dual включает двойное владение');
- const dwDelta=ev(`(function(){
+ const dwCheck=ev(`(function(){
+  const sk=Object.assign(getDefaultSkills(),{hhp_twin_daggers:1,glp_twin_swords:1});
+  const setP=(prof,prof2)=>{state.classId='warrior';state.profession=prof;state.profession2=prof2;state.level=25;};
+  const dagger={id:'dg',slot:'weapon1',weaponType:'dagger',grade:'NG',pAtk:10};
+  const sword={id:'sw',slot:'weapon1',weaponType:'sword',grade:'NG',pAtk:10};
+  const mk=(pAtk,critRating,weaponType)=>({id:'test',slot:'weapon1',weaponType:weaponType,grade:'NG',pAtk:pAtk,critRating:critRating});
+  const daggerA=mk(200,200,'dagger'),daggerB=mk(400,100,'dagger'),daggerAvg=mk(300,150,'dagger');
+  const swordA=mk(200,200,'sword'),swordB=mk(400,100,'sword'),swordAvg=mk(300,150,'sword');
+  setP(null,null);
+  const warriorDual=isDualWieldActive({weapon1:dagger,weapon2:dagger},'warrior',sk);
+  setP('rogue','headhunter');
+  const hhDaggers=isDualWieldActive({weapon1:dagger,weapon2:dagger},'warrior',sk);
+  const hhSwords=isDualWieldActive({weapon1:sword,weapon2:sword},'warrior',sk);
+  const hhMixed=isDualWieldActive({weapon1:dagger,weapon2:sword},'warrior',sk);
+  const hhNoPassive=isDualWieldActive({weapon1:dagger,weapon2:dagger},'warrior',Object.assign(getDefaultSkills(),{hhp_twin_daggers:0}));
+  const hhDual=calcDerivedStats(getDefaultBaseStats(),{weapon1:daggerA,weapon2:daggerB},'warrior',sk);
+  const hhAvg=calcDerivedStats(getDefaultBaseStats(),{weapon1:daggerAvg},'warrior',sk);
+  setP('brawler','gladiator');
+  const glSwords=isDualWieldActive({weapon1:sword,weapon2:sword},'warrior',sk);
+  const glDaggers=isDualWieldActive({weapon1:dagger,weapon2:dagger},'warrior',sk);
+  const glMixed=isDualWieldActive({weapon1:sword,weapon2:dagger},'warrior',sk);
+  const glDual=calcDerivedStats(getDefaultBaseStats(),{weapon1:swordA,weapon2:swordB},'warrior',sk);
+  const glAvg=calcDerivedStats(getDefaultBaseStats(),{weapon1:swordAvg},'warrior',sk);
+  setP('rogue','headhunter');
   const a=()=>normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG['ng_1'])));
-  const w0=a(),w10=Object.assign(a(),{enchant:10});
-  const s0=calcDerivedStats(getDefaultBaseStats(),{weapon1:a(),weapon2:a()},'warrior',window.__skDW);
-  const s1=calcDerivedStats(getDefaultBaseStats(),{weapon1:w10,weapon2:a()},'warrior',window.__skDW);
-  const s2=calcDerivedStats(getDefaultBaseStats(),{weapon1:Object.assign(a(),{enchant:10}),weapon2:Object.assign(a(),{enchant:10})},'warrior',window.__skDW);
-  return {d1:s1.pAtk-s0.pAtk,d2:s2.pAtk-s1.pAtk};
+  const w10=()=>normalizeItem(Object.assign(JSON.parse(JSON.stringify(NG_CATALOG['ng_1'])),{enchant:10}));
+  const s0=calcDerivedStats(getDefaultBaseStats(),{weapon1:a(),weapon2:a()},'warrior',sk);
+  const s1=calcDerivedStats(getDefaultBaseStats(),{weapon1:w10(),weapon2:a()},'warrior',sk);
+  const s2=calcDerivedStats(getDefaultBaseStats(),{weapon1:w10(),weapon2:w10()},'warrior',sk);
+  return {warriorDual,hhDaggers,hhSwords,hhMixed,hhNoPassive,glSwords,glDaggers,glMixed,
+   pAtkDiff:hhDual.pAtk-hhAvg.pAtk,critDiff:hhDual.critRate-hhAvg.critRate,
+   hhAtkRatio:hhDual.atkSpd/hhAvg.atkSpd,hhCritRatio:hhDual.critPower/hhAvg.critPower,
+   glPAtkRatio:glDual.pAtk/glAvg.pAtk,glDoubleDiff:glDual.doubleAttackChance-glAvg.doubleAttackChance,glCritDiff:glDual.critRate-glAvg.critRate,
+   d1:s1.pAtk-s0.pAtk,d2:s2.pAtk-s1.pAtk,wpDual:CLASSES.warrior.passive.some(p=>p.dualWield===true)};
  })()`);
- assert(dwDelta.d1>0&&Math.abs(dwDelta.d1-dwDelta.d2)<0.01,'при двойном владении прирост заточки оружий усредняется (одинаковый шаг +10 одного и обоих)');
+ assert(dwCheck.wpDual===false && dwCheck.warriorDual===false,'у Воина убрана базовая пассивка двойного владения');
+ assert(dwCheck.hhDaggers===true && dwCheck.hhSwords===false && dwCheck.hhMixed===false && dwCheck.hhNoPassive===false,'Охотник за головами может держать только два кинжала и только с изученной пассивкой');
+ assert(dwCheck.glSwords===true && dwCheck.glDaggers===false && dwCheck.glMixed===false,'Гладиатор может держать только два меча');
+ assert(Math.abs(dwCheck.pAtkDiff)<1e-9&&Math.abs(dwCheck.critDiff)<1e-9,'статы двух оружий усредняются: 200/200 + 400/100 → 300 Ф. атаки и 150 крита');
+ assert(Math.abs(dwCheck.hhAtkRatio-1.11)<1e-9&&Math.abs(dwCheck.hhCritRatio-1.165)<1e-9,'пассивка парных кинжалов множит скорость атаки (+11%) и силу крита (+16.5%) на 1 ур.');
+ assert(Math.abs(dwCheck.glPAtkRatio-1.11)<1e-9&&Math.abs(dwCheck.glDoubleDiff-0.04)<1e-9&&Math.abs(dwCheck.glCritDiff)<1e-9,'пассивка парных мечей множит Ф. атаку (+11%) и даёт +4% дабл-атаки на 1 ур.');
+ assert(dwCheck.d1>0&&Math.abs(dwCheck.d1-dwCheck.d2)<0.01,'при двойном владении прирост заточки оружий усредняется (одинаковый шаг +10 одного и обоих)');
 
  /* 3. Шансы, риск разрушения, полный доспех */
  const chances=ev(`(function(){

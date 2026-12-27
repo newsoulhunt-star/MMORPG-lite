@@ -193,7 +193,7 @@ function resolveEquipSlot(item){
 if(!isOneHandedWeapon(item))return item.slot;
 const eq=state.equipped;
 if(!eq.weapon1||eq.weapon1.twoHanded)return 'weapon1';
-if(hasDualWieldPassive(state.classId,state.skills)){
+if(hasDualWieldPassiveForItems(state.classId,state.skills,eq.weapon1,item)){
  if(!eq.weapon2)return 'weapon2';
  return item.slot==='weapon2'?'weapon2':'weapon1';
 }
@@ -218,7 +218,7 @@ function enforceDualWieldRequirement(){
 const eq=state.equipped;
 if(!eq||!eq.weapon1||!eq.weapon2)return false;
 if(!isOneHandedWeapon(eq.weapon1)||!isOneHandedWeapon(eq.weapon2))return false;
-if(hasDualWieldPassive(state.classId,state.skills))return false;
+if(isDualWieldActive(eq,state.classId,state.skills))return false;
 const it=eq.weapon2;
 eq.weapon2=null;
 if(it)state.inventory.push(it);
@@ -264,8 +264,8 @@ if(state.equipped.weapon1&&state.equipped.weapon1.twoHanded){
 showToast(L('Сначала снимите двуручное оружие','Unequip the two-handed weapon first'));
 return;
 }
-if(isOneHandedWeapon(item)&&state.equipped.weapon1&&!hasDualWieldPassive(state.classId,state.skills)){
-showToast(L('Нужна пассивка «Двойное владение оружием»','Dual Wield passive required'),'error');
+if(isOneHandedWeapon(item)&&state.equipped.weapon1&&!hasDualWieldPassiveForItems(state.classId,state.skills,state.equipped.weapon1,item)){
+showToast(L('Нужно владение парным оружием подходящего типа','Matching dual-wield mastery required'),'error');
 return;
 }
 }
@@ -284,6 +284,7 @@ const cur=state.equipped[slot];
 state.inventory.splice(idx,1);
 if(cur)state.inventory.push(cur);
 state.equipped[slot]=item;
+if(slot==='weapon1'||slot==='weapon2')enforceDualWieldRequirement();
 const maxHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;
 if(state.currentHp>maxHp)state.currentHp=maxHp;
 saveState();
