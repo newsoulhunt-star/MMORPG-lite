@@ -17,7 +17,7 @@ const STAT_KEYS=['str','agi','end','int','wis','spr','luk'];
 const CREATION_MIN_STAT=3;
 const BASE_PARAMS={
  pAtk:5,mAtk:5,pDef:10,mDef:10,atkSpd:30,castSpd:30,
- maxHp:20,hpRegen:0.5, /* 0.5 HP/сек = 1 HP каждые 2 секунды */
+ maxHp:100,hpRegen:0.5, /* 0.5 HP/сек = 1 HP каждые 2 секунды */
  critRate:50,critPower:150 /* 50 рейтинга = 5.0%, 150 = множитель ×1.5 */
 };
 /* Плоская прибавка за 1 очко характеристики (складывается с базой до процентных множителей) */
@@ -60,7 +60,7 @@ const STAT_DEFS={
  ]}
 };
 const SAVE_KEY='old_city_rpg_v5';
-const SAVE_VERSION=10;
+const SAVE_VERSION=11;
 /* ============ ЗАТОЧКА (ENCHANT) ============ */
 const ENCHANT_MAX=10;
 const ENCHANT_SAFE_GRADES=['NG','D','C'];
@@ -183,8 +183,11 @@ const PROFESSIONS={
   active:[{id:'pr_shieldbash',name:'Щитовой удар',icon:'🛡',type:'attack',baseMult:1.45,perLvl:0.08,cd:6,timeMult:1.2,debuff:{stat:'pDef',basePct:0.18,perLvl:0.015,durationMs:6000},desc:'Удар щитом, снижающий Ф. защиту цели на 6 с.'}],
   passive:[{id:'prp_fortress',name:'Твердыня',icon:'🏰',desc:'Ф. атака, Ф. защита, HP и снижение урона растут с уровнем.',pAtkFlat:2,pDefFlat:4,hp:8,pDefFlatPerLvl:2,hpPerLvl:2,dmgTakenReductionPerLvl:0.01}]},
  rogue:{id:'rogue',baseClass:'warrior',name:'Разбойник',icon:'🗡',role:'Убийца',desc:'Быстрые удары, кровотечения и высокий шанс крита.',
-  active:[{id:'pr_rupture',name:'Кровавый порез',icon:'🩸',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,dot:{kind:'bleed',basePct:0.2,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Порез, вызывающий кровотечение на 6 с.'}],
-  passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Ф. атака, крит, вампиризм и шанс дропа растут с уровнем.',pAtkFlat:2,critRating:20,hp:2,critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02}]},
+  active:[
+   {id:'pr_rupture',name:'Кровавый порез',icon:'🩸',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,dot:{kind:'bleed',basePct:0.2,perLvl:0.02,intervalMs:1000,durationMs:6000},desc:'Порез, вызывающий кровотечение на 6 с.'},
+   {id:'pr_backstab',name:'Удар в спину',icon:'🗡',type:'heavy',baseMult:1.55,perLvl:0.09,critBonusPerLvl:1.5,cd:7,timeMult:1.0,desc:'Точный удар с повышенным шансом крита.'}
+  ],
+  passive:[{id:'prp_shadow',name:'Тень',icon:'🌑',desc:'Ф. атака, крит, сила кровотечений, вампиризм и шанс дропа растут с уровнем; первый удар в бою усилен.',pAtkFlat:2,critRating:20,hp:2,critRatingPerLvl:40,lifestealPerLvl:0.015,dropChancePerLvl:0.02,dotPowerPerLvl:0.02,firstStrikeDmgPct:0.10}]},
  brawler:{id:'brawler',baseClass:'warrior',name:'Браулер',icon:'👊',role:'Боец',desc:'Свирепые тяжёлые удары и огромный запас сил.',
   active:[{id:'pr_uppercut',name:'Сокрушающий апперкот',icon:'👊',type:'heavy',baseMult:1.8,perLvl:0.10,critBonusPerLvl:1.5,cd:7,timeMult:1.6,desc:'Тяжёлый удар с повышенным шансом крита.'}],
   passive:[{id:'prp_rage',name:'Боевая ярость',icon:'🔥',desc:'Ф. атака и HP растут с уровнем.',pAtkFlat:4,hp:4,pAtkFlatPerLvl:2,hpPerLvl:2}]},
@@ -200,7 +203,7 @@ const PROFESSIONS={
 };
 /* Стоимость изучения умений и пассивок за золото: ветка (базовый класс / профессия) и уровень.
    Формула: round(base × 1.35^(ур-1) / 5) × 5 — цена растёт с каждым уровнем умения. */
-const SKILL_GOLD_BASE={baseActive:20,basePassive:15,profActive:50,profPassive:35};
+const SKILL_GOLD_BASE={baseActive:20,basePassive:15,profActive:50,profPassive:35,secondActive:120,secondPassive:80};
 const SKILL_GOLD_GROWTH=1.35;
 function getSkillGoldBase(skillId){
 for(const cid of Object.keys(CLASSES)){
@@ -213,6 +216,11 @@ for(const pid of Object.keys(PROFESSIONS)){
  if((p.active||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.profActive;
  if((p.passive||[]).some(s=>s.id===skillId))return SKILL_GOLD_BASE.profPassive;
 }
+for(const sid of Object.keys(SECOND_PROFESSIONS)){
+ const s=SECOND_PROFESSIONS[sid];
+ if((s.active||[]).some(sk=>sk.id===skillId))return SKILL_GOLD_BASE.secondActive;
+ if((s.passive||[]).some(sk=>sk.id===skillId))return SKILL_GOLD_BASE.secondPassive;
+}
 return SKILL_GOLD_BASE.baseActive;
 }
 function getSkillGoldCost(skillId,nextLv){
@@ -220,23 +228,61 @@ const base=getSkillGoldBase(skillId);
 const lv=Math.max(1,Math.min(10,Math.round(nextLv||1)));
 return Math.max(5,Math.round(base*Math.pow(SKILL_GOLD_GROWTH,lv-1)/5)*5);
 }
-/* Таланты — отдельная система после 2-й профессии (открывается на 30 уровне).
-   Ранги покупаются за золото, бонусы складываются с остальными множителями в calcDerivedStats. */
-const TALENT_UNLOCK_LEVEL=30;
-const TALENTS=[
-{id:'tal_vitality',name:'Живучесть',icon:'❤️',desc:'+12 HP и +2 Ф. защиты за ранг.',maxRank:3,cost:80,bonuses:{hp:12,pDef:2}},
-{id:'tal_fury',name:'Боевая ярость',icon:'⚔️',desc:'+2 Ф. атаки и +1% Ф. атаки за ранг.',maxRank:3,cost:90,bonuses:{pAtk:2,pAtkPct:0.01}},
-{id:'tal_arcane',name:'Тайная мощь',icon:'🔮',desc:'+2 М. атаки и +1% М. атаки за ранг.',maxRank:3,cost:90,bonuses:{mAtk:2,mAtkPct:0.01}},
-{id:'tal_precision',name:'Точность',icon:'🎯',desc:'+15 рейтинга крита (+1.5%) за ранг.',maxRank:3,cost:80,bonuses:{critRating:15}},
-{id:'tal_leech',name:'Кровопийца',icon:'🩸',desc:'+1% вампиризма за ранг.',maxRank:3,cost:100,bonuses:{lifesteal:0.01}},
-{id:'tal_ward',name:'Стойкость',icon:'🛡️',desc:'+2% снижения получаемого урона за ранг.',maxRank:3,cost:100,bonuses:{dmgTakenReduction:0.02}}
-];
-function getTalentDef(id){return TALENTS.find(t=>t.id===id)||null}
-function getTalentGoldCost(talent,nextRank){
-const t=typeof talent==='string'?getTalentDef(talent):talent;
-if(!t)return 0;
-const lv=Math.max(1,Math.round(nextRank||1));
-return Math.max(10,Math.round((t.cost||80)*Math.pow(1.5,lv-1)/10)*10);
+/* 2-е профессии на 25 ур. (после квеста ash5). Выбор необратим.
+   Реализована ветка Разбойник → Охотник за головами; остальные — концепты в GDD.
+   У каждой 2-й профессии: активки, пассивка, свои ульта/защита, пул из 15 талантов. */
+const SECOND_PROFESSIONS={
+ headhunter:{
+  id:'headhunter',baseClass:'warrior',requiresProfession:'rogue',unlockLevel:25,
+  name:'Охотник за головами',icon:'🎯',role:'Мастер клинка и охоты',
+  desc:'Два кинжала, смертоносные криты, кровотечения, метки и добивание раненых целей.',
+  ult:{id:'hh_guillotine',name:'Гильотинный удар',icon:'⚔️',desc:'Сокрушительный удар; всегда критует по кровоточащим целям и добивает цели ниже 35% HP (+60% урона).',school:'phys',baseMult:3.0,perLvl:0.06,executeUnderPct:0.35,executeMult:1.6,alwaysCritVsBleeding:true},
+  defense:{id:'hh_smoke',name:'Теневой шаг',icon:'💨',desc:'Снижает получаемый урон на 60% на 4 с.',cdMs:12000,durationMs:4000,reduction:0.6},
+  active:[
+   {id:'hh_garrote',name:'Удавка',icon:'🪢',type:'attack',baseMult:1.35,perLvl:0.08,cd:6,timeMult:1.0,dot:{kind:'bleed',basePct:0.28,perLvl:0.025,intervalMs:1000,durationMs:8000},desc:'Глубокий порез, вызывающий сильное кровотечение на 8 с.'},
+   {id:'hh_mark',name:'Метка охотника',icon:'🎯',type:'attack',baseMult:1.15,perLvl:0.06,cd:9,timeMult:1.0,mark:{pct:0.15,durationMs:10000},desc:'Ставит метку на 10 с: цель получает +15% урона от ваших атак.'},
+   {id:'hh_ambush',name:'Засада',icon:'🗡',type:'heavy',baseMult:2.0,perLvl:0.10,cd:10,timeMult:1.0,critBonusPerLvl:1.0,desc:'Внезапный удар с высоким шансом крита.'},
+   {id:'hh_sentence',name:'Приговор',icon:'💀',type:'heavy',baseMult:1.9,perLvl:0.10,cd:12,timeMult:1.2,executeUnderPct:0.35,executeMult:1.7,desc:'Добивающий удар: +70% урона по целям ниже 35% HP.'}
+  ],
+  passive:[{id:'hhp_bounty',name:'Охотничий азарт',icon:'🩸',desc:'Ф. атака, крит, крит. урон, сила кровотечений и усиление первого удара растут с уровнем.',pAtkFlat:4,pAtkFlatPerLvl:2.5,critRating:30,critRatingPerLvl:35,critPowerPct:0.10,critPowerPctPerLvl:0.01,dotPowerPerLvl:0.03,firstStrikeDmgPct:0.15,hpPerLvl:2}],
+  talents:[
+   {id:'hh_t_firstblood',name:'Первая кровь',icon:'🩸',unlockLevel:25,desc:'Первый удар в бою гарантированно критует и наносит +50% урона.',firstStrikeCrit:true,firstStrikeDmgPct:0.5},
+   {id:'hh_t_hemorrhage',name:'Кровопускание',icon:'💉',unlockLevel:27,desc:'Кровотечения наносят на 50% больше урона и длятся на 50% дольше.',bleedPowerMult:1.5,bleedDurationMult:1.5},
+   {id:'hh_t_keen_edge',name:'Острый край',icon:'🔪',unlockLevel:29,desc:'Критические удары накладывают кровотечение на 4 с (25% Ф. атаки в секунду).',critAppliesBleedPct:0.25,critAppliesBleedMs:4000},
+   {id:'hh_t_executioner',name:'Палач',icon:'🪓',unlockLevel:31,desc:'«Приговор» и ульта наносят +40% урона целям ниже 50% HP; убийство сбрасывает КД «Приговора».',executeBonusPct:0.4,executeKillResetCd:true},
+   {id:'hh_t_mark',name:'Метка охотника',icon:'🎯',unlockLevel:33,desc:'Метка длится на 40% дольше, снижает Ф. защиту цели на 20% и даёт +15% шанса крита по меченой цели.',markDurationMult:1.4,markDefPen:0.2,critVsMarked:15},
+   {id:'hh_t_ambush',name:'Мастер засады',icon:'🌒',unlockLevel:35,desc:'«Засада» наносит +25% урона, её КД −2 с, и она всегда критует по меченым или кровоточащим целям.',ambushDmgPct:0.25,ambushCdRedSec:2,ambushCritCondition:true},
+   {id:'hh_t_bloodhound',name:'Кровавый гончий',icon:'🐕',unlockLevel:37,desc:'Тики ваших кровотечений восстанавливают 1% макс. HP и дают +4 шкалы.',bleedTickHealPct:0.01,bleedTickGauge:4},
+   {id:'hh_t_throat',name:'Перерезанное горло',icon:'🩸',unlockLevel:39,desc:'Кровотечения могут критовать (с вашим шансом и силой крита).',dotCanCrit:true},
+   {id:'hh_t_lowhp',name:'Жажда финала',icon:'💀',unlockLevel:41,desc:'+20% урона по целям ниже 50% HP и ещё +20% по целям ниже 25% HP.',lowHpDmgUnder50:0.2,lowHpDmgUnder25:0.2},
+   {id:'hh_t_shadowstep',name:'Теневой шаг',icon:'💨',unlockLevel:43,desc:'«Теневой шаг» даёт +50% уклонения, следующая атака гарантированно критует, КД −3 с.',defEvasionBonus:0.5,defEmpowerCrit:true,defCdRedSec:3},
+   {id:'hh_t_vampiric',name:'Кровавая жажда',icon:'🧛',unlockLevel:45,desc:'+4% вампиризма; критические удары лечат на 2% макс. HP.',bonuses:{lifesteal:0.04},critHealPct:0.02},
+   {id:'hh_t_headtaker',name:'Охотник за головами',icon:'🏆',unlockLevel:47,desc:'Убийство врага лечит на 10% макс. HP, даёт +20 шкалы и сокращает КД всех умений на 3 с.',killHealPct:0.1,killGauge:20,killCdRedSec:3},
+   {id:'hh_t_perfect',name:'Безупречный удар',icon:'✨',unlockLevel:49,desc:'+10% шанса крита; критические удары сокращают КД умений на 1.5 с.',bonuses:{critRating:100},critCdRedSec:1.5},
+   {id:'hh_t_deathmark',name:'Печать смерти',icon:'☠️',unlockLevel:50,desc:'Метка дополнительно усиливает получаемый целью урон на 20%; убийство меченой цели даёт +25% урона на 8 с.',deathMarkAmpPct:0.2,markKillBuffPct:0.25,markKillBuffMs:8000},
+   {id:'hh_t_legend',name:'Легенда гильдии',icon:'👑',unlockLevel:50,desc:'+15% всего урона, +25% крит. урона, +10% макс. HP и +10% Ф. атаки.',bonuses:{pveDmgPct:0.15,critPowerPct:0.25,hpPct:0.10,pAtkPct:0.10}}
+  ]
+ }
+};
+/* Таланты: открываются вместе со 2-й профессией на 25 ур.; новый талант каждые 2 уровня (25, 27, … 49) + 2 на 50.
+   6 слотов открываются на 25, 30, 35, 40, 45 и 50 ур. Смена бесплатна, выбор профессии необратим. */
+const TALENT_UNLOCK_LEVEL=25;
+const TALENT_SLOT_LEVELS=[25,30,35,40,45,50];
+const TALENTS=SECOND_PROFESSIONS.headhunter.talents;
+function getSecondProfessionDef(id){return (id&&SECOND_PROFESSIONS[id])||null}
+function getTalentPool(prof2Id){
+const sp=getSecondProfessionDef(prof2Id!==undefined?prof2Id:(typeof state!=='undefined'&&state?state.profession2:null));
+return sp&&Array.isArray(sp.talents)?sp.talents:[];
+}
+function getTalentDef(id){
+for(const pid of Object.keys(SECOND_PROFESSIONS)){
+ const t=(SECOND_PROFESSIONS[pid].talents||[]).find(x=>x.id===id);
+ if(t)return t;
+}
+return null;
+}
+function getTalentSlotUnlockLevel(slotIndex){
+return TALENT_SLOT_LEVELS[slotIndex]||Infinity;
 }
 /* Архетипы сложности мобов (раздел GDD 7.2) */
 const ARCHETYPES={

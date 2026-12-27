@@ -233,8 +233,8 @@ const ICONS={helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',
   if(active4.length!==0||active5.length!==1||active5[0]!==s.id||prog4.have!==4||prog4.active||prog5.have!==5||!prog5.active){gateOk=false;console.error('gate mismatch',s.id,active4,active5);}
   const d4=calc(eq4),d5=calc(eq5);
   for(const k of ['str','agi','end','int','wis','spr','luk'])if(d5.stats[k]!==base[k]+(s.bonuses[k]||0)||d4.stats[k]!==base[k])primaryOk=false;
-  const expectedHp=Math.floor((20+(s.bonuses.hp||0)+10)*(1+10/100));
-  if(d5.maxHp!==expectedHp||d4.maxHp!==Math.floor((20+10)*1.1))hpOk=false;
+  const expectedHp=Math.floor((100+(s.bonuses.hp||0)+10)*(1+10/100));
+  if(d5.maxHp!==expectedHp||d4.maxHp!==Math.floor((100+10)*1.1))hpOk=false;
   const sumPDef=s.items.reduce((a,id)=>a+byId[id].pDef,0);
   const expectedPDef=(10+sumPDef+10)*1.1*(1+(s.bonuses.pDefPct||0));
   if(!near(d5.pDef,expectedPDef,0.001)){pdefOk=false;console.error('pdef mismatch',s.id,d5.pDef,expectedPDef);}
@@ -284,7 +284,7 @@ const ICONS={helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',
  assert(!Object.values(i18nVals).some(v=>typeof v==='string'&&/credit|credits|кр\.|\bcr\./i.test(v)),'EN-словарь не содержит credits/cr. — только gold/золото');
  assert(ev('RU_EN["золота"]')==='gold'&&ev('RU_EN["Недостаточно золота"]')==='Not enough gold'&&ev('RU_EN["💀 Воскреснуть в городе"]')==='💀 Revive in town','строки валюты и бесплатного воскрешения: золота → gold, «Воскреснуть в городе» → «Revive in town»');
  assert(ev('RU_EN["Воскрешение за 100 золота"]')===undefined&&ev('RU_EN["Воскрешение в городе. Потеряно "]')===undefined&&ev('RU_EN["Выберите способ воскрешения."]')===undefined,'старые строки платного воскрешения удалены из словаря');
- assert(ev('!!RU_EN["Таланты"]')&&ev('!!RU_EN["🐺 Испытание вожака стаи"]')&&ev('!!RU_EN["Точность"]'),'новые строки талантов и квеста профессии переведены');
+ assert(ev('!!RU_EN["Таланты"]')&&ev('!!RU_EN["🐺 Испытание вожака стаи"]')&&ev('!!RU_EN["Охотник за головами"]')&&ev('!!RU_EN["Первая кровь"]')&&ev('!!RU_EN["Гильотинный удар"]'),'новые строки талантов, 2-й профессии и квеста профессии переведены');
  assert(ev('RU_EN["Недостаточно кредитов"]')===undefined&&ev('RU_EN["кр."]')===undefined,'старые строки «кредиты»/«кр.» удалены из словаря');
  w.setLang('ru');
  const ruNames=j('NG_ITEMS.map(it=>itemDisplayName(it))');

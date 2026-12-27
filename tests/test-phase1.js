@@ -97,7 +97,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.05:eps);
   w.eval("state.skills.mp_weapon=1;state.passiveSlots=['mp_weapon',null,null];validateState();saveState();renderAll();");
   w.openCharacter();w.switchCharTab('skills');
   assert(!w.document.getElementById('passive-slots'),'слоты пассивок убраны из интерфейса');
-  assert(!!w.document.getElementById('talents-box')&&w.document.getElementById('talents-box').textContent.includes('Таланты')&&w.document.getElementById('talents-box').textContent.includes('30'),'блок талантов есть и закрыт до 30 уровня');
+  assert(!!w.document.getElementById('talents-box')&&w.document.getElementById('talents-box').textContent.includes('Таланты')&&w.document.getElementById('talents-box').textContent.includes('25'),'блок талантов есть и закрыт до 25 уровня');
   assert(!!w.document.getElementById('auto-potion-box'),'блок автозелий в умениях');
   const afterWeapon=w.eval('calcDerivedStats(state.baseStats,state.equipped)');
   assert(afterWeapon.mAtk>before.mAtk,'изученная пассивка «Базовое владение оружием» сразу усиливает М. атаку ('+before.mAtk.toFixed(1)+' → '+afterWeapon.mAtk.toFixed(1)+')');

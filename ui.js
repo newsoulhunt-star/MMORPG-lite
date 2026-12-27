@@ -943,6 +943,8 @@ container.appendChild(empty);
 setTavernNpcBadges();
 const profBtn=document.getElementById('btn-profession-choice');
 if(profBtn)profBtn.style.display=(isProfessionUnlocked()&&!state.profession)?'inline-block':'none';
+const prof2Btn=document.getElementById('btn-profession2-choice');
+if(prof2Btn)prof2Btn.style.display=(isSecondProfessionUnlocked()&&!state.profession2)?'inline-block':'none';
 }
 function renderZoneNpc(zone){
 const el=document.getElementById('forest-npc');
@@ -1375,26 +1377,63 @@ showModal(L('Очередь умений слот ','Skill queue slot ')+(slotIn
 function renderTalentsBox(){
 const el=document.getElementById('talents-box');
 if(!el)return;
-let html='<div class="talents-head" title="'+L('Таланты открываются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)')+'">✨ '+L('Таланты','Talents')+' <span class="talents-gold">'+L('Золото: ','Gold: ')+(state.credits||0)+'</span></div>';
+let html='<div class="talents-head" title="'+L('Таланты открываются на 25 уровне (после 2-й профессии)','Talents unlock at level 25 (after 2nd profession)')+'">✨ '+L('Таланты','Talents')+'</div>';
 if(!isTalentsUnlocked()){
- el.innerHTML=html+'<div class="talents-locked">🔒 '+L('Таланты откроются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)')+'</div>';
+ el.innerHTML=html+'<div class="talents-locked">🔒 '+L('Таланты откроются на 25 уровне (после 2-й профессии)','Talents unlock at level 25 (after 2nd profession)')+'</div>';
  return;
 }
-const talents=state.talents&&typeof state.talents==='object'?state.talents:{};
+const pool=getTalentPool(state.profession2);
+const unlockedCount=pool.filter(t=>state.level>=(t.unlockLevel||TALENT_UNLOCK_LEVEL)).length;
+const slots=Array.isArray(state.talents)?state.talents:[];
+html+='<div class="talents-sub">'+L('Открыто: ','Unlocked: ')+unlockedCount+'/'+pool.length+' • '+L('Смена бесплатна','Free to change')+'</div>';
 html+='<div class="talents-grid">';
-TALENTS.forEach(t=>{
- const rank=talents[t.id]||0;
- const maxed=rank>=t.maxRank;
- const cost=maxed?0:getTalentGoldCost(t,rank+1);
- const can=!maxed&&(state.credits||0)>=cost;
- html+='<button class="talent-tile'+(maxed?' maxed':'')+(maxed||!can?' disabled':'')+'"'+(maxed?' disabled':'')+' onclick="unlockOrUpgradeTalent(\''+t.id+'\')" title="'+tr(t.desc)+'">'+
- '<span class="tt-icon">'+t.icon+'</span>'+
- '<span class="tt-name">'+tr(t.name)+'</span>'+
- '<span class="tt-rank">'+(maxed?L('МАКС','MAX'):rank+'/'+t.maxRank)+(maxed?'':' • '+cost+L(' з.','g'))+'</span>'+
+for(let i=0;i<TALENT_SLOT_LEVELS.length;i++){
+ const needLv=getTalentSlotUnlockLevel(i);
+ const unlocked=state.level>=needLv;
+ const id=slots[i];
+ const t=id?getTalentDef(id):null;
+ if(!unlocked){
+  html+='<button class="talent-tile disabled" disabled title="'+L('Слот откроется на ','Slot unlocks at level ')+needLv+'">'+
+   '<span class="tt-icon">🔒</span><span class="tt-name">'+L('Слот ','Slot ')+(i+1)+'</span><span class="tt-rank">'+L('Ур. ','Lv. ')+needLv+'</span></button>';
+ }else if(t){
+  html+='<button class="talent-tile maxed" onclick="openTalentPicker('+i+')" title="'+tr(t.desc)+'">'+
+   '<span class="tt-icon">'+t.icon+'</span><span class="tt-name">'+tr(t.name)+'</span><span class="tt-rank">'+L('Ур. ','Lv. ')+(t.unlockLevel||TALENT_UNLOCK_LEVEL)+'</span></button>';
+ }else{
+  html+='<button class="talent-tile" onclick="openTalentPicker('+i+')" title="'+L('Выбрать талант','Choose a talent')+'">'+
+   '<span class="tt-icon">＋</span><span class="tt-name">'+L('Слот ','Slot ')+(i+1)+'</span><span class="tt-rank">'+L('Пусто','Empty')+'</span></button>';
+ }
+}
+html+='</div>';
+el.innerHTML=html;
+}
+function openTalentPicker(slotIndex){
+if(!isTalentsUnlocked())return;
+const needLv=getTalentSlotUnlockLevel(slotIndex);
+if(state.level<needLv){showToast(L('Слот откроется на ','Slot unlocks at level ')+needLv,'error');return}
+const pool=getTalentPool(state.profession2);
+const slots=Array.isArray(state.talents)?state.talents:[];
+const cur=slots[slotIndex]||null;
+let html='<div style="margin-bottom:6px;font-size:0.68rem;color:var(--muted)">'+L('Слот ','Slot ')+(slotIndex+1)+' • '+L('открыт на ','unlocks at ')+needLv+L(' ур. Смена талантов бесплатна.',' lv. Changing talents is free.')+'</div>';
+html+='<div class="profession-choices talent-pool">';
+pool.forEach(t=>{
+ const locked=state.level<(t.unlockLevel||TALENT_UNLOCK_LEVEL);
+ const equipped=slots[slotIndex]===t.id;
+ const elsewhere=slots.indexOf(t.id)>=0&&!equipped;
+ html+='<button class="profession-choice talent-pool-item'+(locked?' locked':'')+(equipped?' selected':'')+'"'+(locked?' disabled':'')+' onclick="chooseTalentFromModal('+slotIndex+',\''+t.id+'\')" title="'+tr(t.desc)+'">'+
+ '<span class="prof-choice-icon">'+t.icon+'</span>'+
+ '<span class="prof-choice-name">'+tr(t.name)+(equipped?' ✓':'')+'</span>'+
+ '<span class="prof-choice-role">'+L('Ур. ','Lv. ')+(t.unlockLevel||TALENT_UNLOCK_LEVEL)+(locked?' • '+L('закрыто','locked'):'')+(elsewhere?' • '+L('в другом слоте','in another slot'):'')+'</span>'+
+ '<span class="prof-choice-desc">'+tr(t.desc)+'</span>'+
  '</button>';
 });
 html+='</div>';
-el.innerHTML=html;
+const actions=[];
+if(cur)actions.push({label:L('Очистить слот','Clear slot'),onClick:()=>{clearTalentSlot(slotIndex);closeModal()}});
+actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
+showModal(L('Таланты: слот ','Talents: slot ')+(slotIndex+1),html,actions,{className:'profession-modal-window'});
+}
+function chooseTalentFromModal(slotIndex,talentId){
+if(chooseTalent(slotIndex,talentId))closeModal();
 }
 function getAutoPotionCount(){
 return (state.inventory||[]).filter(it=>it&&it.slot==='consumable'&&(it.heal||0)>0).length;
@@ -1451,6 +1490,8 @@ el.innerHTML=html;
 }
 function getProfessionBranchDetails(prof){
 const parts=[];
+if(prof.ult)parts.push('<div class="prof-detail-row"><strong>'+prof.ult.icon+' '+tr(prof.ult.name)+'</strong> — '+tr(prof.ult.desc)+'</div>');
+if(prof.defense)parts.push('<div class="prof-detail-row"><strong>'+prof.defense.icon+' '+tr(prof.defense.name)+'</strong> — '+tr(prof.defense.desc)+'</div>');
 (prof.active||[]).forEach(sk=>{
  parts.push('<div class="prof-detail-row"><strong>'+sk.icon+' '+tr(sk.name)+'</strong> — '+tr(sk.desc)+' <span style="color:var(--muted)">('+getActiveEffectText(sk,1)+')</span></div>');
 });
@@ -1458,7 +1499,62 @@ const parts=[];
  const eff=getPassiveEffectText(sk,1);
  parts.push('<div class="prof-detail-row"><strong>'+sk.icon+' '+tr(sk.name)+'</strong> — '+tr(sk.desc)+' <span style="color:var(--muted)">('+eff+')</span></div>');
 });
+if(Array.isArray(prof.talents)&&prof.talents.length)parts.push('<div class="prof-detail-row" style="color:var(--muted)">✨ '+L('Таланты: ','Talents: ')+prof.talents.length+' ('+L('25–50 ур.','lv. 25–50')+')</div>');
 return parts.join('');
+}
+function getCompatibleSecondProfessions(){
+return Object.keys(SECOND_PROFESSIONS).filter(id=>{
+ const sp=SECOND_PROFESSIONS[id];
+ return sp&&sp.baseClass===state.classId&&sp.requiresProfession===state.profession;
+});
+}
+function showSecondProfessionChoiceModal(options){
+options=options||{};
+if(state.profession2){
+ showModal(L('2-я профессия уже выбрана','Second profession already chosen'),
+ '<div>'+L('Ваша вторая профессия: ','Your second profession: ')+'<strong>'+tr(getClassDef().title)+'</strong>.</div>',
+ [{label:'OK',primary:true,onClick:()=>{}}]);
+ return;
+}
+const choices=getCompatibleSecondProfessions();
+let html='<div class="profession-modal-body">'+(options.rewardHtml||'')+
+'<div class="profession-prompt">✨ '+L('2-я профессия: выберите ветку (выбор необратим)','2nd profession: choose a branch (irreversible)')+'</div>';
+if(choices.length){
+ html+='<div class="profession-choices">';
+ choices.forEach(id=>{
+  const sp=SECOND_PROFESSIONS[id];
+  html+='<button class="profession-choice" onclick="chooseSecondProfessionFromModal(\''+id+'\')" title="'+tr(sp.desc)+'">'+
+   '<span class="prof-choice-icon">'+sp.icon+'</span>'+
+   '<span class="prof-choice-name">'+tr(sp.name)+'</span>'+
+   '<span class="prof-choice-role">'+tr(sp.role)+'</span>'+
+   '<span class="prof-choice-desc">'+tr(sp.desc)+'</span>'+
+   '<span class="prof-choice-bonus">'+getProfessionBranchDetails(sp)+'</span>'+
+   '</button>';
+ });
+ html+='</div>';
+}else{
+ html+='<div class="talents-locked">🛠 '+L('Вторая профессия этой ветки ещё в разработке — концепты описаны в GDD.','The second profession for this branch is still in development — concepts are described in the GDD.')+'</div>';
+}
+html+='</div>';
+showModal(L('Выбор 2-й профессии','Choose your second profession'),html,
+[{label:L('Позже','Later'),onClick:()=>{}}],{className:'profession-modal-window'});
+}
+function chooseSecondProfessionFromModal(prof2Id){
+if(chooseSecondProfession(prof2Id))closeModal();
+}
+function chooseSecondProfession(prof2Id){
+const sp=SECOND_PROFESSIONS[prof2Id];
+if(!sp)return false;
+if(state.profession2===prof2Id)return true;
+if(state.profession2){showToast(L('Вторая профессия уже выбрана','Second profession already chosen'),'error');return false}
+if(state.level<25){showToast(L('Вторая профессия откроется на 25 уровне','Second profession unlocks at level 25'),'error');return false}
+if(!isSecondProfessionUnlocked()){showToast(L('Сначала завершите квест «За порогом второй профессии»','Complete the "Beyond the Second Profession" quest first'),'error');return false}
+if(sp.baseClass!==state.classId||sp.requiresProfession!==state.profession){showToast(L('Эта ветка недоступна для вашей профессии','This branch is unavailable for your profession'),'error');return false}
+if(!applySecondProfession(prof2Id)){showToast(L('Не удалось выбрать вторую профессию','Could not choose second profession'),'error');return false}
+saveState();
+renderAll();
+showToast(L('Вторая профессия выбрана: ','Second profession chosen: ')+tr(sp.name),'success');
+return true;
 }
 function showProfessionChoiceModal(options){
 options=options||{};

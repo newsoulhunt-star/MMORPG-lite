@@ -71,10 +71,10 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
   const firstReq={gnoll_camp:10,ruins:13,swamps:17,flooded_mines:20,smugglers_bay:23,ash_graveyard:26}[zid];
   assert(first.minLevel===firstReq,'зона '+zid+': первый квест требует '+firstReq+' уровень');
  }
- assert(ev('QUESTS.ash5.goal.type==="level"&&QUESTS.ash5.goal.level===30&&QUESTS.ash5.after==="ash4"'),'кладбище: финальный квест ведёт к 30 уровню (цепочка ко 2-й профессии)');
+ assert(ev('QUESTS.ash5.goal.type==="level"&&QUESTS.ash5.goal.level===25&&QUESTS.ash5.minLevel===25&&QUESTS.ash5.after==="story6"&&QUESTS.ash5.unlockProfession2===true'),'ash5 «За порогом второй профессии» — таверн-квест на 25 ур. после story6, открывает 2-ю профессию');
  assert(ev('Object.keys(state.quests).length===Object.keys(QUESTS).length'),'state.quests по умолчанию содержит все новые квесты');
- assert(ev('getTavernQuestIds().sort().join(",")')==='scroll,story1,story2,story3,story5,story6','в таверне классифицированы только 5 сюжетных (без story4) и побочный квест');
- assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===62'),'62 зонных квеста распределены по 12 зонам 11–50, лесных зонных квестов нет');
+ assert(ev('getTavernQuestIds().sort().join(",")')==='ash5,scroll,story1,story2,story3,story5,story6','в таверне классифицированы сюжетные (без story4), побочный квест и ash5');
+ assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===61'),'61 зонный квест распределён по 12 зонам 11–50, лесных зонных квестов нет');
  assert(ev('Object.keys(HUNT_ZONES).every(z=>!!HUNT_ZONES[z].npc&&HUNT_ZONES[z].npc.id&&HUNT_ZONES[z].npc.avatar&&HUNT_ZONES[z].npc.nameRu&&HUNT_ZONES[z].npc.nameEn&&HUNT_ZONES[z].npc.roleRu&&HUNT_ZONES[z].npc.roleEn&&HUNT_ZONES[z].npc.descRu&&HUNT_ZONES[z].npc.descEn)'),'у всех 13 зон охоты есть НПС-квестодатель с RU/EN полями');
  /* EN-словарь покрывает все новые имена/квесты */
  w.setLang('en');

@@ -85,6 +85,7 @@ state.gender=creationGender;
 state.nick=nick;
 state.classId=creationClass;
 state.profession=null;
+state.profession2=null;
 state.bossCooldown={};
 state.skillCooldowns={};
 state.skills=getDefaultSkills();
@@ -95,7 +96,7 @@ state.level=1;
 state.xp=0;
 state.gauge=0;
 state.quests=getDefaultQuests();
-state.talents={};
+state.talents=TALENT_SLOT_LEVELS.map(()=>null);
 state.skillQueue=[CLASSES[creationClass].basicAttackId,null,null,null];
 /* Стартовое NG-оружие класса и простая экипировка сразу надеваются, а не лежат в сумке */
 state.equipped=getDefaultEquipped();
@@ -152,6 +153,10 @@ if(sk.critBonusPerLvl)s+=', '+L('Крит','Crit')+': +'+(b*sk.critBonusPerLvl).
 if(sk.lifestealBase){const ls=(sk.lifestealBase+b*(sk.lifestealPerLvl||0))*100;s+=', '+L('Вампиризм','Lifesteal')+': '+Math.round(ls)+'%'}
 if(sk.dot){const dp=((sk.dot.basePct||0)+b*(sk.dot.perLvl||0))*100;s+=', '+L('DoT','DoT')+': '+Math.round(dp)+L('% атаки/с','% attack/s')}
 if(sk.debuff){const db=Math.round(((sk.debuff.basePct||0)+b*(sk.debuff.perLvl||0))*100);s+=', '+L(sk.debuff.stat==='mDef'?'М. защита':'Ф. защита',sk.debuff.stat==='mDef'?'M. Defense':'P. Defense')+' −'+db+'%'}
+if(sk.mark){s+=', '+L('Метка','Mark')+': +'+Math.round((sk.mark.pct||0)*100)+'%'}
+if(sk.executeUnderPct)s+=', '+L('Добивание','Execute')+': +'+Math.round(((sk.executeMult||1.5)-1)*100)+'% '+L('ниже','below')+' '+Math.round(sk.executeUnderPct*100)+'% HP';
+if(sk.alwaysCritVsBleeding)s+=', '+L('крит по кровоточащим','crit vs bleeding');
+if(sk.alwaysCrit)s+=', '+L('всегда крит','always crit');
 return s;
 }
 case 'block':case 'evade':return L('Блок: ','Block: ')+Math.round(Math.min(0.9,(sk.blockBase||0.5)+b*(sk.blockPerLvl||0.02))*100)+L('% урона','% damage');
@@ -187,6 +192,8 @@ if(sk.enchantChance)add(num(sk.enchantChance*100),'% '+L('шанс заточк�
 if(sk.doubleAttackChance)add(num(sk.doubleAttackChance*100),'% '+L('дабл-атака','double attack'));
 if(sk.doubleCastChance)add(num(sk.doubleCastChance*100),'% '+L('двойной каст','double cast'));
 if(sk.dotPower)add(num(sk.dotPower*100),'% '+L('урон периодических эффектов','DoT damage'));
+if(sk.critPowerPct)add(num(sk.critPowerPct*100),'% '+L('крит. урон','crit damage'));
+if(sk.firstStrikeDmgPct)add(num(sk.firstStrikeDmgPct*100),'% '+L('первый удар','first strike'));
 if(sk.gaugeGain)add(num(sk.gaugeGain*100),'% '+L('заряд шкалы','gauge charge'));
 if(sk.pAtkFlatPerLvl)add(num(sk.pAtkFlatPerLvl*lv),' '+L('Ф. атака','P. Attack'));
 if(sk.mAtkFlatPerLvl)add(num(sk.mAtkFlatPerLvl*lv),' '+L('М. атака','M. Attack'));
@@ -213,6 +220,7 @@ if(sk.enchantChancePerLvl)add(num(sk.enchantChancePerLvl*lv*100),'% '+L('шан�
 if(sk.doubleAttackPerLvl)add(num(sk.doubleAttackPerLvl*lv*100),'% '+L('дабл-атака','double attack'));
 if(sk.doubleCastPerLvl)add(num(sk.doubleCastPerLvl*lv*100),'% '+L('двойной каст','double cast'));
 if(sk.dotPowerPerLvl)add(num(sk.dotPowerPerLvl*lv*100),'% '+L('урон периодических эффектов','DoT damage'));
+if(sk.critPowerPctPerLvl)add(num(sk.critPowerPctPerLvl*lv*100),'% '+L('крит. урон','crit damage'));
 if(sk.gaugeGainPerLvl)add(num(sk.gaugeGainPerLvl*lv*100),'% '+L('заряд шкалы','gauge charge'));
 if(sk.dualWield)parts.push(L('двойное владение','dual wield'));
 if(parts.length)return parts.join(', ');
@@ -434,8 +442,13 @@ const xpRes=q.reward.xp?addXp(q.reward.xp):{leveledUp:false};
 refreshQuestGoalStates();
 saveState();
 renderAll();
+const rewardHtml='<div style="margin-bottom:6px;text-align:center">'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?' • +'+q.reward.xp+' XP':'')+(q.reward.statPoints?' • +'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(scrollRewards.length?' • '+L('свитки заточки','enchant scrolls'):'')+(xpRes.leveledUp?' • '+L('Уровень ','Level ')+state.level:'')+'</div>'+scrollLine;
 if(q.unlockProfession&&typeof showProfessionChoiceModal==='function'){
- showProfessionChoiceModal({rewardHtml:'<div style="margin-bottom:6px;text-align:center">'+L('Награда','Reward')+': <strong>'+totalGold+' '+L('золота','gold')+'</strong>'+(q.reward.xp?' • +'+q.reward.xp+' XP':'')+(q.reward.statPoints?' • +'+q.reward.statPoints+' '+L('очков характеристик','stat points'):'')+(scrollRewards.length?' • '+L('свитки заточки','enchant scrolls'):'')+(xpRes.leveledUp?' • '+L('Уровень ','Level ')+state.level:'')+'</div>'+scrollLine});
+ showProfessionChoiceModal({rewardHtml:rewardHtml});
+ return;
+}
+if(q.unlockProfession2&&typeof showSecondProfessionChoiceModal==='function'){
+ showSecondProfessionChoiceModal({rewardHtml:rewardHtml});
  return;
 }
 showModal(L('Квест выполнен!','Quest completed!'),
@@ -740,24 +753,20 @@ renderSkillsTab();
 closeModal();
 showToast(L('Слот ','Slot ')+(slotIndex+1)+': '+tr(getActiveSkill(skillId).name));
 }
-function unlockOrUpgradeTalent(talentId){
-const t=getTalentDef(talentId);
-if(!t)return false;
-if(!isTalentsUnlocked()){showToast(L('Таланты откроются на 30 уровне (после 2-й профессии)','Talents unlock at level 30 (after 2nd profession)'),'error');return false}
-if(!state.talents||typeof state.talents!=='object'||Array.isArray(state.talents))state.talents={};
-const rank=state.talents[t.id]||0;
-if(rank>=t.maxRank){showToast(L('Максимальный ранг таланта','Maximum talent rank'));return false}
-const cost=getTalentGoldCost(t,rank+1);
-if((state.credits||0)<cost){showToast(L('Недостаточно золота: нужно ','Not enough gold: need ')+cost+L(' золота',' gold'),'error');return false}
-state.credits-=cost;
-state.talents[t.id]=rank+1;
+function chooseTalent(slotIndex,talentId){
+if(typeof combat!=='undefined'&&combat&&!combat.finished){showToast(L('Таланты нельзя менять в бою','Talents cannot be changed in combat'),'error');return false}
+if(!isTalentsUnlocked()){showToast(L('Таланты откроются на 25 уровне (после 2-й профессии)','Talents unlock at level 25 (after 2nd profession)'),'error');return false}
+if(state.level<getTalentSlotUnlockLevel(slotIndex)){showToast(L('Слот таланта ещё закрыт','Talent slot is still locked'),'error');return false}
+if(!setTalentSlot(slotIndex,talentId||null)){showToast(L('Талант недоступен','Talent unavailable'),'error');return false}
 const p=calcDerivedStats(state.baseStats,state.equipped);
 if(state.currentHp>p.maxHp)state.currentHp=p.maxHp;
 saveState();
 renderAll();
-showToast(L('Талант изучен: ','Talent learned: ')+tr(t.name)+' ('+(rank+1)+'/'+t.maxRank+')','success');
+const t=talentId?getTalentDef(talentId):null;
+showToast(t?L('Талант выбран: ','Talent selected: ')+tr(t.name):L('Слот таланта очищен','Talent slot cleared'),'success');
 return true;
 }
+function clearTalentSlot(slotIndex){return chooseTalent(slotIndex,null)}
 function setAutoPotionEnabled(on){
 if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};
 state.autoPotion.enabled=!!on;

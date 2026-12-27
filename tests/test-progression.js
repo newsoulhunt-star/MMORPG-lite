@@ -32,7 +32,7 @@ assert(ev('state.baseStats.str')===13,'10 свободных очков влож
 /* 2. Плоские + процентные бонусы статов */
 const d=ev('calcDerivedStats(state.baseStats,state.equipped)');
 assert(near(d.pAtk,29.38),'STR 13 + меч 8: Ф. атака = (5+8+13)×1.13 = 29.38 (сейчас '+d.pAtk.toFixed(2)+')');
-assert(d.maxHp===23,'END 3: HP = floor((20+3)×1.03) = 23 (сейчас '+d.maxHp+')');
+assert(d.maxHp===106,'END 3: HP = floor((100+3)×1.03) = 106 (сейчас '+d.maxHp+')');
 assert(near(d.pDef,101.97),'END 3 + лёгкие доспехи 86: Ф. защита = (10+86+3)×1.03 = 101.97 (сейчас '+d.pDef.toFixed(2)+')');
 assert(near(d.atkSpd,33.99),'AGI 3: скорость атаки = (30+3)×1.0×1.03 = 33.99 (сейчас '+d.atkSpd.toFixed(2)+')');
 assert(near(d.buffDurationFlat,0.3),'SPR 3: +0.3 с к длительности баффов (сейчас '+d.buffDurationFlat+')');
@@ -139,8 +139,9 @@ assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Выпад доб�
 cleanupFight();
 
 /* 7. Смерть без штрафа: бесплатное воскрешение в городе, опыт и золото сохраняются */
-assert(w.eval('isTalentsUnlocked()')===false && w.eval('TALENTS.length')===6 && w.eval('TALENT_UNLOCK_LEVEL')===30,'таланты закрыты до 30 ур./2-й профессии (6 талантов)');
-assert(w.eval('getTalentGoldCost("tal_vitality",1)')===80 && w.eval('getTalentGoldCost("tal_vitality",2)')===120,'цена таланта растёт ×1.5 за ранг');
+assert(w.eval('isTalentsUnlocked()')===false && w.eval('TALENTS.length')===15 && w.eval('TALENT_UNLOCK_LEVEL')===25,'таланты закрыты до 25 ур./2-й профессии (15 уникальных талантов)');
+assert(w.eval('TALENT_SLOT_LEVELS.join(",")')==='25,30,35,40,45,50' && w.eval('getTalentSlotUnlockLevel(5)')===50 && w.eval('getTalentPool("headhunter").length')===15,'6 слотов талантов открываются на 25/30/35/40/45/50 ур.');
+assert(w.eval('getSkillGoldBase("hh_garrote")')===120 && w.eval('getSkillGoldCost("hh_garrote",1)')===120 && w.eval('getSkillGoldBase("hhp_bounty")')===80,'цена умений 2-й профессии: 120 золота активка / 80 пассивка');
 ev('state.credits=55;state.xp=12;saveState();');
 ev('state.currentHp=1;startCombat("rat","forest");stopCombatTick();combat.allies[0].hp=0;endCombatDefeat();');
 assert(ev('state.credits')===55 && ev('state.xp')===12 && ev('combat.finished')===true,'поражение не списывает золото и опыт');

@@ -18,6 +18,7 @@ const tests = [
   'test-phase2.js',
   'test-zones30.js',
   'test-zones50.js',
+  'test-second-profession.js',
   'test-catalog.js',
   'test-task1.js',
   'test-offline-farm.js',

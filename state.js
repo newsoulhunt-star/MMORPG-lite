@@ -1,29 +1,54 @@
 /* ============ STATE ============ */
-function getClassDef(classId,profession){
+function getClassDef(classId,profession,profession2){
 classId=classId||(typeof state!=='undefined'&&state&&state.classId)||'warrior';
 const base=CLASSES[classId];
 if(!base)return null;
 const profId=profession!==undefined?profession:(typeof state!=='undefined'&&state?state.profession:null);
 const prof=profId&&PROFESSIONS[profId]&&PROFESSIONS[profId].baseClass===classId?PROFESSIONS[profId]:null;
-if(!prof)return Object.assign({},base,{profession:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,active:base.active,passive:base.passive});
-return Object.assign({},base,{profession:prof.id,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
+const prof2Id=profession2!==undefined?profession2:(typeof state!=='undefined'&&state?state.profession2:null);
+const sp=prof&&prof2Id&&SECOND_PROFESSIONS[prof2Id]&&SECOND_PROFESSIONS[prof2Id].baseClass===classId&&SECOND_PROFESSIONS[prof2Id].requiresProfession===prof.id?SECOND_PROFESSIONS[prof2Id]:null;
+if(!prof)return Object.assign({},base,{profession:null,profession2:null,title:base.name,titleIcon:base.icon,role:null,titleDesc:base.desc,active:base.active,passive:base.passive});
+const out=Object.assign({},base,{profession:prof.id,profession2:null,title:prof.name,titleIcon:prof.icon,role:prof.role,titleDesc:prof.desc,active:base.active.concat(prof.active||[]),passive:base.passive.concat(prof.passive||[])});
+if(sp){
+ out.profession2=sp.id;
+ out.professionTitle=prof.name;
+ out.title=prof.name+' → '+sp.name;
+ out.titleIcon=sp.icon;
+ out.role=sp.role;
+ out.titleDesc=sp.desc;
+ out.active=out.active.concat(sp.active||[]);
+ out.passive=out.passive.concat(sp.passive||[]);
+ if(sp.ult)out.ult=sp.ult;
+ if(sp.defense)out.defense=sp.defense;
+}
+return out;
 }
 /* 1-я профессия открывается только после квеста 10 уровня «Испытание вожака стаи» (убийство alpha_wolf). */
 const PROFESSION_QUEST_ID='story6';
+/* 2-я профессия — с 25 уровня после квеста «За порогом второй профессии». */
+const SECOND_PROFESSION_QUEST_ID='ash5';
 function isProfessionQuestCompleted(quests){
 const qs=quests||(typeof state!=='undefined'&&state?state.quests:null);
 return !!(qs&&qs[PROFESSION_QUEST_ID]&&qs[PROFESSION_QUEST_ID].status==='completed');
 }
+function isSecondProfessionQuestCompleted(quests){
+const qs=quests||(typeof state!=='undefined'&&state?state.quests:null);
+return !!(qs&&qs[SECOND_PROFESSION_QUEST_ID]&&qs[SECOND_PROFESSION_QUEST_ID].status==='completed');
+}
 function isProfessionUnlocked(){
 return !!(typeof state!=='undefined'&&state&&state.level>=10&&isProfessionQuestCompleted());
 }
-function isTalentsUnlocked(){
-return !!(typeof state!=='undefined'&&state&&(state.level>=TALENT_UNLOCK_LEVEL||!!state.profession2));
+function isSecondProfessionUnlocked(){
+return !!(typeof state!=='undefined'&&state&&state.level>=25&&state.profession&&isSecondProfessionQuestCompleted());
 }
-/* Выбор 1-й профессии после квеста: открывает активное умение и пассивку ветки на 1 ур. */
+function isTalentsUnlocked(){
+return !!(typeof state!=='undefined'&&state&&state.profession2&&state.level>=TALENT_UNLOCK_LEVEL);
+}
+/* Выбор 1-й профессии после квеста: необратим, открывает активные умения и пассивки ветки на 1 ур. */
 function applyProfession(profId){
 const prof=PROFESSIONS[profId];
 if(!prof||prof.baseClass!==state.classId||!isProfessionUnlocked())return false;
+if(state.profession)return false;
 state.profession=profId;
 if(!state.skills)state.skills=getDefaultSkills();
 const defs=getDefaultSkills();
@@ -31,6 +56,44 @@ Object.keys(defs).forEach(id=>{if(typeof state.skills[id]!=='number')state.skill
 (prof.active||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
 (prof.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
 validateState();
+return true;
+}
+/* Выбор 2-й профессии на 25 ур.: необратим, открывает умения/пассивки и пул талантов. */
+function applySecondProfession(prof2Id){
+const sp=SECOND_PROFESSIONS[prof2Id];
+if(!sp||!state.profession||sp.requiresProfession!==state.profession||sp.baseClass!==state.classId)return false;
+if(state.profession2)return false;
+if(!isSecondProfessionUnlocked()||state.level<(sp.unlockLevel||25))return false;
+state.profession2=prof2Id;
+if(!state.skills)state.skills=getDefaultSkills();
+const defs=getDefaultSkills();
+Object.keys(defs).forEach(id=>{if(typeof state.skills[id]!=='number')state.skills[id]=defs[id]});
+(sp.active||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+(sp.passive||[]).forEach(sk=>{if((state.skills[sk.id]||0)<1)state.skills[sk.id]=1});
+if(!Array.isArray(state.talents)||state.talents.length!==TALENT_SLOT_LEVELS.length)state.talents=TALENT_SLOT_LEVELS.map(()=>null);
+validateState();
+return true;
+}
+/* Смена таланта в слоте: бесплатно, вне боя; слот открыт по уровню, талант открыт по уровню и уникален. */
+function setTalentSlot(slotIndex,talentId){
+if(!isTalentsUnlocked())return false;
+const i=Math.floor(Number(slotIndex));
+if(!isFinite(i)||i<0||i>=TALENT_SLOT_LEVELS.length)return false;
+if(state.level<getTalentSlotUnlockLevel(i))return false;
+if(typeof combat!=='undefined'&&combat&&!combat.finished)return false;
+const pool=getTalentPool(state.profession2);
+if(talentId===null||talentId===undefined||talentId===''){
+ state.talents=TALENT_SLOT_LEVELS.map((_,k)=>(Array.isArray(state.talents)?state.talents[k]:null)||null);
+ state.talents[i]=null;
+ return true;
+}
+const t=pool.find(x=>x.id===talentId);
+if(!t||state.level<(t.unlockLevel||TALENT_UNLOCK_LEVEL))return false;
+const arr=TALENT_SLOT_LEVELS.map((_,k)=>(Array.isArray(state.talents)?state.talents[k]:null)||null);
+const prev=arr.indexOf(talentId);
+if(prev>=0)arr[prev]=arr[i];
+arr[i]=talentId;
+state.talents=arr;
 return true;
 }
 function getDefaultSkills(){
@@ -43,6 +106,11 @@ Object.keys(PROFESSIONS).forEach(pid=>{
 const p=PROFESSIONS[pid];
 (p.active||[]).forEach(s=>{o[s.id]=0});
 (p.passive||[]).forEach(s=>{o[s.id]=0});
+});
+Object.keys(SECOND_PROFESSIONS).forEach(sid=>{
+const sp=SECOND_PROFESSIONS[sid];
+(sp.active||[]).forEach(s=>{o[s.id]=0});
+(sp.passive||[]).forEach(s=>{o[s.id]=0});
 });
 return o;
 }
@@ -67,10 +135,10 @@ function getDefaultState(){
  credits:50,wins:0,fights:0,
  nick:'Странник',
  race:'human',gender:'male',
- classId:'warrior',profession:null,level:1,xp:0,
- gauge:0,talents:{},
+ classId:'warrior',profession:null,profession2:null,level:1,xp:0,
+ gauge:0,talents:TALENT_SLOT_LEVELS.map(()=>null),
  autoPotion:{enabled:false,threshold:35},
- baseStats:getDefaultBaseStats(),freePoints:10,currentHp:18,
+ baseStats:getDefaultBaseStats(),freePoints:10,currentHp:BASE_PARAMS.maxHp,
 equipped:getDefaultEquipped(),
 braceletSockets:[],
 inventory:JSON.parse(JSON.stringify(STARTER_ITEMS)),
@@ -443,6 +511,7 @@ function migrateLegacyItem(it){
 }
 function validateState(){
 if(!state||typeof state!=='object'){state=getDefaultState();return}
+const prevVersion=(typeof state.version==='number'&&isFinite(state.version))?state.version:0;
 if(!state.baseStats)state.baseStats=getDefaultBaseStats();
 STAT_KEYS.forEach(k=>{
  /* миграция старых сохранений: недостающие характеристики получают базовое значение 3 */
@@ -492,6 +561,11 @@ if(state.profession){
  const prof=PROFESSIONS[state.profession];
  if(!prof||prof.baseClass!==state.classId||!isProfessionUnlocked())state.profession=null;
 }else state.profession=null;
+/* 2-я профессия — с 25 ур. после квеста ash5, только поверх выбранной 1-й профессии */
+if(state.profession2){
+ const sp=SECOND_PROFESSIONS[state.profession2];
+ if(!sp||!state.profession||sp.baseClass!==state.classId||sp.requiresProfession!==state.profession||state.level<25||!isSecondProfessionQuestCompleted())state.profession2=null;
+}else state.profession2=null;
 if(!state.materials||typeof state.materials!=='object')state.materials={};
 Object.keys(state.materials).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(MATERIALS,k))delete state.materials[k]});
 Object.keys(MATERIALS).forEach(k=>{if(typeof state.materials[k]!=='number')state.materials[k]=0});
@@ -560,22 +634,30 @@ if(of.active){
 if(!state.skills)state.skills=getDefaultSkills();
 Object.keys(getDefaultSkills()).forEach(k=>{if(typeof state.skills[k]!=='number')state.skills[k]=0});
 if(!state.miningSkill)state.miningSkill={level:1,xp:0};
-const classDef=getClassDef(state.classId);
+const classDef=getClassDef(state.classId,state.profession,state.profession2);
 const activeIds=classDef.active.map(x=>x.id);
 if(!Array.isArray(state.skillQueue))state.skillQueue=[null,null,null,null];
 state.skillQueue=state.skillQueue.map(id=>typeof id==='string'&&activeIds.indexOf(id)>=0?id:null);
 while(state.skillQueue.length<4)state.skillQueue.push(null);
 state.skillQueue=state.skillQueue.slice(0,4);
-/* Пассивки работают все изученные; слоты пассивок удалены, бывшая система — таланты после 2-й профессии */
+/* Пассивки работают все изученные; слоты пассивок удалены.
+   Таланты после 2-й профессии: 6 слотов-массив; старый объект рангов мигрирует в пустые слоты. */
 delete state.passiveSlots;
-if(!state.talents||typeof state.talents!=='object'||Array.isArray(state.talents))state.talents={};
-if(!isTalentsUnlocked())state.talents={};
-else Object.keys(state.talents).forEach(id=>{
- const t=getTalentDef(id);
- const r=Number(state.talents[id]);
- if(!t||!isFinite(r)||r<=0)delete state.talents[id];
- else state.talents[id]=Math.min(t.maxRank,Math.floor(r));
-});
+if(!isTalentsUnlocked()){
+ state.talents=TALENT_SLOT_LEVELS.map(()=>null);
+}else{
+ const pool=getTalentPool(state.profession2);
+ const src=Array.isArray(state.talents)?state.talents:[];
+ const seen={};
+ state.talents=TALENT_SLOT_LEVELS.map((_,i)=>{
+  const id=src[i];
+  if(typeof id!=='string'||seen[id])return null;
+  const t=pool.find(x=>x.id===id);
+  if(!t||state.level<getTalentSlotUnlockLevel(i)||state.level<(t.unlockLevel||TALENT_UNLOCK_LEVEL))return null;
+  seen[id]=true;
+  return id;
+ });
+}
 if(typeof state.gauge!=='number'||!isFinite(state.gauge))state.gauge=0;
 state.gauge=Math.max(0,Math.min(100,state.gauge));
 if(!state.autoPotion||typeof state.autoPotion!=='object')state.autoPotion={enabled:false,threshold:35};
@@ -598,12 +680,14 @@ if(typeof state.skillPoints==='number'&&isFinite(state.skillPoints)&&state.skill
 delete state.skillPoints;
 if(typeof state.freePoints!=='number'||state.freePoints<0)state.freePoints=0;
 if(typeof state.credits!=='number'||state.credits<0)state.credits=50;
-if(typeof state.currentHp!=='number'||state.currentHp<0)state.currentHp=18;
+if(typeof state.currentHp!=='number'||!isFinite(state.currentHp)||state.currentHp<0)state.currentHp=BASE_PARAMS.maxHp;
+else if(prevVersion<11)state.currentHp=state.currentHp*5; /* база HP 20 → 100: старые сейвы масштабируются ×5 */
 if(typeof state.wins!=='number')state.wins=0;
 if(typeof state.fights!=='number')state.fights=0;
 if(typeof state.created!=='boolean')state.created=false;
 if(typeof state.nick!=='string'||!state.nick)state.nick='Странник';
 state.lang=(typeof uiLang!=='undefined')?uiLang:(state.lang==='en'?'en':'ru');
+try{const maxHpNow=calcDerivedStats(state.baseStats,state.equipped).maxHp;if(maxHpNow>0&&state.currentHp>maxHpNow)state.currentHp=maxHpNow;}catch(e){}
 state.version=SAVE_VERSION;
 }
 let state=loadState();
@@ -679,6 +763,7 @@ const b={str:0,agi:0,end:0,int:0,wis:0,spr:0,luk:0,
  lifesteal:0,pPen:0,mPen:0,critPower:0,buffDurationFlat:0,
  physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
  doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,critPowerMult:1,
+ hpPct:0,meleeDmgPct:0,physDmgPct:0,
  pAtkPct:0,pDefPct:0,mAtkPct:0,mDefPct:0,atkSpdPct:0,castSpdPct:0,pveDmgPct:0};
 function applyStats(s){
  if(!s)return;
@@ -718,6 +803,7 @@ function applyStats(s){
  b.atkSpdPct+=s.atkSpdPct||0;
  b.castSpdPct+=s.castSpdPct||0;
  b.pveDmgPct+=s.pveDmgPct||0;
+ b.hpPct+=s.hpPct||0;
 }
 function applyItem(it){
  if(!it)return;
@@ -731,6 +817,23 @@ function applyEnchant(it){
  if(Object.keys(bonus).length)applyStats(bonus);
 }
 const cls=getClassDef(classId);
+/* Механики 2-й профессии и талантов (собираются из пассивок и выбранных талантов) */
+const mech={
+ firstStrikeDmgPct:0,firstStrikeCrit:false,
+ bleedPowerMult:1,bleedDurationMult:1,
+ critAppliesBleedPct:0,critAppliesBleedMs:0,
+ executeBonusPct:0,executeKillResetCd:false,
+ markDurationMult:1,critVsMarked:0,markDefPen:0,
+ ambushDmgPct:0,ambushCdRedSec:0,ambushCritCondition:false,
+ bleedTickHealPct:0,bleedTickGauge:0,
+ dotCanCrit:false,
+ lowHpDmgUnder50:0,lowHpDmgUnder25:0,
+ defEvasionBonus:0,defEmpowerCrit:false,defCdRedSec:0,
+ critHealPct:0,
+ killHealPct:0,killGauge:0,killCdRedSec:0,
+ critCdRedSec:0,
+ deathMarkAmpPct:0,markKillBuffPct:0,markKillBuffMs:0
+};
 /* Двуручное владение: два одноручных оружия работают, как только изучена пассивка dualWield */
 const unlockedEq=getUnlockedEquipped(equippedObj);
 const dualWield=isDualWieldActive(equippedObj,classId,skills);
@@ -783,6 +886,9 @@ if(cls&&skills){
   if(p.mDefFlat)b.mDefFlat+=p.mDefFlat;
   if(p.hp)b.hp+=p.hp;
   if(p.critRating)b.critRating+=p.critRating;
+  if(p.critPowerPct)b.critPowerMult*=1+p.critPowerPct;
+  if(p.critPowerPctPerLvl)b.critPowerMult*=1+p.critPowerPctPerLvl*lv;
+  if(p.firstStrikeDmgPct)mech.firstStrikeDmgPct+=p.firstStrikeDmgPct;
   if(p.critResist)b.critResist+=p.critResist;
   if(p.dmgTakenReduction)b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.min(0.9,p.dmgTakenReduction));
   if(p.lifesteal)b.lifesteal+=p.lifesteal;
@@ -829,14 +935,19 @@ if(cls&&skills){
   if(p.gaugeGainPerLvl)b.gaugeGainMult*=1+p.gaugeGainPerLvl*lv;
  });
 }
-/* Таланты (после 2-й профессии): бонусы за каждый изученный ранг */
-if(typeof TALENTS!=='undefined'&&typeof state!=='undefined'&&state&&state.talents&&isTalentsUnlocked()){
- TALENTS.forEach(t=>{
-  const rank=state.talents[t.id]||0;
-  if(rank<=0||!t.bonuses)return;
-  const scaled={};
-  Object.keys(t.bonuses).forEach(k=>{scaled[k]=(t.bonuses[k]||0)*rank});
-  applyStats(scaled);
+/* Таланты 2-й профессии: 6 слотов, бонусы и механики выбранных талантов */
+if(typeof state!=='undefined'&&state&&Array.isArray(state.talents)&&isTalentsUnlocked()){
+ const ADD_MECH=['firstStrikeDmgPct','critAppliesBleedPct','critAppliesBleedMs','executeBonusPct','critVsMarked','markDefPen','ambushDmgPct','ambushCdRedSec','bleedTickHealPct','bleedTickGauge','lowHpDmgUnder50','lowHpDmgUnder25','defEvasionBonus','defCdRedSec','critHealPct','killHealPct','killCdRedSec','killGauge','critCdRedSec','deathMarkAmpPct','markKillBuffPct','markKillBuffMs'];
+ const FLAG_MECH=['firstStrikeCrit','executeKillResetCd','ambushCritCondition','dotCanCrit','defEmpowerCrit'];
+ state.talents.forEach(id=>{
+  const t=id&&getTalentDef(id);
+  if(!t)return;
+  if(t.bonuses)applyStats(t.bonuses);
+  if(t.bleedPowerMult)mech.bleedPowerMult*=t.bleedPowerMult;
+  if(t.bleedDurationMult)mech.bleedDurationMult*=t.bleedDurationMult;
+  if(t.markDurationMult)mech.markDurationMult*=t.markDurationMult;
+  ADD_MECH.forEach(k=>{if(typeof t[k]==='number')mech[k]=(mech[k]||0)+t[k]});
+  FLAG_MECH.forEach(k=>{if(t[k]===true)mech[k]=true});
  });
 }
 /* Бонусы основных характеристик из предметов и сетов считаются как реальные характеристики */
@@ -847,7 +958,7 @@ const pAtk=(BASE_PARAMS.pAtk+b.atkFlat+str*STAT_FLAT.pAtk)*(1+str/100)*(str>=30?
 const mAtk=(BASE_PARAMS.mAtk+b.mAtkFlat+int_*STAT_FLAT.mAtk)*(1+int_/100)*(int_>=30?1.10:1)*(1+b.mAtkPct);
 const pDef=(BASE_PARAMS.pDef+b.pDefFlat+end*STAT_FLAT.pDef)*(1+end/100)*(end>=30?1.10:1)*(1+b.pDefPct);
 const mDef=(BASE_PARAMS.mDef+b.mDefFlat+spr*STAT_FLAT.mDef)*(1+spr/100)*(spr>=30?1.10:1)*(1+b.mDefPct);
-const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1));
+const maxHp=Math.floor((BASE_PARAMS.maxHp+b.hp+end*STAT_FLAT.hp)*(1+end/100)*(end>=50?1.10:1)*(1+b.hpPct));
 const maxMp=Math.max(0,BASE_MAX_MP+b.maxMp);
 const weaponSpeed=getWeaponSpeedMult(equippedObj,classId,skills,dualWield);
 const w1=unlockedEq.weapon1,w2=unlockedEq.weapon2;
@@ -881,7 +992,7 @@ const pveDmgPct=Math.max(0,b.pveDmgPct);
 const pveDmgTakenReduction=Math.max(0,Math.min(0.9,b.pveDmgTakenReduction));
 const critDmgTakenReduction=Math.max(0,Math.min(0.9,b.critDmgTakenReduction));
 const evasion=Math.max(0,Math.min(0.5,b.evasion));
-return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed};
+return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed,mechanics:mech};
 }
 function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
 function hasDualWieldPassive(classId,skills){

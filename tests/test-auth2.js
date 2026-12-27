@@ -73,7 +73,8 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  }));
  assert(ev('state.created')===true && ev('state.level')===3,'save loaded');
  assert(w.eval('state.credits')===173 && w.eval("!('skillPoints' in state)"),'старые 2 очка умений конвертированы в +50 золота (123→173), поле skillPoints удалено');
- assert(w.eval("!('passiveSlots' in state)") && w.eval("typeof state.talents==='object'&&Object.keys(state.talents).length===0"),'устаревшее поле passiveSlots очищено, таланты нормализованы');
+ assert(w.eval("!('passiveSlots' in state)") && w.eval("Array.isArray(state.talents)&&state.talents.length===6&&state.talents.every(x=>x===null)"),'устаревшее поле passiveSlots очищено, таланты нормализованы в 6 слотов');
+ assert(w.eval('state.version')===11 && w.eval('state.currentHp')===50,'старый сейв (version 5) масштабирует HP ×5: 10 → 50 (база HP 100)');
  w.goToLogin();w.submitLogin({preventDefault(){}});
  assert(w.eval('currentScreen')==='city' && w.document.getElementById('screen-city').classList.contains('active'),'saved game: login -> city');
  assert(w.document.getElementById('hdr-char-lvl').textContent==='3','HUD level after login');
