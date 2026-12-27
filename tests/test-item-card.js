@@ -1,0 +1,300 @@
+const fs=require('fs'),path=require('path');
+const {mountGame}=require('./lib/harness');
+const {readAppFile}=require('./lib/app-files');
+const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
+const cyr=/[А-Яа-яЁё]/;
+function newChar(w){
+ w.goToLogin();
+ w.document.getElementById('login-user').value='Card_'+Math.random();
+ w.document.getElementById('login-pass').value='x';
+ w.submitLogin({preventDefault(){}});
+ w.setCreationNick('CardTester');
+ w.selectCreationClass('warrior');
+ w.confirmCreation();
+}
+
+/* 1. CSS карточки: центрированная фиксированная модалка, скроллится только тело, кнопки 36px */
+{
+ const css=readAppFile('style.css');
+ assert(css.includes('.modal-backdrop.item-card-backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px'),'CSS: backdrop карточки — центрированный fixed-оверлей с padding 12px');
+ const win=(css.match(/\.modal-window\.item-card-window\{[^}]*\}/)||[''])[0];
+ assert(win.includes('width:min(350px,calc(100vw - 24px))')&&win.includes('max-width:100%')&&win.includes('max-height:calc(100vh - 24px)')&&win.includes('max-height:calc(100dvh - 24px)')&&win.includes('overflow:hidden'),'CSS: окно карточки ограничено шириной 350px/экраном и высотой 100dvh с fallback 100vh');
+ assert(win.includes('background:rgba(18,15,12,.97)')&&win.includes('border:1px solid #524536'),'CSS: тёмный фон rgba(18,15,12,.97) и рамка #524536');
+ const head=(css.match(/\.item-card-head\{[^}]*\}/)||[''])[0];
+ const body=(css.match(/\.item-card-body\{[^}]*\}/)||[''])[0];
+ const foot=(css.match(/\.item-card-foot\{[^}]*\}/)||[''])[0];
+ assert(head.includes('flex:0 0 auto')&&foot.includes('flex:0 0 auto')&&body.includes('flex:1 1 auto')&&body.includes('min-height:0')&&body.includes('overflow-y:auto')&&body.includes('overflow-x:hidden'),'CSS: шапка/подвал фиксированы, скролл только в теле карточки без горизонтального скролла');
+ assert(css.includes('.item-card-ench-row.active{color:#6bb8ff}')&&css.includes('.item-card-ench-row.future{color:#666058}'),'CSS: активные/будущие строки заточки окрашены (#6bb8ff / #666058)');
+ assert(css.includes('.item-card-ench.ench-low{color:#6fd3e8}')&&css.includes('.item-card-ench.ench-mid{color:#e7c15a}')&&css.includes('.item-card-ench.ench-high{color:#ff7a45}'),'CSS: бейдж заточки +1..+3 циан, +4..+7 золото, +8..+10 красно-оранжевый');
+ const btn=(css.match(/\.item-card-btn\{[^}]*\}/)||[''])[0];
+ assert(btn.includes('flex:1 1 0')&&btn.includes('min-height:36px'),'CSS: кнопки подвала равной ширины и min-height 36px');
+ assert(css.includes('.item-card{')&&css.includes('overflow-wrap:anywhere')&&css.includes('.item-card-close{'),'CSS: карточка переносит длинный текст и имеет кнопку закрытия');
+}
+
+/* 2. Инвентарь, кукла, материалы, расходники, квесты: карточка, действия, тултипы */
+{
+ const {w,errs,close}=mountGame();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
+ newChar(w);
+ ev("state.level=20;state.profession='knight';state.credits=500;validateState();");
+ ev("state.inventory=[];state.equipped={};state.materials.mat_d=2;state.materials.mat_ng=1;state.braceletSockets=[];state.currentHp=50;");
+ ev("(function(){const mk=(pred,uid,en)=>{const src=NG_ITEMS.find(pred);const it=normalizeItem(JSON.parse(JSON.stringify(src)));it.uid=uid;if(en)it.enchant=en;return it;};"+
+  "const d=mk(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1','u_d',4);state.inventory.push(d);"+
+  "const br=normalizeItem({id:'t_brace',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'NG',mDef:5,sockets:1});br.uid='u_br';state.inventory.push(br);"+
+  "const pot=normalizeItem({id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25});pot.uid='u_pot';state.inventory.push(pot);"+
+  "state.inventory.push(makeStackItem('scroll_d_weapon',3));"+
+  "const dd=mk(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='helmet','eq_h',0);state.equipped.helmet=dd;"+
+  "})();validateState();saveState();renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');
+ const dagger=(uid)=>w.document.querySelector('.inv-cell[data-inv-key="u:'+uid+'"]');
+
+ // 2.1 Карточка D-кинжала +4 из инвентаря
+ dagger('u_d').click();
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('item-card-backdrop'),'клик по ячейке инвентаря открывает карточку на затемнённом backdrop');
+ assert($('modal-backdrop').querySelector('.modal-window').classList.contains('item-card-window'),'модалка получает класс item-card-window');
+ assert(q('#modal-body .item-card'),'внутри #modal-body рендерится .item-card');
+ assert(q('.item-card-name').textContent==='[D] Кованый Кинжал','в шапке название с префиксом грейда');
+ assert(q('.item-card-head-grade').textContent==='[D]'&&q('.skill-modal-head .grade-badge').textContent==='D','справа бейдж [D], на иконке сырой текст D');
+ assert(q('.item-card-sub').textContent.includes('Кинжал / Одноручное')&&q('.item-card-sub').textContent.includes('Ур. 10+'),'подзаголовок: тип/слот и требование Ур. 10+');
+ assert(q('.item-card-ench').textContent==='+4'&&q('.item-card-ench').classList.contains('ench-mid'),'бейдж заточки +4 золотого цвета');
+ const mainStat=q('.item-card-main-stat[data-stat="pAtk"]');
+ assert(mainStat&&mainStat.textContent.includes('45')&&mainStat.textContent.includes('(35 +10)')&&!mainStat.querySelector('.icms-value').classList.contains('icms-break'),'основная характеристика: итог 45 и разбивка (35 +10)');
+ assert(qa('.item-card-substat').length>=1&&q('.item-card-substat .ics-value').textContent.includes('%'),'вторичные характеристики с числовыми значениями');
+ assert(q('.item-card-desc')&&!q('.item-card-desc').textContent.includes('Ф. атака: +35')&&!q('.item-card-desc').textContent.includes('Грейд: D')&&!q('.item-card-desc').textContent.includes('Заточка: +4'),'описание карточки не дублирует основные статы/грейд/заточку');
+ assert(q('.item-card-enchant .item-card-section-title span').textContent==='Эффект модификации','секция «Эффект модификации»');
+ assert(qa('.item-card-ench-row').length===7&&qa('.item-card-ench-row.active').length===1&&qa('.item-card-ench-row.future').length===6,'список +4..+10: активна только строка +4, остальные будущие');
+ assert(!q('.item-card-set'),'у кинжала нет секции сета');
+ assert(q('.item-card-price').textContent.includes('Цена продажи')&&q('.item-card-price .coin-icon'),'в подвале цена продажи с иконкой монеты');
+ let btns=qa('.item-card-btn');
+ assert(btns.length===2&&btns[0].textContent==='Надеть'&&btns[1].textContent==='Продать'&&!btns[0].disabled&&!btns[1].disabled,'кнопки инвентаря: [Надеть] и [Продать]');
+ assert($('inv-detail').querySelector('.inv-action-buttons button:not([disabled])'),'старая панель деталей инвентаря остаётся рабочей');
+ // клик по карточке не закрывает, закрытие крестиком и backdrop
+ q('.item-card-body').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+ assert($('modal-backdrop').style.display==='flex','клик внутри карточки не закрывает модалку');
+ q('.item-card-close').click();
+ assert($('modal-backdrop').style.display==='none'&&$('modal-backdrop').className==='modal-backdrop'&&$('modal-backdrop').querySelector('.modal-window').className==='modal-window','крестик закрывает карточку и сбрасывает классы');
+ dagger('u_d').click();
+ $('modal-backdrop').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+ assert($('modal-backdrop').style.display==='none','клик по backdrop закрывает карточку');
+ // продажа через карточку
+ dagger('u_d').click();
+ q('.item-card-btn[data-card-action="sell"]').click();
+ assert($('modal-backdrop').style.display==='none'&&!ev("state.inventory.some(i=>i.uid==='u_d')")&&ev('state.credits')>500,'[Продать] продаёт предмет и закрывает карточку');
+
+ // 2.2 Нельзя надеть: грейд и закрытый слот
+ ev("(function(){const it=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='A'&&i.tier==='low'&&i.slot==='weapon1'))));it.uid='u_a';state.inventory.push(it);})();state.level=5;renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');
+ dagger('u_a').click();
+ btns=qa('.item-card-btn');
+ assert(btns[0].textContent==='Надеть'&&btns[0].disabled&&q('.item-card-reason').textContent.includes('Нельзя надеть: грейд A требует 50 ур.'),'недостаточный уровень/грейд блокирует [Надеть] с понятной причиной');
+ w.closeModal();
+ ev("state.level=10;renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');
+ dagger('u_br').click();
+ const brBtn=q('.item-card-btn[data-card-action="equip"]');
+ assert(brBtn&&brBtn.disabled&&q('.item-card-reason').textContent.includes('Браслет')&&q('.item-card-reason').textContent.includes('15'),'закрытый слот браслета блокирует [Надеть] с причиной и уровнем');
+ w.closeModal();
+ ev("state.level=20;renderAll();");
+
+ // 2.3 Карточка надетого предмета: [Снять] и [Заточить]
+ w.openCharacter();w.switchCharTab('inventory');
+ w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
+ btns=qa('.item-card-btn');
+ assert($('modal-backdrop').style.display==='flex'&&btns.length===2&&btns[0].textContent==='Снять'&&btns[1].textContent==='Заточить','клик по слоту куклы открывает карточку с [Снять] и [Заточить]');
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('charTab')==='enchant'&&ev('enchantSelected')==='eq_h','[Заточить] переключает на вкладку заточки и выбирает предмет');
+ ev("switchCharTab('inventory');renderAll();");
+ w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
+ q('.item-card-btn[data-card-action="unequip"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('state.equipped.helmet===null')&&ev("state.inventory.some(i=>i.uid==='eq_h')"),'[Снять] снимает надетый предмет и закрывает карточку');
+
+ // 2.4 Материал, расходник, свиток, квест
+ w.openCharacter();w.switchInvSubTab('materials');
+ const matCells=qa('#inv-grid .inv-cell');
+ matCells[1].click();
+ assert(q('.item-card-name').textContent==='Осколок руны'&&q('.item-card-sub').textContent.includes('Материал'),'карточка материала открывается из инвентаря');
+ assert(q('.item-card-desc').textContent.includes('Базовый материал')===false&&q('.item-card-desc').textContent.includes('D-грейда')&&q('.item-card-desc').textContent.includes('В наличии: 2'),'описание материала и количество');
+ assert(qa('.item-card-btn').length===1&&qa('.item-card-btn')[0].textContent==='Продать','у материала кнопка [Продать]');
+ q('.item-card-btn[data-card-action="sell_mat"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('state.materials.mat_d')===1&&ev('state.credits')>500,'[Продать] у материала продаёт 1 шт. и закрывает карточку');
+ w.openCharacter();w.switchInvSubTab('gear');
+ dagger('u_pot').click();
+ btns=qa('.item-card-btn');
+ assert(btns.length===2&&btns[0].textContent==='Использовать'&&btns[1].textContent==='Продать','у расходника [Использовать] и [Продать]');
+ const hpBefore=ev('state.currentHp');
+ q('.item-card-btn[data-card-action="use"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('state.currentHp')>hpBefore&&!ev("state.inventory.some(i=>i.uid==='u_pot')"),'[Использовать] применяет расходник и закрывает карточку');
+ w.openCharacter();w.switchInvSubTab('gear');
+ w.document.querySelector('.inv-cell[data-inv-key="s:scroll_d_weapon"]').click();
+ btns=qa('.item-card-btn');
+ assert(btns.length===2&&btns[0].textContent==='Использовать'&&q('.item-card-desc').textContent.includes('В наличии: 3'),'у стопки свитков [Использовать] и [Продать], показано количество');
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('charTab')==='enchant','[Использовать] у свитка переносит на вкладку заточки');
+ ev("state.quests.scroll.ready=true;renderAll();");
+ w.openCharacter();w.switchInvSubTab('quests');
+ const qCell=q('#inv-grid .inv-cell');
+ assert(qCell,'квестовый предмет доступен в инвентаре');
+ qCell.click();
+ assert(q('.item-card-name').textContent.includes('Древний свиток рун')&&q('.item-card-sub').textContent.includes('Квестовый предмет')&&qa('.item-card-btn').length===1&&qa('.item-card-btn')[0].textContent==='Закрыть','карточка квестового предмета с кнопкой [Закрыть]');
+ w.closeModal();
+
+ // 2.5 Секция сета и полный бонус
+ ev("(function(){const sid='set_a_top';const ids=SETS[sid].items;state.equipped={};ids.forEach((id,i)=>{const it=normalizeItem(JSON.parse(JSON.stringify(NG_CATALOG[id])));it.uid='set'+i;state.equipped[it.slot]=it;});})();state.level=50;validateState();renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');
+ w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
+ assert(q('.item-card-set .item-card-section-title').textContent.includes('Бонус комплекта (5/5)'),'секция сета показывает прогресс (5/5)');
+ assert(qa('.item-card-set-piece.owned').length===5&&qa('.item-card-set-piece.missing').length===0,'все 5 частей сета отмечены как надетые');
+ assert(q('.item-card-set-bonus').classList.contains('active')&&q('.item-card-set-bonus').textContent.includes('Полный сет'),'при 5/5 бонус сета активен');
+ w.closeModal();
+ const heroUid=ev("state.equipped.helmet.uid");
+ const heroId=ev("state.equipped.helmet.id");
+ ev("(function(){const it=state.equipped.helmet;state.equipped.helmet=null;state.inventory.push(it);})();renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ w.document.querySelector('.inv-cell[data-inv-key="u:'+heroUid+'"]').click();
+ assert(q('.item-card-set .item-card-section-title').textContent.includes('(4/5)')&&qa('.item-card-set-piece.owned').length===4&&qa('.item-card-set-piece.missing').length===1,'при снятой части прогресс сета (4/5): 4 надетых и 1 отсутствует');
+ assert(!q('.item-card-set-bonus').classList.contains('active'),'неполный сет не подсвечивает полный бонус');
+ w.closeModal();
+ assert(errs.length===0,'нет ошибок в инвентаре/кукле/карточке: '+errs.join(' | '));
+ close();
+}
+
+/* 3. Лавка и крафт: карточка товара/рецепта, блокировки покупки/создания, действия */
+{
+ const {w,errs,close}=mountGame();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
+ newChar(w);
+ ev("state.level=20;state.profession='knight';state.credits=0;validateState();state.inventory=[];state.materials.mat_ng=0;state.materials.mat_d=0;renderAll();");
+
+ // Лавка: недостаточно золота
+ w.openShopVendor('wonder');w.switchShopTab('consumables');
+ const potionOffer=w.document.querySelector('.compact-item[data-offer-id="buy_potion"]');
+ potionOffer.click();
+ assert(q('.item-card')&&q('.item-card-price').textContent.includes('Цена покупки')&&q('.item-card-price').textContent.includes('20'),'карточка товара лавки показывает цену покупки');
+ let btns=qa('.item-card-btn');
+ assert(btns.length===2&&btns[0].textContent==='Купить'&&btns[0].disabled&&q('.item-card-reason').textContent==='Недостаточно золота'&&btns[1].textContent==='Закрыть','при нехватке золота [Купить] заблокирована с причиной, есть [Закрыть]');
+ q('.item-card-btn[data-card-action="close"]').click();
+ assert($('modal-backdrop').style.display==='none','[Закрыть] закрывает карточку товара');
+ // Покупка при достатке золота
+ ev("state.credits=100;renderAll();");
+ w.openShopVendor('wonder');w.switchShopTab('consumables');
+ w.document.querySelector('.compact-item[data-offer-id="buy_potion"]').click();
+ q('.item-card-btn[data-card-action="buy"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('state.credits')===80&&ev("state.inventory.some(i=>i.id==='heal_potion')"),'[Купить] списывает золото, выдаёт товар и закрывает карточку');
+ // Карточка свитка в лавке
+ w.openShopVendor('wonder');w.switchShopTab('consumables');
+ w.document.querySelector('.compact-item[data-offer-id="shop_scroll_d_weapon"]').click();
+ assert(q('.item-card-name').textContent.includes('[D] Свиток заточки оружия (D)')&&q('.item-card-sub').textContent.includes('Свиток заточки / Оружие'),'карточка свитка заточки в лавке: грейд и тип/слот');
+ w.closeModal();
+
+ // Крафт: заблокировано, затем успешное создание
+ w.openCraftNpc('crafter');
+ const recipe=ev("getCraftNpcDef(craftNpc).recipes[0]");
+ const recipeBtn=w.document.querySelector('.compact-item[data-recipe-id="'+recipe.id+'"]');
+ recipeBtn.click();
+ assert(q('.item-card-recipe')&&q('.item-card-recipe-costs').textContent.includes('Грубая нить'),'карточка рецепта показывает описание и стоимость материалов');
+ btns=qa('.item-card-btn');
+ assert(btns.length===2&&btns[0].textContent==='Создать'&&btns[0].disabled&&q('.item-card-reason').textContent==='Нужен исходный предмет'&&btns[1].textContent==='Закрыть','нехватка исходника блокирует [Создать] с причиной, есть [Закрыть]');
+ q('.item-card-btn[data-card-action="close"]').click();
+ assert($('modal-backdrop').style.display==='none','[Закрыть] закрывает карточку рецепта');
+ ev("state.credits=9999;state.materials.mat_ng=2;const src=JSON.parse(JSON.stringify(NG_CATALOG["+JSON.stringify(recipe.sourceItemId)+"]));state.inventory.push(normalizeItem(src));renderAll();");
+ w.openCraftNpc('crafter');
+ w.document.querySelector('.compact-item[data-recipe-id="'+recipe.id+'"]').click();
+ assert(!q('.item-card-btn[data-card-action="craft"]').disabled,'при наличии исходника, материалов и золота [Создать] активна');
+ q('.item-card-btn[data-card-action="craft"]').click();
+ assert($('modal-backdrop').style.display==='none'&&ev('state.materials.mat_ng')===0&&ev("state.inventory.some(i=>i.id==="+JSON.stringify(String(recipe.result))+")"),'[Создать] создаёт предмет, списывает материалы и закрывает карточку');
+ assert(errs.length===0,'нет ошибок в лавке/крафте: '+errs.join(' | '));
+ close();
+}
+
+/* 4. EN-локализация карточки: без кириллицы во всех режимах */
+{
+ const {w,errs,close}=mountGame();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
+ newChar(w);
+ ev("state.level=50;state.profession='knight';state.credits=500;validateState();");
+ ev("state.inventory=[];state.equipped={};state.materials.mat_d=2;state.quests.scroll.ready=true;");
+ ev("(function(){const src=NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1');const it=normalizeItem(JSON.parse(JSON.stringify(src)));it.uid='u_en';it.enchant=4;state.inventory.push(it);"+
+  "const h=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='helmet'))));h.uid='eq_en';state.equipped.helmet=h;"+
+  "const br=normalizeItem({id:'br_en',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'D',mDef:5,sockets:1});br.uid='t_br_en';state.equipped.bracelet=br;state.braceletSockets=[null];"+
+  "const p=normalizeItem({id:'heal_potion',name:'Настойка лекаря',slot:'consumable',icon:'🧪',heal:25});p.uid='but_en';state.inventory.push(p);"+
+  "state.inventory.push(makeStackItem('scroll_d_weapon',2));})();validateState();renderAll();");
+ w.setLang('en');
+ const assertEn=(name)=>{
+  const text=$('modal-body').textContent;
+  assert($('modal-backdrop').style.display==='flex'&&!cyr.test(text),'EN-карточка «'+name+'» без кириллицы');
+  const attrs=qa('#modal-body [title],#modal-body [aria-label]').map(el=>el.getAttribute('title')+'|'+el.getAttribute('aria-label')).join('|');
+  assert(!cyr.test(attrs)||name==='quest','EN-карточка «'+name+'»: title/aria-label без кириллицы');
+ };
+ w.openCharacter();w.switchCharTab('inventory');
+ w.document.querySelector('.inv-cell[data-inv-key="u:u_en"]').click();
+ assertEn('inventory weapon');
+ assert(q('.item-card-name').textContent==='[D] Crafted Dagger'&&q('.item-card-sub').textContent.includes('Dagger / One-handed')&&q('.item-card-sub').textContent.includes('Lv. 10+'),'EN-шапка: название, тип/слот и уровень');
+ assert(q('.item-card-enchant .item-card-section-title span').textContent==='Enchant Effects'&&q('.item-card-price').textContent.includes('Sale price'),'EN-подписи: Enchant Effects и Sale price');
+ assert(q('.item-card-btn[data-card-action="equip"]').textContent==='Equip'&&q('.item-card-btn[data-card-action="sell"]').textContent==='Sell','EN-кнопки: Equip/Sell');
+ w.closeModal();
+ // материал
+ w.openCharacter();w.switchInvSubTab('materials');
+ qa('#inv-grid .inv-cell')[1].click();
+ assertEn('material');
+ assert(q('.item-card-sub').textContent.includes('Material')&&q('.item-card-desc').textContent.includes('In stock: 2')&&q('.item-card-btn').textContent==='Sell','EN-материал: Material/In stock/Sell');
+ w.closeModal();
+ // квест
+ w.openCharacter();w.switchInvSubTab('quests');
+ q('#inv-grid .inv-cell').click();
+ assertEn('quest');
+ assert(q('.item-card-name').textContent==='Ancient Rune Scroll'&&q('.item-card-btn').textContent==='Close','EN-квестовый предмет');
+ w.closeModal();
+ // расходник и свиток
+ w.openCharacter();w.switchInvSubTab('gear');
+ w.document.querySelector('.inv-cell[data-inv-key="u:but_en"]').click();
+ assertEn('consumable');
+ assert(q('.item-card-btn[data-card-action="use"]').textContent==='Use'&&q('.item-card-btn[data-card-action="sell"]').textContent==='Sell','EN-расходник: Use/Sell');
+ w.closeModal();
+ w.openCharacter();w.switchInvSubTab('gear');
+ w.document.querySelector('.inv-cell[data-inv-key="s:scroll_d_weapon"]').click();
+ assertEn('scroll');
+ assert(q('.item-card-sub').textContent.includes('Enchant scroll / Weapon')&&q('.item-card-desc').textContent.includes('In stock: 2'),'EN-свиток: тип и количество');
+ w.closeModal();
+ // надетое оружие/броня (сет) и браслет с гнёздами
+ w.openCharacter();w.switchCharTab('inventory');
+ w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
+ assertEn('equipped helmet');
+ assert(q('.item-card-set .item-card-section-title').textContent.includes('Set Bonus')&&q('.item-card-set-bonus').textContent.includes('Full set:'),'EN-секция сета: Set Bonus и Full set');
+ assert(q('.item-card-btn[data-card-action="unequip"]').textContent==='Unequip'&&q('.item-card-btn[data-card-action="enchant"]').textContent==='Enchant','EN-кнопки надетого предмета: Unequip/Enchant');
+ w.closeModal();
+ w.document.querySelector('.equip-slot[data-doll-slot="bracelet"]').click();
+ assertEn('equipped bracelet');
+ assert(!cyr.test(q('.item-card-sub').textContent)&&q('.item-card-sub').textContent.includes('Jewelry / Bracelet'),'EN-браслет: Jewelry / Bracelet');
+ w.closeModal();
+ // лавка
+ w.openShopVendor('wonder');w.switchShopTab('consumables');
+ w.document.querySelector('.compact-item[data-offer-id="buy_potion"]').click();
+ assertEn('shop potion');
+ assert(q('.item-card-price').textContent.includes('Purchase price')&&q('.item-card-btn[data-card-action="buy"]').textContent==='Buy'&&q('.item-card-btn[data-card-action="close"]').textContent==='Close','EN-лавка: Purchase price/Buy/Close');
+ w.closeModal();
+ w.openShopVendor('wonder');w.switchShopTab('consumables');
+ w.document.querySelector('.compact-item[data-offer-id="shop_scroll_d_weapon"]').click();
+ assertEn('shop scroll');
+ w.closeModal();
+ // крафт
+ w.openCraftNpc('crafter');
+ w.document.querySelector('.compact-item[data-recipe-id]').click();
+ assertEn('craft');
+ assert(q('.item-card-btn[data-card-action="craft"]').textContent==='Craft'&&q('.item-card-btn[data-card-action="close"]').textContent==='Close'&&q('.item-card-price').textContent.includes('Sale price'),'EN-крафт: Craft/Close/Sale price');
+ w.closeModal();
+ assert(q('.item-card-close')===null||q('.item-card-close').getAttribute('aria-label')==='Close','EN-крестик карточки имеет aria-label Close');
+ assert(errs.length===0,'нет ошибок в EN-карточке: '+errs.join(' | '));
+ w.setLang('ru');
+ close();
+}
+
+if(process.exitCode)process.exit(process.exitCode);

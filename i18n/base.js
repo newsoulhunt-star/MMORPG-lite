@@ -114,5 +114,14 @@ const RU_EN={
 "К таверне":"Go to the tavern","Разговор у очага":"Fireside Talk","Принять испытание":"Take up the trial",
 "«Боль отступит, и платы я не возьму.»":"“The pain will fade, and I shall take no payment.”",
 "«Хранитель хроник. Все великие пути начинаются здесь.»":"“Keeper of chronicles. All great paths begin here.”",
-"Закрыть":"Close"
+"Закрыть":"Close",
+/* карточка предмета */
+"Эффект модификации":"Enchant Effects","Бонус комплекта":"Set Bonus","Полный сет:":"Full set:","Нет переносимых бонусов":"No transferable bonuses",
+"Цена продажи":"Sale price","Цена покупки":"Purchase price","Одноручное":"One-handed","Двуручное":"Two-handed",
+"Лёгкая броня":"Light Armor","Магическая броня":"Magic Armor","Бижутерия":"Jewelry","Материал":"Material",
+"Квестовый предмет":"Quest item","Свиток заточки":"Enchant scroll","Кристалл":"Crystal","Макс. HP":"Max HP",
+"Ф. атака":"P. Attack","М. атака":"M. Attack","Создать":"Craft","Купить":"Buy","Заточить":"Enchant",
+"Этот предмет нельзя заточить":"This item cannot be enchanted","Талисманы":"Talismans",
+"Свитки и кристаллы используются во вкладке «Заточка»":"Scrolls and crystals are used in the Enchant tab",
+"Талисман уже в браслете":"Talisman is already in the bracelet","Нельзя надеть: грейд":"Cannot equip: grade","Нельзя вставить: грейд":"Cannot insert: grade"
 };

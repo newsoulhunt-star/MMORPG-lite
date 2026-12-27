@@ -22,6 +22,7 @@ const tests = [
   'test-zones50.js',
   'test-combat-layout.js',
   'test-enchant.js',
+  'test-item-card.js',
   'test-modal-reset.js',
   'hud-nick.js',
   'pwa.js'
@@ -35,7 +36,7 @@ const COMBAT_TESTS = [
   'test-second-profession.js', 'test-zones30.js', 'test-zones50.js'
 ];
 const I18N_TESTS = [
-  'test-lang.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-offline-farm.js',
+  'test-lang.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-offline-farm.js',
   'test-phase1.js', 'test-phase2.js', 'test-second-profession.js', 'test-task1.js',
   'test-zones30.js', 'test-zones50.js'
 ];
@@ -60,7 +61,7 @@ function mapChangedToTests(files) {
       return { all: true, reason: file };
     }
     if (file === 'state/describe.js') {
-      add(['hud-nick.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-lang.js', 'test-modal-reset.js', 'test-phase2.js', 'test-progression.js', 'test-second-profession.js']);
+      add(['hud-nick.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-lang.js', 'test-modal-reset.js', 'test-phase2.js', 'test-progression.js', 'test-second-profession.js']);
       continue;
     }
     if (file.startsWith('combat/')) { add(COMBAT_TESTS); continue; }
@@ -71,8 +72,8 @@ function mapChangedToTests(files) {
     }
     if (file.startsWith('game/')) { add(GAME_TESTS); continue; }
     if (file.startsWith('i18n/')) { add(I18N_TESTS); continue; }
-    if (file === 'sound.js') { add(['test-auth2.js']); continue; }
-    if (file === 'style.css') { add(['hud-nick.js', 'test-combat-layout.js', 'test-final.js', 'test-phase2.js', 'test-task1.js']); continue; }
+    if (file === 'sound.js') { add(['test-auth2.js', 'test-item-card.js', 'test-modal-reset.js']); continue; }
+    if (file === 'style.css') { add(['hud-nick.js', 'test-combat-layout.js', 'test-final.js', 'test-item-card.js', 'test-phase2.js', 'test-task1.js']); continue; }
     return { all: true, reason: file };
   }
   return { list: tests.filter(t => picked.has(t)) };

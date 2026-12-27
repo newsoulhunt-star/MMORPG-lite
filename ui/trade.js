@@ -52,7 +52,7 @@ function renderShop(){
   btn.setAttribute('data-offer-id',offer.id);
   btn.setAttribute('data-item-type',getItemTradeType(offer));
   btn.setAttribute('data-grade',getOfferGrade(offer)||'');
-  btn.onclick=function(){shopSelectedOffer=offer.id;renderShop()};
+  btn.onclick=function(){shopSelectedOffer=offer.id;renderShop();if(typeof showItemModal==='function')showItemModal(null,{mode:'shop',offer:offer})};
   btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
   grid.appendChild(btn);
  });
@@ -131,7 +131,7 @@ btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
 btn.setAttribute('data-recipe-id',recipe.id);
 btn.setAttribute('data-item-type',getItemTradeType(item));
 btn.setAttribute('data-grade',item.grade||'');
-btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop()};
+btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop();if(typeof showItemModal==='function')showItemModal(null,{mode:'craft',recipe:recipe})};
 btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-name">'+itemDisplayName(item)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });

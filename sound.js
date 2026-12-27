@@ -570,6 +570,7 @@ setTimeout(()=>{toast.style.animation='toastOut .2s ease forwards';setTimeout(()
 function showModal(title,bodyHtml,actions,options){
 const backdrop=document.getElementById('modal-backdrop');
 if(!backdrop)return;
+backdrop.className='modal-backdrop'+(options&&options.backdropClass?' '+options.backdropClass:'');
 const win=backdrop.querySelector('.modal-window');
 if(win)win.className='modal-window'+(options&&options.className?' '+options.className:'');
 document.getElementById('modal-title').textContent=title;
@@ -589,8 +590,16 @@ if(typeof applyI18n==='function')applyI18n(backdrop);
 }
 function closeModal(){
 const backdrop=document.getElementById('modal-backdrop');
-if(backdrop)backdrop.style.display='none';
+if(!backdrop)return;
+backdrop.style.display='none';
+backdrop.className='modal-backdrop';
+const win=backdrop.querySelector('.modal-window');
+if(win)win.className='modal-window';
 }
+(function bindModalBackdropClick(){
+const backdrop=document.getElementById('modal-backdrop');
+if(backdrop)backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeModal()});
+})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 /* ============ FULLSCREEN ============ */
 function toggleFullscreen(){

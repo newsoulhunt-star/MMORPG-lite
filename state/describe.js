@@ -165,3 +165,281 @@ function makeExceptionalItem(item){
  if(out.nameEn)out.nameEn='✦ '+String(out.nameEn).replace(/^✦ /,'').replace(/ \(exc\.\)$/,'')+' (exc.)';
  return out;
 }
+
+/* ============ КАРТОЧКА ПРЕДМЕТА (Lineage 2-style) ============ */
+function itemCardEscapeAttr(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function itemCardTier(item){
+ if(!item||typeof item!=='object')return 'low';
+ if(typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(item.tier)>=0)return item.tier;
+ const baseId=(typeof getItemBaseId==='function'?getItemBaseId(item):'')||item.id;
+ if(baseId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[baseId]&&typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(NG_CATALOG[baseId].tier)>=0)return NG_CATALOG[baseId].tier;
+ if(item.id&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[item.id]&&typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(NG_CATALOG[item.id].tier)>=0)return NG_CATALOG[item.id].tier;
+ return 'low';
+}
+function itemCardLocalizedName(item,grade){
+ const g=grade!==undefined?grade:(typeof getItemGrade==='function'?getItemGrade(item):null);
+ const raw=(item&&(item.name||item.nameEn))||'';
+ const enName=item&&item.nameEn;
+ const lang=itemLang();
+ let nm;
+ if(lang==='en')nm=enName||(typeof tr==='function'?tr(raw):raw)||raw;
+ else nm=(typeof tr==='function'?tr(raw):raw)||raw;
+ return (g?'['+g+'] ':'')+nm;
+}
+function itemCardSlotLabel(item,lang){
+ const slot=item&&item.slot;const en=itemLang(lang)==='en';
+ if(slot==='ring'||slot==='ring1'||slot==='ring2')return en?'Ring':'Кольцо';
+ if(slot==='earring'||slot==='earring1'||slot==='earring2')return en?'Earring':'Серьга';
+ if(slot==='amulet')return en?'Amulet':'Амулет';
+ const map={
+  helmet:['Шлем','Helmet'],mask:['Маска','Mask'],crown:['Венец','Crown'],
+  armor:['Нагрудник','Chestplate'],pants:['Нижние доспехи','Leg Armor'],gloves:['Перчатки','Gloves'],
+  boots:['Ботинки','Boots'],belt:['Пояс','Belt'],cloak:['Плащ','Cloak'],shoulders:['Наплечники','Shoulders'],
+  weapon1:['Оружие I','Weapon I'],weapon2:['Щит / левая рука','Shield / Off-hand'],bracelet:['Браслет','Bracelet'],
+  consumable:['Расходник','Consumable'],talisman:['Талисман','Talisman'],scroll:['Свиток заточки','Enchant scroll'],
+  crystal:['Кристалл','Crystal'],weapon:['Оружие','Weapon'],material:['Материал','Material'],quest:['Квестовый предмет','Quest item']
+ };
+ const m=map[slot];
+ if(m)return en?m[1]:m[0];
+ return slot?String(slot):(en?'Item':'Предмет');
+}
+function itemCardTypeLine(item,lang){
+ if(!item||typeof item!=='object')return '';
+ const en=itemLang(lang)==='en';
+ const slot=item.slot;
+ if(slot==='consumable')return en?'Consumable':'Расходник';
+ if(slot==='talisman')return en?'Talisman':'Талисман';
+ if(slot==='material')return en?'Material':'Материал';
+ if(slot==='quest')return en?'Quest item':'Квестовый предмет';
+ if(slot==='scroll'){
+  const def=typeof getStackDef==='function'?getStackDef(item.id):null;
+  const st=def&&def.scrollType;
+  let sub='';
+  if(st==='weapon')sub=en?'Weapon':'Оружие';
+  else if(st==='armor')sub=en?'Armor':'Броня';
+  return (en?'Enchant scroll':'Свиток заточки')+(sub?' / '+sub:'');
+ }
+ if(slot==='crystal')return en?'Crystal':'Кристалл';
+ const isEq=typeof isEquipmentItem==='function'&&isEquipmentItem(item);
+ if(isEq){
+  if(typeof isShieldItem==='function'&&isShieldItem(item))return (en?'Shield':'Щит')+' / '+(en?'Off-hand':'Левая рука');
+  const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
+  if(kind==='weapon'){
+   const wt=typeof getWeaponTypeDef==='function'?getWeaponTypeDef(item):null;
+   const tn=wt?(en?(wt.nameEn||wt.name):wt.name):(en?'Weapon':'Оружие');
+   return tn+' / '+(item.twoHanded===true?(en?'Two-handed':'Двуручное'):(en?'One-handed':'Одноручное'));
+  }
+  if(kind==='armor'){
+   const at=typeof getArmorTypeDef==='function'?getArmorTypeDef(item):null;
+   let an=en?'Armor':'Броня';
+   if(at&&at.type==='heavy')an=en?'Heavy Armor':'Тяжёлая броня';
+   else if(at&&at.type==='light')an=en?'Light Armor':'Лёгкая броня';
+   else if(at&&at.type==='magic')an=en?'Magic Armor':'Магическая броня';
+   return an+' / '+itemCardSlotLabel(item,lang);
+  }
+  if(kind==='jewelry')return (en?'Jewelry':'Бижутерия')+' / '+itemCardSlotLabel(item,lang);
+ }
+ const wt=typeof getWeaponTypeDef==='function'?getWeaponTypeDef(item):null;
+ if(wt)return (en?(wt.nameEn||wt.name):wt.name)+' / '+(item.twoHanded===true?(en?'Two-handed':'Двуручное'):(en?'One-handed':'Одноручное'));
+ return itemCardSlotLabel(item,lang);
+}
+function itemCardReqLevel(item){
+ const g=typeof getItemGrade==='function'?getItemGrade(item):null;
+ const isEq=typeof isEquipmentItem==='function'&&isEquipmentItem(item);
+ if(!g&&!isEq)return null;
+ const req=g&&typeof GRADE_LEVELS!=='undefined'&&GRADE_LEVELS[g]!=null?GRADE_LEVELS[g]:0;
+ return req>0?req:1;
+}
+function itemCardEnchantBadgeClass(lvl){return lvl<=3?'ench-low':(lvl<=7?'ench-mid':'ench-high')}
+function itemCardMainStats(item,lang){
+ const l=itemLang(lang);const en=l==='en';
+ const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
+ if(!kind)return [];
+ const base=typeof getItemStats==='function'?getItemStats(item):{};
+ const eff=typeof getEffectiveItemStats==='function'?getEffectiveItemStats(item):base;
+ const keys=kind==='weapon'?['pAtk','mAtk']:(kind==='armor'?['pDef','hp']:['mDef','hp']);
+ const labels={pAtk:en?'P. Attack':'Ф. атака',mAtk:en?'M. Attack':'М. атака',pDef:en?'P. Defense':'Ф. защита',mDef:en?'M. Defense':'М. защита',hp:en?'Max HP':'Макс. HP'};
+ const out=[];
+ keys.forEach(k=>{
+  const baseVal=Math.round((Number(base[k])||0)*100)/100;
+  const total=Math.round((Number(eff[k])||0)*100)/100;
+  if(!baseVal&&!total)return;
+  out.push({key:k,label:labels[k],value:total,base:baseVal,gain:Math.round((total-baseVal)*100)/100});
+ });
+ return out;
+}
+function itemCardSecondaryStats(item,lang){
+ const l=itemLang(lang);
+ const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
+ if(!kind)return [];
+ const mainKeys=kind==='weapon'?['pAtk','mAtk']:(kind==='armor'?['pDef','hp']:['mDef','hp']);
+ const eff=typeof getEffectiveItemStats==='function'?getEffectiveItemStats(item):getItemStats(item);
+ const out=[];
+ ITEM_DESC_ORDER.forEach(k=>{
+  if(mainKeys.indexOf(k)>=0)return;
+  if(typeof eff[k]==='number'&&eff[k]){
+   const line=itemStatLine(k,eff[k],l);
+   if(line)out.push(line);
+  }
+ });
+ return out;
+}
+function itemCardDescLines(item,lang){
+ const l=itemLang(lang);const en=l==='en';
+ const out=[];
+ if(!item||typeof item!=='object')return out;
+ if(typeof isStackDefId==='function'&&isStackDefId(item.id)){
+  const d=getStackDef(item.id);
+  if(d){const t=en?(d.descEn||d.desc):(d.desc||d.descEn);if(t)out.push(t)}
+  return out;
+ }
+ if(item.slot==='material'||item.slot==='quest'){
+  const t=en?(item.descEn||item.desc):(item.desc||item.descEn);
+  if(t)out.push(t);
+  return out;
+ }
+ if(typeof isEquipmentItem==='function'&&isEquipmentItem(item)){
+  const baseStats=typeof getItemStats==='function'?getItemStats(item):{};
+  const dupStatLines=new Set(itemBonusLines(baseStats,l));
+  const lines=itemCoreLines(item,l);
+  let inSet=false;
+  lines.forEach(line=>{
+   if(/^(Сет «|Set “)/.test(line)){inSet=true;return}
+   if(inSet)return;
+   if(dupStatLines.has(line))return;
+   if(/^(Грейд:|Grade:|Заточка:|Enchant:|Бонус заточки:|Enchant bonus:|Тип доспеха:|Armor type:)/.test(line))return;
+   out.push(line);
+  });
+  const t=en?(item.descEn||item.desc):(item.desc||item.descEn);
+  if(t&&out.indexOf(t)<0)out.push(t);
+  return out;
+ }
+ const stats=typeof getItemStats==='function'?getItemStats(item):{};
+ itemBonusLines(stats,l).forEach(line=>out.push(line));
+ const t=en?(item.descEn||item.desc):(item.desc||item.descEn);
+ if(t&&out.indexOf(t)<0)out.push(t);
+ return out;
+}
+function itemCardEnchantSectionHtml(item,lang){
+ const l=itemLang(lang);const en=l==='en';
+ if(typeof getEnchantBonusTier!=='function'||!item||typeof isEquipmentItem!=='function'||!isEquipmentItem(item))return '';
+ const tier=getEnchantBonusTier(item);
+ if(!tier)return '';
+ const lvl=typeof getEnchantLevel==='function'?getEnchantLevel(item):0;
+ const rows=[];
+ for(let t=4;t<=ENCHANT_MAX;t++){
+  const b=tier[t];if(!b)continue;
+  const text=enchantBonusText(b,l);
+  if(!text)continue;
+  const active=t<=lvl;
+  rows.push('<div class="item-card-ench-row'+(active?' active':' future')+'"><span class="ic-ench-lvl">+'+t+'</span><span>'+escapeItemHtml(text)+'</span></div>');
+ }
+ if(!rows.length)return '';
+ return '<div class="item-card-section item-card-enchant">'+
+  '<div class="item-card-section-title"><span>'+(en?'Enchant Effects':'Эффект модификации')+'</span><span class="ic-ench-cur">+'+lvl+' / +'+ENCHANT_MAX+'</span></div>'+
+  '<div class="item-card-ench-list">'+rows.join('')+'</div>'+
+  '</div>';
+}
+function itemCardSetSectionHtml(item,lang){
+ const l=itemLang(lang);const en=l==='en';
+ if(!item||!item.setId||typeof SETS==='undefined'||!SETS[item.setId])return '';
+ if(typeof getSetProgress!=='function')return '';
+ const p=getSetProgress(item.setId);
+ if(!p||!p.set)return '';
+ const set=p.set;
+ const setName=en?(set.nameEn||set.name):(set.name||set.nameEn||'');
+ let html='<div class="item-card-section item-card-set">';
+ html+='<div class="item-card-section-title"><span>'+(en?'Set Bonus':'Бонус комплекта')+' ('+p.have+'/'+p.total+')</span><span class="ic-set-name">'+escapeItemHtml(setName)+'</span></div>';
+ html+='<div class="item-card-set-pieces">';
+ set.items.forEach(id=>{
+  const piece=typeof NG_CATALOG!=='undefined'?NG_CATALOG[id]:null;
+  const nm=piece?(en?(piece.nameEn||piece.name):(piece.name||piece.nameEn)):id;
+  const owned=!!(p.owned&&p.owned[id]);
+  html+='<div class="item-card-set-piece '+(owned?'owned':'missing')+'"><span class="ic-set-mark">'+(owned?'✓':'○')+'</span><span>'+escapeItemHtml(nm)+'</span></div>';
+ });
+ html+='</div>';
+ const bonuses=itemBonusLines(set.bonuses||{},l);
+ const bonusText=bonuses.length?bonuses.join(', '):(en?'No transferable bonuses':'Нет переносимых бонусов');
+ html+='<div class="item-card-set-bonus'+(p.active?' active':'')+'"><span class="ic-set-bonus-label">'+(en?'Full set: ':'Полный сет: ')+'</span>'+escapeItemHtml(bonusText)+'</div>';
+ html+='</div>';
+ return html;
+}
+function buildItemCardHtml(data){
+ data=data||{};
+ const item=data.item||{};
+ const lang=itemLang();
+ const en=lang==='en';
+ const grade=data.grade!==undefined?data.grade:(typeof getItemGrade==='function'?getItemGrade(item):null);
+ const tier=data.tier||itemCardTier(item);
+ const enchantLvl=data.enchant!=null?data.enchant:(typeof getEnchantLevel==='function'?getEnchantLevel(item):0);
+ const name=data.name!=null?data.name:itemCardLocalizedName(item,grade);
+ const typeLine=data.typeLine!=null?data.typeLine:itemCardTypeLine(item,lang);
+ const reqLevel=data.reqLevel!==undefined?data.reqLevel:itemCardReqLevel(item);
+ const mainStats=itemCardMainStats(item,lang);
+ const secondary=itemCardSecondaryStats(item,lang);
+ const descLines=data.descLines||itemCardDescLines(item,lang);
+ const buttons=Array.isArray(data.buttons)?data.buttons:[];
+ const reason=buttons.map(b=>b.disabled&&b.reason?b.reason:'').filter(Boolean)[0]||data.reason||'';
+ let html='<div class="item-card tier-'+escapeItemHtml(tier)+'">';
+ /* фиксированная шапка */
+ html+='<div class="item-card-head skill-modal-head">';
+ html+='<div class="item-card-icon-box">'+iconWithGradeHtml(item.icon||'',grade,'item-card-icon')+
+  (enchantLvl>0?'<span class="item-card-ench '+itemCardEnchantBadgeClass(enchantLvl)+'">+'+enchantLvl+'</span>':'')+
+  '</div>';
+ html+='<div class="item-card-head-main">';
+ html+='<div class="item-card-name skill-modal-title">'+escapeItemHtml(name)+'</div>';
+ let sub=escapeItemHtml(typeLine||'');
+ if(reqLevel!=null)sub+=(sub?' <span class="item-card-sub-sep">•</span> ':'')+'<span class="item-card-req">'+escapeItemHtml((en?'Lv. ':'Ур. ')+reqLevel+'+')+'</span>';
+ if(data.subtitle)sub+=(sub?' <span class="item-card-sub-sep">•</span> ':'')+escapeItemHtml(data.subtitle);
+ if(!sub)sub='&nbsp;';
+ html+='<div class="item-card-sub skill-modal-sub">'+sub+'</div>';
+ html+='</div>';
+ html+='<div class="item-card-head-side">';
+ if(grade)html+='<span class="item-card-head-grade grade-'+String(grade).toLowerCase()+'">['+escapeItemHtml(grade)+']</span>';
+ html+='<button type="button" class="item-card-close" data-card-action="close" aria-label="'+itemCardEscapeAttr(en?'Close':'Закрыть')+'">✕</button>';
+ html+='</div></div>';
+ /* прокручиваемое тело */
+ html+='<div class="item-card-body">';
+ if(mainStats.length){
+  html+='<div class="item-card-main-stats">';
+  mainStats.forEach(s=>{
+   html+='<div class="item-card-main-stat" data-stat="'+s.key+'"><span class="icms-label">'+escapeItemHtml(s.label)+':</span> <span class="icms-value">'+itemNum(s.value)+'</span>';
+   if(s.gain)html+=' <span class="icms-break">('+itemNum(s.base)+' +'+itemNum(s.gain)+')</span>';
+   html+='</div>';
+  });
+  html+='</div>';
+ }
+ if(secondary.length){
+  html+='<div class="item-card-substats">';
+  secondary.forEach(line=>{
+   const idx=line.indexOf(': ');
+   const label=idx>=0?line.slice(0,idx+1):line;
+   const val=idx>=0?line.slice(idx+2):'';
+   html+='<div class="item-card-substat"><span class="ics-label">'+escapeItemHtml(label)+'</span>'+(val?'<span class="ics-value">'+escapeItemHtml(val)+'</span>':'')+'</div>';
+  });
+  html+='</div>';
+ }
+ if(descLines&&descLines.length){
+  html+='<div class="item-card-desc">'+descLines.map(line=>'<div>'+escapeItemHtml(line)+'</div>').join('')+'</div>';
+ }
+ if(data.extraHtml)html+=data.extraHtml;
+ html+=itemCardEnchantSectionHtml(item,lang);
+ html+=itemCardSetSectionHtml(item,lang);
+ html+='</div>';
+ /* фиксированный подвал */
+ html+='<div class="item-card-foot">';
+ if(data.priceLabel!=null&&data.priceValue!=null){
+  html+='<div class="item-card-price"><span>'+escapeItemHtml(data.priceLabel)+'</span><span class="item-card-price-val">'+COIN_ICON+' '+escapeItemHtml(String(data.priceValue))+'</span></div>';
+ }
+ if(reason)html+='<div class="item-card-reason">'+escapeItemHtml(reason)+'</div>';
+ if(buttons.length){
+  html+='<div class="item-card-buttons">';
+  buttons.forEach(b=>{
+   html+='<button type="button" class="item-card-btn '+(b.primary?'primary':'secondary')+'" data-card-action="'+itemCardEscapeAttr(b.action||'')+'"'+(b.disabled?' disabled':'')+(b.reason?' title="'+itemCardEscapeAttr(b.reason)+'"':'')+'>'+escapeItemHtml(b.label)+'</button>';
+  });
+  html+='</div>';
+ }
+ html+='</div>';
+ html+='</div>';
+ return html;
+}

@@ -196,19 +196,223 @@ invSubTab=tab;
 invSelected=null;
 renderInventoryTab();
 }
+function getEquipDisabledReason(item){
+if(!item)return '';
+if(isItemGradeLocked(item,state.level)){
+ const grade=getItemGrade(item);const req=GRADE_LEVELS[grade]||0;
+ return L('Нельзя надеть: грейд '+grade+' требует '+req+' ур.','Cannot equip: grade '+grade+' requires Lv. '+req);
+}
+if(isStackDefId(item.id))return '';
+if(item.slot==='consumable')return '';
+if(item.slot==='talisman')return L('Талисман вставляется в браслет','Talismans are inserted into a bracelet');
+let slot=item.slot;
+if(item.twoHanded){slot='weapon1'}
+else if(isOneHandedWeapon(item)){slot=resolveEquipSlot(item)}
+else if(slot==='earring'||slot==='ring'){
+ const pair=slot==='earring'?['earring1','earring2']:['ring1','ring2'];
+ slot=!state.equipped[pair[0]]?pair[0]:(!state.equipped[pair[1]]?pair[1]:pair[0]);
+}
+if(slot&&!isSlotUnlocked(slot,state.level,state.profession))return tr(SLOT_NAMES[slot]||slot)+': '+slotLockHint(slot);
+return '';
+}
+function showItemModal(item,opts){
+opts=opts||{};
+const mode=opts.mode||'inventory';
+const lang=typeof itemLang==='function'?itemLang():uiLang;
+let cardItem=item||null;
+let cardGrade=undefined;
+let data={item:cardItem,enchant:null};
+const handlers={};
+if(mode==='material'){
+ const mat=MATERIALS[opts.matId];
+ if(!mat)return;
+ const count=opts.count!=null?opts.count:(state.materials[opts.matId]||0);
+ cardItem={id:mat.id,name:mat.name,nameEn:mat.nameEn,icon:mat.icon,slot:'material',desc:mat.desc,descEn:mat.descEn};
+ const descLines=itemCardDescLines(cardItem,lang).slice();
+ descLines.push(L('В наличии','In stock')+': '+count);
+ data={item:cardItem,descLines:descLines,priceLabel:L('Цена продажи','Sale price'),priceValue:mat.sellPrice||10,enchant:0};
+ data.buttons=count>0?[{action:'sell_mat',label:L('Продать','Sell'),primary:true}]:[{action:'close',label:L('Закрыть','Close'),primary:true}];
+ handlers.sell_mat=()=>sellMaterial(opts.matId,1);
+} else if(mode==='quest'){
+ const qid=opts.questId||'scroll';
+ const q=qid==='scroll'
+  ?{id:'scroll',name:L('Древний свиток рун','Ancient Rune Scroll'),icon:'📜',desc:L('Отнесите Магистру Алдрику.','Take it to Magister Aldric.')}
+  :{id:qid,name:qid,icon:'📜',desc:''};
+ cardItem={id:q.id,name:q.name,nameEn:q.name,icon:q.icon,slot:'quest',desc:q.desc,descEn:q.desc};
+ const descLines=itemCardDescLines(cardItem,lang).slice();
+ descLines.push(L('Квестовый предмет (нельзя продать)','Quest item (cannot be sold)'));
+ data={item:cardItem,descLines:descLines,enchant:0,buttons:[{action:'close',label:L('Закрыть','Close'),primary:true}]};
+} else if(mode==='shop'){
+ const offer=opts.offer;
+ if(!offer)return;
+ const offerItem=offer.type==='item'&&offer.item?offer.item:null;
+ if(offerItem){
+  cardItem=Object.assign({},offerItem);
+  if(!cardItem.name&&offer.name)cardItem.name=offer.name;
+  if(!cardItem.nameEn&&offer.nameEn)cardItem.nameEn=offer.nameEn;
+  if(!cardItem.grade&&offer.grade)cardItem.grade=offer.grade;
+ } else if(offer.type==='scroll'){
+  const sd=getStackDef(offer.scrollId)||{};
+  cardItem={id:offer.scrollId,name:offer.name||sd.name,nameEn:offer.nameEn||sd.nameEn,icon:offer.icon||sd.icon,grade:offer.grade||sd.grade,slot:'scroll',stackable:true,desc:offer.desc||sd.desc,descEn:offer.descEn||sd.descEn};
+ } else if(offer.type==='material'){
+  const m=MATERIALS[offer.matId]||{};
+  cardItem={id:offer.matId,name:offer.name||m.name,nameEn:offer.nameEn||m.nameEn,icon:offer.icon||m.icon,slot:'material',desc:offer.desc||m.desc,descEn:offer.descEn||m.descEn};
+ } else {
+  cardItem={id:offer.id,name:offer.name,nameEn:offer.nameEn,icon:offer.icon,grade:offer.grade};
+ }
+ cardGrade=getOfferGrade(offer);
+ const canBuy=state.credits>=offer.price;
+ data={item:cardItem,grade:cardGrade,priceLabel:L('Цена покупки','Purchase price'),priceValue:offer.price,enchant:0,
+  buttons:[
+   {action:'buy',label:L('Купить','Buy'),primary:true,disabled:!canBuy,reason:canBuy?'':L('Недостаточно золота','Not enough gold')},
+   {action:'close',label:L('Закрыть','Close')}
+  ]};
+ handlers.buy=()=>buyShopItem(offer.id);
+} else if(mode==='craft'){
+ const recipe=opts.recipe;
+ if(!recipe)return;
+ const display=getRecipeDisplayItem(recipe)||{};
+ const result=getRecipeResultItem(recipe);
+ const merged=Object.assign({},result&&typeof result==='object'?result:{});
+ merged.id=result&&result.id?result.id:(recipe.result||recipe.id);
+ if(display.name||recipe.name)merged.name=display.name||recipe.name;
+ if(display.nameEn||recipe.nameEn)merged.nameEn=display.nameEn||recipe.nameEn;
+ merged.icon=display.icon||(result&&result.icon)||recipe.icon||'';
+ const g=display.grade||(result&&result.grade)||(recipe.grade!=null?recipe.grade:null);
+ merged.grade=g;
+ merged.tier=(result&&result.tier)||recipe.tier||null;
+ if(display.slot)merged.slot=display.slot;
+ if(display.armorType)merged.armorType=display.armorType;
+ if(display.weaponType)merged.weaponType=display.weaponType;
+ cardItem=merged;
+ cardGrade=g;
+ const canCraft=canCraftRecipe(recipe);
+ const cost=Object.keys(recipe.cost||{});
+ const costHtml=cost.map(matId=>{
+  const need=recipe.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
+  const cls=have>=need?'have-enough':'not-enough';
+  const icon=mat?mat.icon:'❔';
+  const name=mat?tr(mat.name):matId;
+  return '<span class="recipe-cost-item '+cls+'">'+icon+' '+escapeItemHtml(name)+': '+have+'/'+need+'</span>';
+ }).join('');
+ let sourceHtml='';
+ if(recipe.sourceItemId){
+  const src=NG_CATALOG[recipe.sourceItemId];const have=countRecipeSource(recipe);
+  sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon')+' '+escapeItemHtml(itemCardLocalizedName(src)):escapeItemHtml(recipe.sourceItemId))+': '+have+'/1</span>';
+ }
+ const goldCost=getRecipeGold(recipe);
+ const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
+ const recipeDesc=uiLang==='en'?(recipe.descEn||''):(recipe.desc||recipe.descEn||'');
+ let reason='';
+ if(recipe.sourceItemId&&countRecipeSource(recipe)<1)reason=L('Нужен исходный предмет','Source item required');
+ else if((state.credits||0)<getRecipeGold(recipe))reason=L('Недостаточно золота','Not enough gold');
+ else if(!Object.keys(recipe.cost||{}).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]))reason=L('Недостаточно материалов','Not enough materials');
+ let extraHtml='<div class="item-card-section item-card-recipe">';
+ if(recipeDesc)extraHtml+='<div class="item-card-recipe-desc">'+escapeItemHtml(recipeDesc)+'</div>';
+ extraHtml+='<div class="item-card-recipe-costs">'+sourceHtml+costHtml+goldHtml+'</div></div>';
+ data={item:cardItem,grade:cardGrade,extraHtml:extraHtml,priceLabel:L('Цена продажи','Sale price'),priceValue:getItemSellPrice(cardItem),enchant:0,
+  buttons:[
+   {action:'craft',label:L('Создать','Craft'),primary:true,disabled:!canCraft,reason:canCraft?'':reason},
+   {action:'close',label:L('Закрыть','Close')}
+  ]};
+ handlers.craft=()=>craftRecipe(recipe.id);
+} else if(mode==='equipped'){
+ const slot=opts.slot;
+ if(!cardItem)return;
+ const canEnchant=typeof isEquipmentItem==='function'&&isEquipmentItem(cardItem)&&typeof isEnchantableGrade==='function'&&isEnchantableGrade(cardItem);
+ let extraHtml='';
+ if(slot==='bracelet'&&cardItem.sockets){
+  const sockets=state.braceletSockets||[];
+  extraHtml='<div class="item-card-section item-card-sockets"><div class="item-card-section-title"><span>'+L('Талисманы','Talismans')+'</span><span class="ic-ench-cur">'+sockets.filter(x=>x).length+' / '+cardItem.sockets+'</span></div>'+
+   '<button type="button" class="item-card-inline-btn" data-card-action="sockets">'+L('🔮 Открыть гнёзда','🔮 Open sockets')+'</button></div>';
+ }
+ data={item:cardItem,priceLabel:L('Цена продажи','Sale price'),priceValue:getItemSellPrice(cardItem),extraHtml:extraHtml,
+  buttons:[
+   {action:'unequip',label:L('Снять','Unequip'),primary:true},
+   {action:'enchant',label:L('Заточить','Enchant'),disabled:!canEnchant,reason:canEnchant?'':L('Этот предмет нельзя заточить','This item cannot be enchanted')}
+  ]};
+ handlers.unequip=()=>{if(slot)unequipItem(slot)};
+ handlers.enchant=()=>{
+  enchantSelected=cardItem.uid||cardItem.id;
+  if(typeof switchCharTab==='function')switchCharTab('enchant');
+  else if(typeof renderEnchantTab==='function')renderEnchantTab();
+ };
+ handlers.sockets=()=>{if(typeof showBraceletModal==='function')showBraceletModal()};
+} else {
+ if(!cardItem)return;
+ const stack=isStackDefId(cardItem.id);
+ const uid=cardItem.uid||null;
+ const itemId=cardItem.id;
+ const count=opts.count!=null?opts.count:(stack?Math.max(1,Math.floor(Number(cardItem.count)||1)):1);
+ const descLines=itemCardDescLines(cardItem,lang).slice();
+ if(stack||count>1)descLines.push(L('В наличии','In stock')+': '+count);
+ const buttons=[];
+ if(stack){
+  const def=getStackDef(cardItem.id);
+  const slot=cardItem.slot||(def&&def.slot);
+  if(slot==='scroll')buttons.push({action:'use_stack',label:L('Использовать','Use'),primary:true});
+  buttons.push({action:'sell',label:L('Продать','Sell'),primary:slot!=='scroll'});
+ } else if(cardItem.slot==='consumable'){
+  buttons.push({action:'use',label:L('Использовать','Use'),primary:true});
+  buttons.push({action:'sell',label:L('Продать','Sell')});
+ } else if(cardItem.slot==='talisman'){
+  const socketed=(state.braceletSockets||[]).includes(cardItem.id);
+  if(socketed){
+   buttons.push({action:'',label:L('В браслете','In bracelet'),primary:true,disabled:true,reason:L('Талисман уже в браслете','Talisman is already in the bracelet')});
+   buttons.push({action:'sell',label:L('Продать','Sell'),disabled:true,reason:L('Талисман в браслете — сначала извлеките','Talisman is in the bracelet — remove it first')});
+  } else {
+   const br=state.equipped&&state.equipped.bracelet;
+   const hasBrace=!!(br&&br.sockets);
+   const hasFree=hasBrace&&(state.braceletSockets||[]).some(x=>!x);
+   let reason='';
+   if(!hasBrace)reason=L('Нужен браслет с гнёздами','A bracelet with sockets is required');
+   else if(!hasFree)reason=L('Браслет полон','Bracelet is full');
+   else if(isItemGradeLocked(cardItem,state.level)){
+    const g=getItemGrade(cardItem);const req=GRADE_LEVELS[g]||0;
+    reason=L('Нельзя вставить: грейд '+g+' требует '+req+' ур.','Cannot insert: grade '+g+' requires Lv. '+req);
+   }
+   buttons.push({action:'talisman',label:L('Вставить в браслет','Insert into bracelet'),primary:true,disabled:!!reason,reason:reason});
+   buttons.push({action:'sell',label:L('Продать','Sell')});
+  }
+ } else if((typeof isEquipmentItem==='function'&&isEquipmentItem(cardItem))||cardItem.slot==='bracelet'){
+  const reason=getEquipDisabledReason(cardItem);
+  buttons.push({action:'equip',label:L('Надеть','Equip'),primary:true,disabled:!!reason,reason:reason});
+  buttons.push({action:'sell',label:L('Продать','Sell')});
+ } else {
+  buttons.push({action:'sell',label:L('Продать','Sell'),primary:true});
+  buttons.push({action:'close',label:L('Закрыть','Close')});
+ }
+ data={item:cardItem,descLines:descLines,priceLabel:L('Цена продажи','Sale price'),priceValue:getItemSellPrice(cardItem),buttons:buttons};
+ handlers.equip=()=>equipFromInventory(itemId,uid);
+ handlers.sell=()=>sellFromInventory(itemId,uid,false);
+ handlers.use=()=>useConsumable(itemId,uid);
+ handlers.use_stack=()=>{
+  if(typeof switchCharTab==='function')switchCharTab('enchant');
+  showToast(L('Свитки и кристаллы используются во вкладке «Заточка»','Scrolls and crystals are used in the Enchant tab'));
+ };
+ handlers.talisman=()=>socketTalismanFromInv(itemId,uid);
+}
+const html=buildItemCardHtml(data);
+showModal('',html,[],{className:'item-card-window',backdropClass:'item-card-backdrop'});
+const body=document.getElementById('modal-body');
+if(body){
+ body.querySelectorAll('[data-card-action]').forEach(btn=>{
+  btn.addEventListener('click',function(ev){
+   ev.preventDefault();
+   if(btn.disabled)return;
+   const act=btn.getAttribute('data-card-action');
+   if(act==='close'){closeModal();return}
+   closeModal();
+   if(handlers[act])handlers[act]();
+  });
+ });
+}
+}
 function equipSlotClick(slot){
 const item=state.equipped[slot];
 if(!isSlotUnlocked(slot,state.level,state.profession)){slotUnlockedOrToast(slot);return}
 if(!item)return;
-let body='<div class="skill-modal-head">'+itemIconHtml(item,'skill-modal-icon')+'<div><div class="skill-modal-title">'+itemDisplayName(item)+'</div><div class="skill-modal-sub">'+tr(SLOT_NAMES[slot]||slot)+(item.quality==='exceptional'?' • '+L('Исключительный','Exceptional'):'')+'</div></div></div>';
-body+=itemDescHtml(item);
-const actions=[];
-if(slot==='bracelet'&&item.sockets){
-actions.push({label:L('🔮 Открыть гнёзда','🔮 Open sockets'),primary:true,onClick:()=>showBraceletModal()});
-}
-actions.push({label:L('Снять','Unequip'),primary:slot!=='bracelet'||!item.sockets,onClick:()=>{unequipItem(slot);renderAll()}});
-actions.push({label:L('Закрыть','Close'),onClick:()=>{}});
-showModal('',body,actions);
+showItemModal(item,{mode:'equipped',slot:slot});
 }
 function showBraceletModal(){
 const br=state.equipped.bracelet;
