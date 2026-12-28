@@ -13,14 +13,20 @@ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){aud
 function ensureAudioOnGesture(){
 if(audioCtx&&audioCtx.state==='suspended'){audioCtx.resume().catch(()=>{})}
 }
-document.addEventListener('pointerdown',()=>{initAudio();ensureAudioOnGesture();if(!soundMuted&&isAuthMusicScreen())startMenuMusic()},{once:false});
-document.addEventListener('keydown',()=>{initAudio();ensureAudioOnGesture();if(!soundMuted&&isAuthMusicScreen())startMenuMusic()},{once:false});
+document.addEventListener('pointerdown',()=>{initAudio();ensureAudioOnGesture();startMusicForScreen()},{once:false});
+document.addEventListener('keydown',()=>{initAudio();ensureAudioOnGesture();startMusicForScreen()},{once:false});
+function startMusicForScreen(){
+if(soundMuted)return;
+if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen())startMenuMusic();
+else if(typeof isCityMusicScreen==='function'&&isCityMusicScreen())startCityMusic();
+}
 function toggleMute(){
 soundMuted=!soundMuted;
 try{localStorage.setItem(MUTE_KEY,soundMuted?'1':'0')}catch(e){}
 updateMuteIcon();
-if(soundMuted)stopMenuMusic();
-else if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen())startMenuMusic();
+if(soundMuted){stopMenuMusic();stopCityMusic()}
+else if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){stopCityMusic();startMenuMusic()}
+else if(typeof isCityMusicScreen==='function'&&isCityMusicScreen()){stopMenuMusic();startCityMusic()}
 if(!soundMuted)showToast(L('Звук включён','Sound on'));
 else showToast(L('Звук выключен','Sound off'));
 }
@@ -97,6 +103,36 @@ if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
 function stopMenuMusic(){
 if(!menuMusicAudio)return;
 try{menuMusicAudio.pause();if(menuMusicAudio.currentTime)menuMusicAudio.currentTime=0}catch(e){}
+}
+/* ============ CITY MUSIC (maintownmusic.ogg) ============ */
+const CITY_MUSIC_SRC='maintownmusic.ogg';
+const CITY_MUSIC_VOLUME=0.5;
+let cityMusicAudio=null;
+let cityMusicError=false;
+function isCityMusicScreen(){return typeof currentScreen!=='undefined'&&currentScreen==='city'}
+function getCityMusicAudio(){
+if(cityMusicAudio)return cityMusicAudio;
+if(cityMusicError||typeof Audio==='undefined')return null;
+try{
+cityMusicAudio=new Audio(CITY_MUSIC_SRC);
+cityMusicAudio.loop=true;
+cityMusicAudio.preload='auto';
+cityMusicAudio.volume=CITY_MUSIC_VOLUME;
+cityMusicAudio.onerror=()=>{cityMusicError=true;cityMusicAudio=null};
+}catch(e){cityMusicError=true;cityMusicAudio=null}
+return cityMusicAudio;
+}
+function startCityMusic(){
+if(soundMuted||!isCityMusicScreen())return;
+const a=getCityMusicAudio();if(!a)return;
+try{
+a.volume=CITY_MUSIC_VOLUME;
+if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
+}catch(e){}
+}
+function stopCityMusic(){
+if(!cityMusicAudio)return;
+try{cityMusicAudio.pause();if(cityMusicAudio.currentTime)cityMusicAudio.currentTime=0}catch(e){}
 }
 function playSound(soundId){
 if(soundMuted)return;

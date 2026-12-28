@@ -11,12 +11,13 @@ switchTab('city');
 }
 function showScreen(tabId){
 currentScreen=tabId;
-document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+const keepSplash=typeof splashTransitioning!=='undefined'&&splashTransitioning&&tabId==='login';
+document.querySelectorAll('.screen').forEach(s=>{if(keepSplash&&s.id==='screen-splash')return;s.classList.remove('active')});
 const el=document.getElementById('screen-'+tabId);
 if(el)el.classList.add('active');
 document.body.classList.toggle('in-combat',tabId==='combat');
 document.body.classList.toggle('in-creation',tabId==='creation');
-document.body.classList.toggle('in-auth',tabId==='login');
+document.body.classList.toggle('in-auth',tabId==='login'||tabId==='splash');
 const fs=document.getElementById('farm-strip');
 if(fs&&tabId!=='combat')fs.style.display='none';
 updateHud();
@@ -25,7 +26,16 @@ if(!forestTimer)forestTimer=setInterval(()=>{if(currentScreen==='forest')renderF
 }else if(forestTimer){clearInterval(forestTimer);forestTimer=null}
 if(typeof applyI18n==='function'&&el)applyI18n(el);
 if(tabId==='tavern'&&!state.tavernIntroShown){state.tavernIntroShown=true;saveState();showTavernIntroDialog();}
-if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){if(!soundMuted&&typeof startMenuMusic==='function')startMenuMusic()}else if(typeof stopMenuMusic==='function')stopMenuMusic();
+if(typeof isAuthMusicScreen==='function'&&isAuthMusicScreen()){
+ if(typeof stopCityMusic==='function')stopCityMusic();
+ if(!soundMuted&&typeof startMenuMusic==='function')startMenuMusic();
+}else if(typeof isCityMusicScreen==='function'&&isCityMusicScreen()){
+ if(typeof stopMenuMusic==='function')stopMenuMusic();
+ if(!soundMuted&&typeof startCityMusic==='function')startCityMusic();
+}else{
+ if(typeof stopMenuMusic==='function')stopMenuMusic();
+ if(typeof stopCityMusic==='function')stopCityMusic();
+}
 }
 function openCharacter(){
 if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}

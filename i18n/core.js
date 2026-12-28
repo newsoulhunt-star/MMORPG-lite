@@ -53,6 +53,7 @@ function refreshLangUI(){
  if(typeof document==='undefined')return;
  document.documentElement.lang=uiLang;
  document.title=uiLang==='en'?'Browser RPG — Old City':'Браузерная РПГ — Старый Город';
+ if(typeof refreshSplashText==='function')refreshSplashText();
  const label=uiLang==='en'?'EN':'RU';
  document.querySelectorAll('.lang-btn').forEach(b=>{
   b.textContent=label;

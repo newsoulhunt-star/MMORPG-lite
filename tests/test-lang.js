@@ -10,6 +10,7 @@ const cyr=/[А-Яа-яЁё]/;
  const q=s=>w.document.querySelector(s);
  assert(w.eval('uiLang')==='ru' && w.document.documentElement.lang==='ru','по умолчанию русский язык');
  assert(cyr.test(q('#screen-login').textContent) && q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('ВОЙТИ В МИР'),'экран входа на русском: бренд CROWN OF ASHES и кнопка ВОЙТИ В МИР');
+ assert(q('#screen-splash').textContent.includes('CROWN OF ASHES') && q('#screen-splash').textContent.includes('CHRONICLE I: NEW DAWN') && q('#screen-splash').textContent.includes('НАЖМИТЕ, ЧТОБЫ НАЧАТЬ') && $('splash-progress-label').textContent.includes('Загрузка мира'),'сплэш на русском: логотип, подпись загрузки и НАЖМИТЕ, ЧТОБЫ НАЧАТЬ');
  assert($('lang-fab').textContent==='RU' && $('btn-lang').textContent==='RU','кнопки языка показывают RU');
  $('lang-fab').click();
  assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','клик по кнопке включает английский');
@@ -17,10 +18,12 @@ const cyr=/[А-Яа-яЁё]/;
  assert(w.eval('state.lang')==='en','язык синхронизирован с state.lang');
  assert($('lang-fab').textContent==='EN' && $('btn-lang').textContent==='EN','кнопки языка показывают EN');
  assert(q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('CHRONICLE I: NEW DAWN') && q('#screen-login').textContent.includes('ENTER WORLD') && !cyr.test(q('#screen-login').textContent),'экран входа переведён на английский, бренд не меняется, ENTER WORLD без кириллицы');
+ assert(q('#screen-splash').textContent.includes('TAP TO START') && $('splash-progress-label').textContent.includes('Loading world') && !cyr.test(q('#screen-splash').textContent),'сплэш на английском: TAP TO START и Loading world... без кириллицы');
  assert($('login-user').getAttribute('placeholder')==='Any login','placeholder логина переведён');
  $('btn-lang').click();
  assert(w.eval('uiLang')==='ru' && w.localStorage.getItem('old_city_lang')==='ru','повторный клик возвращает русский');
  assert(q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('ВОЙТИ В МИР'),'русские тексты восстановлены');
+ assert(q('#screen-splash').textContent.includes('НАЖМИТЕ, ЧТОБЫ НАЧАТЬ') && $('splash-progress-label').textContent.includes('Загрузка мира'),'русские тексты сплэша восстановлены');
  assert(a.errs.length===0,'нет ошибок при переключении языка на экране входа');
 
  /* 2. Сохранённый EN применяется сразу при загрузке, проходит по всем экранам */
@@ -28,6 +31,7 @@ const cyr=/[А-Яа-яЁё]/;
  w=b.w;
  assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','сохранённый английский применён при загрузке');
  assert(q('#screen-login').textContent.includes('ENTER WORLD') && !cyr.test(q('#screen-login').textContent),'экран входа сразу английский');
+ assert(q('#screen-splash').textContent.includes('TAP TO START') && $('splash-progress-label').textContent.includes('Loading world') && !cyr.test(q('#screen-splash').textContent),'сплэш сразу английский при сохранённом EN');
  w.goToLogin();
  assert(w.eval('currentScreen')==='login','переход на экран входа');
  $('login-user').value='Hero';$('login-pass').value='x';w.submitLogin({preventDefault(){}});

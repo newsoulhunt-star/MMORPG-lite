@@ -1,5 +1,156 @@
 /* game/session.js — вход, сброс, офлайн-фарм, реген КД и инициализация. */
+/* ============ ПРЕЛОАДЕР: загрузка ассетов, прогресс и переход на логин ============ */
+const SPLASH_MIN_MS=1500;
+const SPLASH_TIMEOUT_MS=4000;
+const PRELOAD_ASSETS=[
+ './splash-bg.webp',
+ './login-bg.webp',
+ './loginmusic.ogg',
+ './maintownmusic.ogg'
+];
+let splashPreloadDone=0;
+let splashStartAt=0;
+let splashCurrentPercent=0;
+let splashReady=false;
+let splashLeaving=false;
+let splashTransitioning=false;
+let splashForcedDone=false;
+let splashProgressTimer=null;
+let splashSafetyTimer=null;
+let splashExitTimer=null;
+let splashAssetTimers=[];
+function isSplashImage(src){return /\.(webp|png|jpe?g|gif|avif|svg)(?:[?#].*)?$/i.test(src)}
+function preloadSplashAsset(src){
+return new Promise(resolve=>{
+let settled=false;
+let timer=null;
+const done=()=>{
+if(settled)return;settled=true;
+if(timer){clearTimeout(timer);timer=null}
+resolve();
+};
+timer=setTimeout(done,SPLASH_TIMEOUT_MS);
+splashAssetTimers.push(timer);
+try{
+if(isSplashImage(src)){
+const img=new Image();
+img.onload=done;img.onerror=done;
+img.src=src;
+if(img.complete&&typeof img.naturalWidth==='number'&&img.naturalWidth>0)done();
+}else{
+const audio=new Audio();
+audio.preload='auto';
+audio.oncanplaythrough=done;
+audio.onloadeddata=done;
+audio.onerror=done;
+audio.src=src;
+}
+}catch(e){done()}
+});
+}
+function clearSplashTimers(){
+if(splashProgressTimer){clearInterval(splashProgressTimer);splashProgressTimer=null}
+if(splashSafetyTimer){clearTimeout(splashSafetyTimer);splashSafetyTimer=null}
+if(splashExitTimer){clearTimeout(splashExitTimer);splashExitTimer=null}
+splashAssetTimers.forEach(t=>clearTimeout(t));splashAssetTimers=[];
+}
+function refreshSplashText(){
+const label=document.getElementById('splash-progress-label');
+if(label)label.textContent=L('Загрузка мира... ','Loading world... ')+splashCurrentPercent+'%';
+const bar=document.getElementById('splash-progress-bar');
+if(bar){bar.setAttribute('aria-valuenow',String(splashCurrentPercent));bar.setAttribute('aria-label',L('Загрузка мира','Loading world'))}
+}
+function setSplashProgress(pct,force100){
+splashCurrentPercent=force100?100:Math.max(0,Math.min(99,Math.floor(pct)));
+const fill=document.getElementById('splash-progress-fill');
+if(fill)fill.style.width=splashCurrentPercent+'%';
+const bar=document.getElementById('splash-progress-bar');
+if(bar)bar.setAttribute('aria-valuenow',String(splashCurrentPercent));
+refreshSplashText();
+}
+function finishSplashLoading(){
+if(splashReady||splashLeaving)return;
+if(typeof currentScreen!=='undefined'&&currentScreen!=='splash')return;
+splashReady=true;
+clearSplashTimers();
+const splash=document.getElementById('screen-splash');
+const btn=document.getElementById('btn-splash-start');
+setSplashProgress(100,true);
+if(splash)splash.classList.add('splash-ready');
+if(btn)btn.disabled=false;
+}
+function updateSplashProgress(){
+if(typeof currentScreen!=='undefined'&&currentScreen!=='splash')return;
+if(!splashReady&&!splashLeaving){
+const elapsed=Date.now()-splashStartAt;
+const total=PRELOAD_ASSETS.length||1;
+const real=splashForcedDone?1:Math.min(1,splashPreloadDone/total);
+const timeProgress=Math.min(1,elapsed/SPLASH_MIN_MS);
+const progress=Math.min(real,timeProgress);
+if(progress>=1&&elapsed>=SPLASH_MIN_MS)finishSplashLoading();
+else setSplashProgress(progress,false);
+}
+}
+function startSplashPreload(){
+splashPreloadDone=0;splashForcedDone=false;splashReady=false;splashLeaving=false;splashCurrentPercent=0;splashStartAt=Date.now();
+clearSplashTimers();
+const splash=document.getElementById('screen-splash');
+if(splash)splash.classList.remove('splash-ready','leaving');
+const btn=document.getElementById('btn-splash-start');if(btn)btn.disabled=true;
+const fill=document.getElementById('splash-progress-fill');if(fill)fill.style.width='0%';
+updateSplashProgress();
+if(Array.isArray(PRELOAD_ASSETS)&&PRELOAD_ASSETS.length){
+PRELOAD_ASSETS.forEach(src=>{
+preloadSplashAsset(src).then(()=>{
+if(splashLeaving||currentScreen!=='splash')return;
+splashPreloadDone++;updateSplashProgress();
+});
+});
+}
+splashProgressTimer=setInterval(updateSplashProgress,50);
+splashSafetyTimer=setTimeout(()=>{splashForcedDone=true;updateSplashProgress()},SPLASH_TIMEOUT_MS);
+}
+function dismissSplashImmediate(){
+splashLeaving=false;splashTransitioning=false;splashReady=false;
+clearSplashTimers();
+const splash=document.getElementById('screen-splash');
+if(splash)splash.classList.remove('active','leaving','splash-ready');
+const btn=document.getElementById('btn-splash-start');if(btn)btn.disabled=true;
+}
+function beginSplashExit(){
+if(!splashReady||splashLeaving)return;
+splashLeaving=true;
+const btn=document.getElementById('btn-splash-start');
+if(btn){btn.classList.add('burst');btn.disabled=true}
+if(typeof initAudio==='function')initAudio();
+if(typeof ensureAudioOnGesture==='function')ensureAudioOnGesture();
+splashTransitioning=true;
+showScreen('login');
+const splash=document.getElementById('screen-splash');
+if(splash){
+splash.classList.add('leaving');
+splashExitTimer=setTimeout(()=>{
+splashExitTimer=null;
+splash.classList.remove('active','leaving','splash-ready');
+splashTransitioning=false;splashLeaving=false;splashReady=false;
+},520);
+}else{
+splashTransitioning=false;splashLeaving=false;
+}
+}
+function splashStartClick(ev){
+if(ev&&ev.preventDefault)ev.preventDefault();
+if(!splashReady||splashLeaving)return;
+beginSplashExit();
+}
+function startAuthFlow(){
+if(!document.getElementById('screen-splash')){goToLogin();return}
+splashTransitioning=false;
+showScreen('splash');
+startSplashPreload();
+}
 function goToLogin(){
+dismissSplashImmediate();
 showScreen('login');
 setTimeout(()=>{const inp=document.getElementById('login-user');if(inp&&currentScreen==='login')try{inp.focus()}catch(e){}},60);
 }
@@ -95,7 +246,6 @@ const lp=document.getElementById('login-pass');if(lp)lp.value='';
 goToLogin();
 showToast(L('Прогресс сброшен. Можно войти заново.','Progress reset. You can sign in again.'));
 }
-function startAuthFlow(){goToLogin()}
 /* КД умений тикают и вне боя (в бою их двигает combatTick) */
 let offlineFarmLastHeartbeatAt=0;
 function tickCooldownsOutsideCombat(){
@@ -123,7 +273,7 @@ function handleOfflineFarmVisibility(){
 if(typeof document==='undefined')return;
 if(document.visibilityState==='hidden'){recordOfflineFarmAway();return}
 if(!state||!state.created)return;
-if(typeof currentScreen!=='undefined'&&(currentScreen==='login'||currentScreen==='creation'))return;
+if(typeof currentScreen!=='undefined'&&(currentScreen==='splash'||currentScreen==='login'||currentScreen==='creation'))return;
 if(!state.offlineFarm||state.offlineFarm.active!==true)return;
 const report=settleOfflineFarmIfDue({fromLogin:false});
 if(report){renderAll();if(typeof showOfflineFarmReportModal==='function')showOfflineFarmReportModal(report)}

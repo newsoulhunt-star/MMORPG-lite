@@ -12,10 +12,65 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<link rel="stylesheet" href="./style.css?v=47">
+<link rel="stylesheet" href="./style.css?v=48">
 </head>
 <body class="in-auth">
 <div class="container">
+<section id="screen-splash" class="screen splash-screen active" onclick="splashStartClick(event)">
+<div class="splash-bg" aria-hidden="true">
+<img class="splash-bg-img" src="./splash-bg.webp" alt="">
+<div class="splash-moon-glow"></div>
+<div class="splash-ruin-glow"></div>
+<div class="splash-sparks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="splash-vignette"></div>
+</div>
+<div class="splash-logo">
+<h1 class="splash-title">CROWN OF ASHES</h1>
+<div class="splash-subtitle"><span class="chronicle-line" aria-hidden="true"></span><span class="chronicle-ornament" aria-hidden="true"></span><span class="splash-sub-text">CHRONICLE I: NEW DAWN</span><span class="chronicle-ornament" aria-hidden="true"></span><span class="chronicle-line" aria-hidden="true"></span></div>
+</div>
+<div class="splash-center">
+<div class="splash-progress-wrap">
+<div class="splash-progress-label" id="splash-progress-label">Загрузка мира... 0%</div>
+<div class="splash-progress-bar" id="splash-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Загрузка мира">
+<span class="splash-progress-notch splash-progress-notch-l" aria-hidden="true"></span>
+<span class="splash-progress-fill" id="splash-progress-fill"></span>
+<span class="splash-progress-notch splash-progress-notch-r" aria-hidden="true"></span>
+</div>
+</div>
+<div class="splash-start-wrap">
+<button class="splash-rune-btn" id="btn-splash-start" type="button" disabled aria-label="Начать" title="Нажмите, чтобы начать">
+<svg class="splash-rune-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="splashRuneCoreGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a2116"/><stop offset="100%" stop-color="#0c0a07"/></radialGradient>
+<linearGradient id="splashRuneCrestGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff3c4"/><stop offset="48%" stop-color="#e5b84b"/><stop offset="100%" stop-color="#9e6f1e"/></linearGradient>
+<path id="splashRuneOrbitOuter" d="M60,60 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"/>
+<path id="splashRuneOrbitInner" d="M60,60 m-35,0 a35,35 0 1,1 70,0 a35,35 0 1,1 -70,0"/>
+</defs>
+<circle cx="60" cy="60" r="56" class="splash-rune-halo"/>
+<circle cx="60" cy="60" r="43" class="splash-rune-core"/>
+<g class="splash-rune-ring splash-rune-ring-outer">
+<circle cx="60" cy="60" r="47" class="splash-rune-track"/>
+<text class="splash-rune-glyphs"><textPath href="#splashRuneOrbitOuter" startOffset="0">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ</textPath></text>
+</g>
+<g class="splash-rune-ring splash-rune-ring-inner">
+<circle cx="60" cy="60" r="35" class="splash-rune-track"/>
+<text class="splash-rune-glyphs splash-rune-glyphs-inner"><textPath href="#splashRuneOrbitInner" startOffset="0">ᛟᛞᛜᛚᛗᛖᛒᛏᛊᛉᛈᛇᛃᛁᚾᚺᚹᚷᚲᚱᚨᚦᚢᚠ</textPath></text>
+</g>
+<g class="splash-rune-crest">
+<path d="M60 26 L64 35 L62 62 L60 69 L58 62 L56 35 Z" fill="url(#splashRuneCrestGrad)"/>
+<rect x="49" y="47" width="22" height="3.2" rx="1" fill="#d4af37"/>
+<rect x="58.4" y="67" width="3.2" height="9" rx="1" fill="#b88b34"/>
+<circle cx="60" cy="78.5" r="2.6" fill="#f6d365"/>
+<path d="M46 61 L48 47 L54 53 L60 42 L66 53 L72 47 L74 61 Z" fill="url(#splashRuneCrestGrad)" stroke="#2c1d0b" stroke-width="1.1"/>
+<rect x="46" y="62" width="28" height="5" rx="1.2" fill="#d4af37" stroke="#2c1d0b" stroke-width="1.1"/>
+</g>
+</svg>
+<span class="splash-rune-wave" aria-hidden="true"></span>
+</button>
+<div class="splash-start-label">НАЖМИТЕ, ЧТОБЫ НАЧАТЬ</div>
+</div>
+</div>
+</section>
 <section id="screen-login" class="screen auth-screen">
 <div class="login-bg" aria-hidden="true">
 <img class="login-bg-img" src="./login-bg.webp" alt="">
@@ -25,7 +80,7 @@
 </div>
 <div class="login-logo">
 <h1 class="login-title">CROWN OF ASHES</h1>
-<div class="login-subtitle"><span class="login-sub-line" aria-hidden="true"></span><span class="login-sub-text">CHRONICLE I: NEW DAWN</span><span class="login-sub-line" aria-hidden="true"></span></div>
+<div class="login-subtitle"><span class="chronicle-line" aria-hidden="true"></span><span class="chronicle-ornament" aria-hidden="true"></span><span class="login-sub-text">CHRONICLE I: NEW DAWN</span><span class="chronicle-ornament" aria-hidden="true"></span><span class="chronicle-line" aria-hidden="true"></span></div>
 </div>
 <div class="login-card">
 <form id="login-form" class="login-form" onsubmit="submitLogin(event)">
@@ -355,17 +410,17 @@
 <script src="./data/mobs.js"></script>
 <script src="./data/quests.js"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n/base.js?v=47"></script>
+<script src="./i18n/base.js?v=48"></script>
 <script src="./i18n/zones.js"></script>
 <script src="./i18n/late.js"></script>
-<script src="./i18n/core.js"></script>
+<script src="./i18n/core.js?v=48"></script>
 <script src="./state/core.js"></script>
 <script src="./state/items.js"></script>
 <script src="./state/validate.js"></script>
 <script src="./state/derived.js"></script>
 <script src="./state/describe.js?v=46"></script>
 <script src="./state/init.js"></script>
-<script src="./sound.js"></script>
+<script src="./sound.js?v=48"></script>
 <script src="./combat/core.js"></script>
 <script src="./combat/abilities.js"></script>
 <script src="./combat/start.js"></script>
@@ -382,12 +437,12 @@
 <script src="./ui/character.js"></script>
 <script src="./ui/enchant.js?v=46"></script>
 <script src="./ui/offline.js"></script>
-<script src="./game/nav.js?v=45"></script>
+<script src="./game/nav.js?v=48"></script>
 <script src="./game/skills.js"></script>
 <script src="./game/quests.js"></script>
 <script src="./game/economy.js"></script>
 <script src="./game/actions.js"></script>
-<script src="./game/session.js"></script>
+<script src="./game/session.js?v=48"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

@@ -4,13 +4,28 @@ const {mountGame}=require('./lib/harness');
 function boot(pre){return mountGame({setup:pre});}
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 (async()=>{
- // 1. объединённый экран: анимированная заставка-фон + окно логина поверх
+ // 1. сплэш-прелоадер и объединённый экран входа
  let {w,errs}=boot();
  const $=id=>w.document.getElementById(id), ev=c=>w.eval(c);
  assert(w.document.body.classList.contains('in-auth'),'body starts in-auth (no HUD flash)');
  assert(!$('screen-city').classList.contains('active'),'city not active at load');
- assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active'),'at load the combined login screen is active');
- assert(!$('screen-splash'),'separate splash screen removed');
+ assert(ev('currentScreen')==='splash' && $('screen-splash').classList.contains('active') && !$('screen-login').classList.contains('active'),'at load the splash preloader is active and login waits');
+ const splash=$('screen-splash');
+ const splashBg=splash.querySelector('.splash-bg-img');
+ const splashLogo=splash.querySelector('.splash-logo');
+ const splashTitle=splash.querySelector('.splash-title');
+ const splashSubtitle=splash.querySelector('.splash-subtitle');
+ const splashSparks=splash.querySelectorAll('.splash-sparks span');
+ assert(splashBg&&splashBg.getAttribute('src')==='./splash-bg.webp'&&splash.querySelector('.splash-moon-glow')&&splash.querySelector('.splash-ruin-glow')&&splash.querySelector('.splash-vignette'),'сплэш: фон splash-bg.webp, лунное свечение, тёплое свечение руин и виньетка');
+ assert(splashLogo&&splashTitle&&splashTitle.textContent==='CROWN OF ASHES'&&splashSubtitle&&splashSubtitle.textContent.includes('CHRONICLE I: NEW DAWN'),'сплэш: логотип CROWN OF ASHES и CHRONICLE I: NEW DAWN');
+ assert(splashSparks.length>=10&&splashSparks.length<=14,'сплэш: 10–14 золотисто-оранжевых искр');
+ assert(splash.querySelectorAll('.chronicle-ornament').length>=2&&splash.querySelectorAll('.chronicle-line').length>=2,'сплэш: готические разделители с ромбами');
+ assert($('splash-progress-label').textContent.includes('Загрузка мира')&&$('splash-progress-bar')&&$('splash-progress-fill')&&$('btn-splash-start')&&$('btn-splash-start').disabled===true&&splash.querySelector('.splash-start-label').textContent==='НАЖМИТЕ, ЧТОБЫ НАЧАТЬ','сплэш: прогресс-бар, подпись загрузки и скрытая неактивная рунная кнопка до 100%');
+ const sessionSrc=fs.readFileSync(path.join(dir,'game/session.js'),'utf8');
+ const preloadFiles=['./splash-bg.webp','./login-bg.webp','./loginmusic.ogg','./maintownmusic.ogg'];
+ assert(sessionSrc.includes('const PRELOAD_ASSETS=[')&&preloadFiles.every(p=>sessionSrc.includes("'"+p+"'"))&&preloadFiles.every(p=>fs.existsSync(path.join(dir,p.slice(2)))),'PRELOAD_ASSETS содержит splash/login арт, loginmusic.ogg и maintownmusic.ogg');
+ assert(sessionSrc.includes('const SPLASH_MIN_MS=1500')&&sessionSrc.includes('const SPLASH_TIMEOUT_MS=4000')&&sessionSrc.includes('const timeProgress=Math.min(1,elapsed/SPLASH_MIN_MS)')&&sessionSrc.includes('const progress=Math.min(real,timeProgress)'),'прогресс ограничен 1.5 с и страховым таймаутом 4 с');
+ assert(sessionSrc.includes('new Image()')&&sessionSrc.includes("audio.preload='auto'")&&sessionSrc.includes('img.onerror=done')&&sessionSrc.includes('audio.onerror=done'),'безопасный предзагрузчик изображений и аудио');
  const bg=w.document.querySelector('#screen-login .login-bg');
  const card=w.document.querySelector('#screen-login .login-card');
  const bgImg=w.document.querySelector('#screen-login .login-bg-img');
@@ -26,6 +41,14 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(authCss.includes('width:100vw;height:100dvh')&&authCss.includes('object-fit:cover;object-position:center 35%')&&authCss.includes('prefers-reduced-motion:reduce'),'CSS логина: 100vw×100dvh, кадрирование center 35%, reduced-motion');
  assert(authCss.includes('background:radial-gradient(ellipse at center,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 55%,transparent 80%)')&&authCss.includes('linear-gradient(180deg,#fff3c4 0%,#e5b84b 48%,#9e6f1e 100%)')&&authCss.includes('-webkit-background-clip:text'),'CSS логотипа: тёмная дымка и металлический золотой градиент');
  assert(authCss.includes('@keyframes cameraBreath')&&authCss.includes('@keyframes swordGlow')&&authCss.includes('@keyframes sparkRise')&&authCss.includes('@keyframes logoReveal')&&authCss.includes('@keyframes logoGlow'),'CSS анимации сцены и логотипа');
+ assert(authCss.includes('#screen-splash{position:fixed;inset:0;z-index:150;width:100vw;height:100dvh;min-height:100dvh;padding:0;overflow:hidden')&&authCss.includes('#screen-splash.leaving{opacity:0;transform:scale(1.05)')&&authCss.includes('transition:opacity .5s ease,transform .5s ease'),'CSS сплэша: фиксированный 100vw×100dvh без скролла, плавный уход opacity/scale 0.5 с');
+ assert(authCss.includes('.splash-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%')&&authCss.includes('@keyframes splashCameraBreath{0%{transform:scale(1)}100%{transform:scale(1.04)}}')&&authCss.includes('animation:splashCameraBreath 16s ease-in-out infinite alternate')&&authCss.includes('@keyframes splashMoonPulse')&&authCss.includes('@keyframes splashRuinFlicker')&&authCss.includes('@keyframes splashSparkRise'),'CSS фона сплэша: cover center 25%, дыхание камеры 16 с до scale(1.04), пульс луны, мерцание руин и искры');
+ assert(authCss.includes('.splash-sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}')&&authCss.includes('.splash-moon-glow{')&&authCss.includes('.splash-ruin-glow{'),'CSS сплэша: свечения и искры не перехватывают клики');
+ assert(authCss.includes('.splash-logo{position:absolute;z-index:2;top:21%')&&authCss.includes('.splash-progress-bar{position:relative;width:min(260px,76vw);height:6px')&&authCss.includes('linear-gradient(90deg,#9e6f1e 0%,#d4a53a 55%,#f6d365 100%)')&&authCss.includes('.splash-progress-fill::after')&&authCss.includes('.splash-progress-notch'),'CSS сплэша: логотип под луной и прогресс-бар 260px/6px с ромбами и светящимся золотым заполнителем');
+ assert(authCss.includes('.splash-rune-btn{position:relative;width:116px;height:116px;border-radius:50%')&&authCss.includes('animation:splashRuneSpin 28s linear infinite')&&authCss.includes('animation:splashRuneSpinRev 24s linear infinite')&&authCss.includes('@keyframes splashRuneSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}')&&authCss.includes('@keyframes splashRuneSpinRev{0%{transform:rotate(0deg)}100%{transform:rotate(-360deg)}}')&&authCss.includes('.splash-rune-btn:active{transform:scale(.95)}')&&authCss.includes('@keyframes splashRuneWave'),'CSS рунной кнопки: 116px, встречное вращение колец 28с/24с, золотая волна и scale(.95)');
+ assert(authCss.includes('.splash-start-label{')&&authCss.includes('letter-spacing:.18em')&&authCss.includes('animation:splashTapPulse')&&authCss.includes('.splash-ready .splash-start-wrap{opacity:1;transform:scale(1);pointer-events:auto}')&&authCss.includes('.splash-ready .splash-progress-wrap{opacity:0'),'CSS готовности сплэша: подпись TAP TO START с пульсом, прогресс гаснет, кнопка появляется scale(.9→1)');
+ assert(authCss.includes('.login-title,.splash-title{')&&authCss.includes('"Cinzel Decorative","Cinzel","Times New Roman",serif')&&authCss.includes('.login-subtitle,.splash-subtitle{')&&authCss.includes('.chronicle-line{')&&authCss.includes('.chronicle-ornament{'),'единый готический логотип сплэша и логина (Cinzel Decorative, ромбы и линии)');
+ assert(authCss.includes('.splash-bg-img,.splash-moon-glow,.splash-ruin-glow,.splash-sparks span')&&authCss.includes('.splash-rune-ring')&&authCss.includes('#screen-splash,.splash-progress-wrap,.splash-start-wrap,.splash-progress-fill{transition:none}'),'prefers-reduced-motion отключает анимации и переходы сплэша');
  assert(ev('soundMuted')===false && $('btn-mute-auth').textContent==='🔊','sound is on by default on first open');
  {
   const b=await boot(w=>w.localStorage.setItem('rpg_muted','1'));
@@ -38,27 +61,51 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(!$('music-track-select'),'track picker removed from login');
  const soundSrc=fs.readFileSync(path.join(dir,'sound.js'),'utf8');
  assert(fs.existsSync(path.join(dir,'loginmusic.ogg')) && soundSrc.includes("MENU_MUSIC_SRC='loginmusic.ogg'") && soundSrc.includes('new Audio('),'login uses loginmusic.ogg via Audio');
+ assert(fs.existsSync(path.join(dir,'maintownmusic.ogg')) && soundSrc.includes("CITY_MUSIC_SRC='maintownmusic.ogg'") && soundSrc.includes('function isCityMusicScreen') && soundSrc.includes('function startCityMusic') && soundSrc.includes('function stopCityMusic') && soundSrc.includes('function startMusicForScreen'),'музыка города maintownmusic.ogg и переключение треков по экрану');
  assert(!/musicFlute|MUSIC_NOTES|MENU_TRACKS/.test(soundSrc),'no procedural menu music left');
  {
-  const fake={plays:0,pauses:0,src:''};
+  const t=await boot();
+  const tw=t.w,tev=c=>tw.eval(c);
+  tev('clearSplashTimers(); splashPreloadDone=PRELOAD_ASSETS.length; splashForcedDone=false; splashStartAt=Date.now(); splashReady=false; splashLeaving=false; updateSplashProgress();');
+  assert(tev('splashReady')===false&&tev('splashCurrentPercent')===0&&tw.document.getElementById('btn-splash-start').disabled===true,'прогресс стартует с 0%, кнопка неактивна до 100%');
+  tw.splashStartClick({preventDefault(){}});
+  assert(tev('currentScreen')==='splash','клик до 100% не уводит со сплэша');
+  tev('splashStartAt=Date.now()-750; updateSplashProgress();');
+  assert(tev('splashCurrentPercent')<=50&&tev('splashReady')===false,'минимум 1.5 с: на 0.75 с прогресс не выше 50%');
+  tev('splashStartAt=Date.now()-1500; updateSplashProgress();');
+  assert(tev('splashReady')===true&&tev('splashCurrentPercent')===100&&tw.document.getElementById('screen-splash').classList.contains('splash-ready')&&tw.document.getElementById('btn-splash-start').disabled===false,'100% только после 1.5 с: прогресс гаснет, рунная кнопка активна');
+  tw.splashStartClick({preventDefault(){}});
+  assert(tev('currentScreen')==='login'&&tw.document.getElementById('screen-login').classList.contains('active')&&tw.document.getElementById('screen-splash').classList.contains('leaving'),'клик после 100% запускает переход и показывает логин');
+  t.close();
+ }
+ {
+  const fake={plays:0,pauses:0,src:'',srcs:[]};
   const b=await boot(w=>{
    w.Audio=function(src){this.src=src;this.paused=true;this.loop=false;this.volume=1;this.currentTime=0;
-    this.play=()=>{this.paused=false;fake.plays++;fake.src=src;return Promise.resolve()};
+    this.play=()=>{this.paused=false;fake.plays++;fake.src=src;fake.srcs.push(src);return Promise.resolve()};
     this.pause=()=>{this.paused=true;fake.pauses++};
    };
   });
   const bw=b.w,b$=id=>bw.document.getElementById(id),bev=c=>bw.eval(c);
-  assert(fake.plays===1&&fake.src==='loginmusic.ogg','music auto-starts on login after init');
+  assert(fake.plays===0,'пока открыт сплэш, музыка входа ещё не запускается');
+  assert(bw.eval('currentScreen')==='splash'&&bw.eval('menuMusicAudio')===null,'до клика по руне меню-аудио не создаётся');
+  bw.finishSplashLoading();
+  assert(bev('splashReady')===true&&b$('btn-splash-start').disabled===false,'готовность сплэша включает рунную кнопку');
+  bw.splashStartClick({preventDefault(){}});
+  assert(fake.plays===1&&fake.src==='loginmusic.ogg','клик по руне сразу запускает loginmusic.ogg');
   assert(bev("menuMusicAudio.loop===true && menuMusicAudio.paused===false && menuMusicAudio.volume===0.55"),'audio loops at configured volume');
+  bw.dismissSplashImmediate();
   bw.toggleMute();
   assert(bev('menuMusicAudio.paused')===true,'mute pauses login music');
   bw.toggleMute();
   assert(fake.plays===2&&bev('menuMusicAudio.paused')===false,'unmute resumes login music');
   bw.showScreen('city');
   assert(bev('menuMusicAudio.paused')===true&&bev('menuMusicAudio.currentTime')===0,'leaving auth stops menu music');
+  assert(fake.srcs[fake.srcs.length-1]==='maintownmusic.ogg'&&bev('cityMusicAudio && cityMusicAudio.paused===false && cityMusicAudio.loop===true'),'вход в город запускает maintownmusic.ogg');
   const before=fake.plays;
   bw.showScreen('login');
   assert(fake.plays===before+1,'returning to login restarts menu music');
+  assert(bev('cityMusicAudio && cityMusicAudio.paused===true'),'возврат на логин останавливает музыку города');
   assert(b.errs.length===0,'no runtime errors in file music scenario '+b.errs.join('|'));
   bw.close();
  }
