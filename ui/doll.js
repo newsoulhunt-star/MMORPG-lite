@@ -25,9 +25,8 @@ const shortLabel=slotName.split(' ')[0];
 const inner=locked
 ?'<span class="slot-lock-icon">🔒</span><span class="slot-lock-lv">'+getSlotUnlockLevel(slot)+'</span>'
 :(item
-?itemIconHtml(item,'slot-icon')+
-'<span class="slot-mini-label">'+(item.quality==='exceptional'?'✦':'')+'</span>'+
-(elvl>0?'<span class="slot-ench">+'+elvl+'</span>':'')
+?itemIconHtml(item,'slot-icon',{enchant:elvl})+
+(item.quality==='exceptional'?'<span class="slot-mini-label">✦</span>':'')
 :'<span class="slot-mini-label">'+shortLabel+'</span>');
 const title=locked?slotName+' — '+slotLockHint(slot):slotName;
 return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+title+'">'+inner+'</div>';
@@ -84,10 +83,8 @@ if(stack)btn.classList.add('stack-item');
 if(state.braceletSockets.includes(item.id))btn.classList.add('socketed');
 if(!stack&&elvl>=4)btn.classList.add('enchanted',isEnchantRiskyGrade(getItemGrade(item))?'enchanted-gold':'enchanted-blue');
 btn.onclick=function(){invSelected={type:'gear',key:key,id:item.id,uid:item.uid||null};renderInventoryTab();if(typeof showItemModal==='function')showItemModal(item,{mode:'inventory',count:g.count})};
-btn.innerHTML=itemIconHtml(item,'')+
-(item.quality==='exceptional'?'<span class="cell-star">✦</span>':'')+
-(elvl>0?'<span class="cell-ench">+'+elvl+'</span>':'')+
-(g.count>1?'<span class="cell-count">'+g.count+'</span>':'');
+btn.innerHTML=itemIconHtml(item,'inv-icon',{enchant:elvl,count:stack?g.count:0})+
+(item.quality==='exceptional'?'<span class="cell-star">✦</span>':'');
 invGrid.appendChild(btn);
 });
 } else if(invSubTab==='materials'){
@@ -102,7 +99,7 @@ const btn=document.createElement('button');
 btn.className='inv-cell'+(invSelected&&invSelected.type==='mat'&&invSelected.id===matId?' selected':'');
 if(count===0)btn.style.opacity='0.4';
 btn.onclick=function(){invSelected={type:'mat',id:matId};renderInventoryTab();if(typeof showItemModal==='function')showItemModal(null,{mode:'material',matId:matId,count:count})};
-btn.innerHTML='<span>'+mat.icon+'</span>'+(count>0?'<span class="cell-count">'+count+'</span>':'');
+btn.innerHTML=iconWithGradeHtml(mat.icon,null,'inv-icon',{count:count});
 invGrid.appendChild(btn);
 });
 } else {
@@ -117,7 +114,7 @@ questItems.forEach(q=>{
 const btn=document.createElement('button');
 btn.className='inv-cell'+(invSelected&&invSelected.type==='quest'&&invSelected.id===q.id?' selected':'');
 btn.onclick=function(){invSelected={type:'quest',id:q.id};renderInventoryTab();if(typeof showItemModal==='function')showItemModal(null,{mode:'quest',questId:q.id})};
-btn.innerHTML='<span>'+q.icon+'</span>';
+btn.innerHTML=iconWithGradeHtml(q.icon,null,'inv-icon');
 invGrid.appendChild(btn);
 });
 }

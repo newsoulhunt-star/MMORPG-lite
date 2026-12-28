@@ -357,17 +357,29 @@ body.in-auth .auth-mute-fab,body.in-auth .auth-fs-fab,body.in-auth .lang-fab{bac
 .filter-chip.grade-chip.grade-a.active{color:#f6ad55}
 .filter-chip.grade-chip.grade-s.active{color:#fc8181}
 /* Compact grids */
-.compact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start}
-.compact-item{background:var(--panel-dark);border:1px solid var(--border);border-radius:6px;padding:3px 2px;text-align:center;cursor:pointer;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text);transition:.15s;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.compact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start}
+.compact-item{background:var(--panel-dark);border:1px solid var(--border);border-radius:6px;padding:4px 3px 3px;text-align:center;cursor:pointer;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;color:var(--text);transition:.15s;-webkit-tap-highlight-color:transparent;overflow:hidden}
 .compact-item:hover{border-color:var(--accent)}
 .compact-item.selected{border-color:var(--accent);background:#332c22}
-.compact-item .ci-icon{font-size:1.18rem;line-height:1}
-.compact-item .ci-name{font-size:0.6rem;line-height:1.15;overflow-wrap:anywhere;text-align:center}
-.compact-item .ci-price{font-size:0.62rem;color:var(--accent);font-weight:bold}
-.compact-item .ci-badge{font-size:0.58rem;color:#68d391}
-/* Грейд предмета: бейдж в левом верхнем углу иконки */
+.compact-item .icon-grade-wrap,.compact-item>.ci-icon{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;margin-bottom:0;border:1px solid #5a4b39;border-radius:5px;background:linear-gradient(180deg,#2b241c,#14110e);box-shadow:inset 0 0 7px rgba(0,0,0,.65);line-height:1}
+.compact-item .ci-icon{font-size:1.5rem;line-height:1}
+/* Нижняя плашка ячейки: цена у торговца или стоимость/статус крафта */
+.compact-item .ci-bottom{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;box-sizing:border-box;min-height:16px;padding:1px 2px;border:1px solid #5a4b39;border-radius:4px;background:linear-gradient(180deg,#231d16,#110f0c);box-shadow:inset 0 0 4px rgba(0,0,0,.6);font-size:0.56rem;font-weight:800;line-height:1.1;color:#f0c05a;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.compact-item .ci-bottom .coin-icon{width:0.9em;height:0.9em;vertical-align:0}
+.compact-item .ci-craft.is-ready{color:#8fe3a8;border-color:#3f6b4c}
+.compact-item .ci-craft.is-locked{color:#a99a86;border-color:#4a4034}
+@media (max-width:430px){
+ .compact-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .compact-item{padding:3px 2px 2px}
+ .compact-item .icon-grade-wrap,.compact-item>.ci-icon{width:38px;height:38px;flex-basis:38px}
+ .compact-item .ci-icon{font-size:1.38rem}
+}
+/* Единый слот иконки: квадратная тёмная основа, грейд — слева сверху, заточка/количество — справа снизу */
 .icon-grade-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
-.grade-badge{position:absolute;top:-2px;left:-3px;z-index:3;padding:0 2px;border-radius:3px;font-size:clamp(7px,0.5rem,9px);line-height:1.15;font-weight:800;letter-spacing:.2px;color:#c9c2b6;background:#15130f;border:1px solid currentColor;pointer-events:none;white-space:nowrap}
+.equip-slot .icon-grade-wrap,.inv-cell .icon-grade-wrap,.item-card-icon-box .icon-grade-wrap,.enchant-item-icon-box .icon-grade-wrap{width:100%;height:100%}
+.grade-badge{position:absolute;top:0;left:0;z-index:4;box-sizing:border-box;padding:0 3px;border-radius:4px 0 3px 0;font-size:clamp(7px,0.5rem,9px);line-height:1.25;font-weight:800;letter-spacing:.2px;color:#c9c2b6;background:linear-gradient(180deg,#2b231b,#14110e);border:1px solid currentColor;box-shadow:inset 0 0 4px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}
+.icon-ench-badge,.icon-count-badge{position:absolute;bottom:0;right:0;z-index:4;box-sizing:border-box;min-width:15px;height:15px;padding:0 3px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #a9853f;border-radius:3px 0 4px 0;background:linear-gradient(180deg,#2a2219,#14110e);box-shadow:inset 0 0 4px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.5);color:#ffe2a0;font-size:0.52rem;font-weight:800;line-height:1;letter-spacing:.1px;pointer-events:none;white-space:nowrap}
+.icon-count-badge{color:#f3e9d7;border-color:#806b49}
 .grade-badge.grade-ng{color:#c9c2b6}
 .grade-badge.grade-d{color:#68d391}
 .grade-badge.grade-c{color:#63b3ed}
@@ -427,7 +439,7 @@ position:relative;-webkit-tap-highlight-color:transparent;text-align:center;line
 .equip-slot.locked:hover{border-color:var(--muted)}
 .equip-slot .slot-lock-icon{font-size:0.85rem;line-height:1}
 .equip-slot .slot-lock-lv{position:absolute;bottom:0;left:0;right:0;font-size:0.42rem;line-height:1;text-align:center;background:rgba(0,0,0,0.55);color:var(--muted);padding:1px 0}
-.equip-slot .slot-icon{font-size:1.4rem;line-height:1}
+.equip-slot .slot-icon{font-size:1.42rem;line-height:1}
 .equip-slot .slot-mini-label{
 position:absolute;bottom:0;left:0;right:0;
 font-size:0.48rem;color:var(--muted);background:rgba(0,0,0,0.55);
@@ -446,13 +458,13 @@ text-align:center;padding:1px 0;line-height:1;
 .shop-tabs{flex-wrap:wrap}
 .shop-tabs .inv-subtab{flex:1 1 auto;padding:3px 6px}
 .inv-grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;overflow-y:auto;flex:1 1 auto;min-height:0;align-content:start}
-.inv-cell{position:relative;aspect-ratio:1;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;padding:2px;color:var(--text);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.inv-cell{position:relative;aspect-ratio:1;background:linear-gradient(180deg,#2b241c,#14110e);border:1px solid #5a4b39;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;padding:0;color:var(--text);overflow:hidden;-webkit-tap-highlight-color:transparent}
 .inv-cell:hover{border-color:var(--accent)}
 .inv-cell.selected{border-color:var(--accent);background:#332c22}
 .inv-cell.exceptional{border-color:var(--gold)}
 .inv-cell.socketed{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
-.inv-cell .cell-count{position:absolute;bottom:1px;right:2px;font-size:0.56rem;color:var(--accent);font-weight:bold}
-.inv-cell .cell-star{position:absolute;top:1px;right:2px;font-size:0.56rem;color:var(--gold)}
+.inv-cell .inv-icon{font-size:1.42rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.inv-cell .cell-star{position:absolute;top:1px;right:2px;z-index:4;font-size:0.56rem;color:var(--gold)}
 /* Stats */
 .stats-two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:6px;flex:1;min-height:0;overflow:hidden}
 .stats-panel{background:var(--panel-dark);border:1px solid var(--border);border-radius:6px;padding:6px 7px;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
@@ -879,7 +891,9 @@ text-shadow:0 1px 1px rgba(60,8,5,.8);transform:rotate(-8deg);
  .vendor-info{padding:3px 5px;margin-bottom:3px}
  .materials-strip{margin-bottom:3px;gap:2px}
  .mat-chip{padding:1px 6px;font-size:0.62rem}
- .compact-item{min-height:46px}
+ .compact-item{padding:3px 2px 2px}
+ .compact-item .icon-grade-wrap,.compact-item>.ci-icon{width:36px;height:36px;flex-basis:36px}
+ .compact-item .ci-icon{font-size:1.3rem}
  .compact-card{padding:3px}
  .compact-card .btn,.compact-card .btn-secondary{padding:2px 5px}
  .class-btn{padding:2px 4px}
@@ -1098,11 +1112,9 @@ animation:coinGlint 2.6s ease-in-out infinite}
 .or-none,.or-note{color:var(--l2-gold-dim);font-size:0.66rem}
 .or-quests{font-size:0.68rem;color:#9ae6b4;line-height:1.35}
 /* Заточка: вкладка, свечение +4+, серый предпросмотр будущих порогов */
-.equip-slot .slot-ench{position:absolute;top:0;right:1px;font-size:0.5rem;font-weight:bold;color:#ffd479;line-height:1;text-shadow:0 0 4px rgba(255,212,121,.85);pointer-events:none}
-.inv-cell .cell-ench{position:absolute;top:1px;left:2px;font-size:0.56rem;font-weight:bold;color:#ffd479;line-height:1;text-shadow:0 0 4px rgba(255,212,121,.85);pointer-events:none}
 .equip-slot.enchanted-blue,.inv-cell.enchanted-blue{border-color:#63b3ed;border-style:solid;box-shadow:0 0 6px rgba(99,179,237,.7),inset 0 0 4px rgba(99,179,237,.4)}
 .equip-slot.enchanted-gold,.inv-cell.enchanted-gold{border-color:#f6c453;border-style:solid;box-shadow:0 0 7px rgba(246,196,83,.78),inset 0 0 4px rgba(246,196,83,.4)}
-.equip-slot.enchanted-blue .slot-ench,.inv-cell.enchanted-blue .cell-ench{color:#9bd7ff;text-shadow:0 0 4px rgba(155,215,255,.9)}
+.equip-slot.enchanted-blue .icon-ench-badge,.inv-cell.enchanted-blue .icon-ench-badge{color:#9bd7ff;border-color:#63b3ed}
 /* Модальное окно заточки в стиле карточки предмета */
 .modal-backdrop.enchant-modal-backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,5,4,.82);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
 .modal-window.enchant-modal-window{
@@ -1217,7 +1229,7 @@ animation:coinGlint 2.6s ease-in-out infinite}
 }
 .item-card-icon-box .icon-grade-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .item-card-icon{font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-.item-card-icon-box .grade-badge{top:-4px;left:-4px;font-size:8px;padding:0 3px;border-radius:3px}
+.item-card-icon-box .grade-badge{top:0;left:0;font-size:8px;padding:0 3px;border-radius:4px 0 3px 0}
 .item-card-ench{
  display:inline-block;padding:0 4px;border-radius:4px;vertical-align:baseline;
  font-size:12px;font-weight:800;line-height:1.25;background:#15120f;border:1px solid currentColor;

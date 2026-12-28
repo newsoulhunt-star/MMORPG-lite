@@ -321,4 +321,69 @@ function newChar(w){
  close();
 }
 
+/* 5. Единый слот иконки (Шаги 1–3): кукла, инвентарь, лавка, крафт, мобильная сетка */
+{
+ const css=readAppFile('style.css');
+ const itemsSrc=readAppFile('state/items.js');
+ const tradeSrc=readAppFile('ui/trade.js');
+ assert(itemsSrc.includes('function itemEnchantBadgeHtml')&&itemsSrc.includes('function itemCountBadgeHtml')&&itemsSrc.includes('function iconWithGradeHtml(icon,grade,iconClass,opts)'),'JS: единый шаблон слота — itemEnchantBadgeHtml/itemCountBadgeHtml/iconWithGradeHtml(opts)');
+ assert(/\.grade-badge\{position:absolute;top:0;left:0;/.test(css)&&/\.icon-ench-badge,\.icon-count-badge\{position:absolute;bottom:0;right:0;/.test(css),'CSS: грейд вплотную в левом верхнем углу, заточка/количество — в правом нижнем');
+ assert(css.includes('@media (max-width:430px){\n .compact-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}'),'CSS: на мобильном 360–412px сетки лавки/крафта — 5 колонок');
+ assert(!tradeSrc.includes('ci-name')&&tradeSrc.includes('formatCellPrice')&&tradeSrc.includes('ci-bottom ci-price')&&tradeSrc.includes('ci-bottom ci-craft'),'JS: ячейки лавки/крафта без названий, с нижней плашкой цены/крафта');
+ const {w,errs,close}=mountGame();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
+ newChar(w);
+ ev("state.level=50;state.profession='knight';state.credits=500;validateState();");
+ ev("state.inventory=[];state.equipped={};state.materials={};state.materials.mat_d=2;state.quests.scroll.ready=true;");
+ ev("(function(){const src=NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1');const it=normalizeItem(JSON.parse(JSON.stringify(src)));it.uid='u_slot';it.enchant=4;state.inventory.push(it);"+
+  "state.inventory.push(makeStackItem('scroll_d_weapon',3));"+
+  "const h=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='C'&&i.tier==='low'&&i.slot==='helmet'))));h.uid='eq_slot';h.enchant=2;state.equipped.helmet=h;})();validateState();renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');
+ // Кукла
+ const helmSlot=q('.equip-slot[data-doll-slot="helmet"]');
+ assert(helmSlot.querySelector('.icon-grade-wrap .grade-badge')&&helmSlot.querySelector('.icon-grade-wrap .grade-badge').textContent==='C'&&helmSlot.querySelector('.icon-grade-wrap .icon-ench-badge')&&helmSlot.querySelector('.icon-grade-wrap .icon-ench-badge').textContent==='+2'&&!helmSlot.querySelector('.slot-ench'),'кукла: единый слот с грейдом C и плашкой заточки +2');
+ // Инвентарь: снаряжение
+ const gearCell=q('.inv-cell[data-inv-key="u:u_slot"]');
+ assert(gearCell.querySelector('.icon-grade-wrap .grade-badge').textContent==='D'&&gearCell.querySelector('.icon-grade-wrap .icon-ench-badge').textContent==='+4'&&!gearCell.querySelector('.cell-ench'),'инвентарь (снаряжение): грейд D и заточка +4 в едином слоте');
+ gearCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по ячейке снаряжения открывает карточку предмета');
+ w.closeModal();
+ const stackCell=q('.inv-cell[data-inv-key="s:scroll_d_weapon"]');
+ assert(stackCell.querySelector('.icon-grade-wrap .grade-badge')&&stackCell.querySelector('.icon-grade-wrap .icon-count-badge').textContent==='3'&&!stackCell.querySelector('.icon-ench-badge'),'инвентарь (стак): грейд и количество 3 в правом нижнем углу');
+ stackCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по стаку открывает карточку предмета');
+ w.closeModal();
+ // Инвентарь: материалы и квесты
+ w.switchInvSubTab('materials');
+ const matCell=qa('#inv-grid .inv-cell').find(c=>c.querySelector('.icon-count-badge'));
+ assert(!!matCell&&matCell.querySelector('.icon-grade-wrap .icon-count-badge').textContent==='2'&&matCell.querySelector('.inv-icon'),'инвентарь (материалы): количество 2 в единой плашке');
+ matCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по материалу открывает карточку предмета');
+ w.closeModal();
+ w.switchInvSubTab('quests');
+ const questCell=q('#inv-grid .inv-cell');
+ assert(questCell.querySelector('.inv-icon')&&!questCell.querySelector('.grade-badge')&&!questCell.querySelector('.icon-ench-badge'),'инвентарь (квесты): иконка в едином слоте без лишних плашек');
+ questCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по квестовому предмету открывает карточку');
+ w.closeModal();
+ // Лавка и крафт
+ w.openShopVendor('armor');
+ const shopCell=q('#shop-grid .compact-item');
+ assert(shopCell.querySelector('.icon-grade-wrap .grade-badge')&&shopCell.querySelector('.ci-bottom.ci-price .coin-icon')&&!shopCell.querySelector('.ci-name')&&!/[А-Яа-яЁё]/.test(shopCell.querySelector('.ci-bottom').textContent.replace(/[^0-9 ]/g,'')),'лавка: ячейка — иконка с грейдом и нижняя плашка цены без названия');
+ shopCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по товару лавки открывает карточку предмета');
+ w.closeModal();
+ w.openCraftNpc('crafter');
+ const craftCell=q('#workshop-recipe-grid .compact-item');
+ assert(craftCell.querySelector('.icon-grade-wrap .grade-badge')&&craftCell.querySelector('.ci-bottom.ci-craft')&&!craftCell.querySelector('.ci-name'),'крафт: ячейка — иконка с грейдом и нижняя плашка статуса крафта без названия');
+ craftCell.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по рецепту крафта открывает карточку предмета');
+ w.closeModal();
+ assert(errs.length===0,'нет ошибок единого слота иконок: '+errs.join(' | '));
+ close();
+}
+
 if(process.exitCode)process.exit(process.exitCode);

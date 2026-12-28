@@ -1,9 +1,9 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v63';
+const SW_CACHE='old-city-shell-v64';
 const SW_SHELL=[
  './',
  './index.html',
- './style.css?v=60',
+ './style.css?v=64',
  './splash-bg.webp',
  './login-bg.webp',
  './data.js?v=63',
@@ -16,7 +16,7 @@ const SW_SHELL=[
  './i18n/late.js',
  './i18n/core.js?v=56',
  './state/core.js?v=57',
- './state/items.js?v=59',
+ './state/items.js?v=64',
  './state/validate.js?v=57',
  './state/derived.js',
  './state/describe.js?v=46',
@@ -32,9 +32,9 @@ const SW_SHELL=[
  './combat/boss.js',
  './ui/hud.js?v=51',
  './ui/inventory.js?v=59',
- './ui/doll.js?v=59',
+ './ui/doll.js?v=64',
  './ui/screens.js?v=57',
- './ui/trade.js?v=59',
+ './ui/trade.js?v=64',
  './ui/character.js',
  './ui/enchant.js?v=46',
  './ui/offline.js?v=57',

@@ -80,13 +80,33 @@ function itemGradeBadgeHtml(grade){
  const g=normalizeGrade(grade);
  return g?'<span class="grade-badge grade-'+g.toLowerCase()+'">'+g+'</span>':'';
 }
-function iconWithGradeHtml(icon,grade,iconClass){
+function itemEnchantBadgeHtml(enchant){
+ const lvl=Math.max(0,Math.floor(Number(enchant)||0));
+ return lvl>0?'<span class="icon-ench-badge">+'+lvl+'</span>':'';
+}
+function itemCountBadgeHtml(count){
+ const n=Math.max(0,Math.floor(Number(count)||0));
+ return n>0?'<span class="icon-count-badge">'+(n>999?'999+':n)+'</span>':'';
+}
+/* Единый шаблон слота иконки: квадратная тёмная основа задаётся контейнером,
+   грейд — в левом верхнем углу, заточка/количество — в правом нижнем. */
+function iconWithGradeHtml(icon,grade,iconClass,opts){
+ opts=opts||{};
  const inner='<span'+(iconClass?' class="'+iconClass+'"':'')+'>'+(icon||'')+'</span>';
  const badge=itemGradeBadgeHtml(grade);
- return badge?'<span class="icon-grade-wrap">'+inner+badge+'</span>':inner;
+ const enchant=Math.max(0,Math.floor(Number(opts.enchant)||0));
+ const enchHtml=itemEnchantBadgeHtml(enchant);
+ const countHtml=!enchant?itemCountBadgeHtml(opts.count):'';
+ if(!badge&&!enchHtml&&!countHtml)return inner;
+ return '<span class="icon-grade-wrap">'+inner+badge+enchHtml+countHtml+'</span>';
 }
-function itemIconHtml(item,iconClass){
- return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass);
+function itemIconHtml(item,iconClass,opts){
+ opts=opts||{};
+ const stack=!!(item&&typeof isStackDefId==='function'&&isStackDefId(item.id));
+ let enchant=opts.enchant;
+ if(enchant==null)enchant=(item&&!stack&&typeof getEnchantLevel==='function')?getEnchantLevel(item):0;
+ const count=opts.count!=null?opts.count:(stack&&item&&item.count!=null?item.count:0);
+ return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass,{enchant:enchant,count:count});
 }
 /* ============ ЕДИНЫЙ ПОРЯДОК ПРЕДМЕТОВ В ТОРГОВЛЕ И КРАФТЕ ============ */
 const TRADE_TYPE_ORDER=['light','heavy','robe','weapon','jewelry','other'];

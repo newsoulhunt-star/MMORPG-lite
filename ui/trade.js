@@ -59,6 +59,11 @@ function renderTradeFilterBar(ids,pool,filters,onChange){
   });
  }
 }
+/* Компактная цена в нижней плашке ячейки: 57600 → «57 600» */
+function formatCellPrice(n){
+ const v=Math.max(0,Math.round(Number(n)||0));
+ return String(v).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
 function renderShop(){
  const def=getShopVendorDef(shopVendor);
  if(!def.tabs.some(t=>t.id===shopTab)&&def.tabs.length)shopTab=def.tabs[0].id;
@@ -88,7 +93,9 @@ function renderShop(){
   btn.setAttribute('data-subtype',getTradeSubtype(offer));
   btn.setAttribute('data-grade',getOfferGrade(offer)||'');
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop();if(typeof showItemModal==='function')showItemModal(null,{mode:'shop',offer:offer})};
-  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerCellName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
+  btn.title=offerDisplayName(offer);
+  btn.setAttribute('aria-label',offerDisplayName(offer)+' — '+formatCellPrice(offer.price)+' '+L('золота','gold'));
+  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-bottom ci-price">'+COIN_ICON+'<span>'+formatCellPrice(offer.price)+'</span></span>';
   grid.appendChild(btn);
  });
 }
@@ -153,15 +160,18 @@ filterTradeEntries(pool,craftFilters).forEach(entry=>{
 const recipe=entry.recipe;
 const item=entry.item;
 const canCraft=canCraftRecipe(recipe);
+const gold=getRecipeGold(recipe);
 const btn=document.createElement('button');
-btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
+btn.className='compact-item craft-cell'+(craftRecipeSelected===recipe.id?' selected':'')+(canCraft?' craft-ready':' craft-locked');
 btn.setAttribute('data-recipe-id',recipe.id);
 btn.setAttribute('data-item-type',getItemTradeType(item));
 btn.setAttribute('data-category',getTradeCategory(entry));
 btn.setAttribute('data-subtype',getTradeSubtype(entry));
 btn.setAttribute('data-grade',item.grade||'');
 btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop();if(typeof showItemModal==='function')showItemModal(null,{mode:'craft',recipe:recipe})};
-btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-name">'+itemCellName(item)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
+btn.title=itemCellName(item)+' — '+(canCraft?L('доступно','available'):L('не хватает материалов или золота','missing materials or gold'));
+btn.setAttribute('aria-label',btn.title);
+btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-bottom ci-craft '+(canCraft?'is-ready':'is-locked')+'">'+COIN_ICON+'<span>'+formatCellPrice(gold)+'</span></span>';
 grid.appendChild(btn);
 });
 }

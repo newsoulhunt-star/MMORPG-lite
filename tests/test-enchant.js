@@ -271,7 +271,7 @@ function newChar(w){
  assert(ev("SHOP_ITEMS.filter(o=>o.type==='item'&&o.item&&String(o.item.id||'').startsWith('ng_')).length")===50,'список Low-товаров в SHOP_ITEMS: 50 предметов (включая луки) + настойка');
  ev("__newState();state.credits=5000;state.inventory=[];openShopVendor('wonder');switchShopTab('consumables');");
  const shopGrid=$('shop-grid');
- const shopScrollBtn=Array.from(shopGrid.querySelectorAll('button')).find(b=>b.textContent.includes('Свиток заточки брони (NG)'));
+ const shopScrollBtn=Array.from(shopGrid.querySelectorAll('button')).find(b=>b.getAttribute('aria-label').includes('Свиток заточки брони (NG)'));
  assert(!!shopScrollBtn,'вкладка «Расходники» лавки чудес показывает свитки заточки');
  if(shopScrollBtn){
   shopScrollBtn.click();

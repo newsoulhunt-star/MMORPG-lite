@@ -72,7 +72,7 @@ const cyr=/[А-Яа-яЁё]/;
  $('shop-tabs').querySelector('[data-filter-category="consumables"]').click();
  assert($('shop-subtypes').textContent.includes('Scrolls') && !cyr.test($('shop-subtypes').textContent),'подтипы расходников переведены');
  const potionItem=q('#shop-grid .compact-item[data-offer-id="buy_potion"]');
- assert(potionItem && potionItem.textContent.includes("Healer's Tonic"),'товар лавки переведён');
+ assert(potionItem && potionItem.getAttribute('aria-label').includes("Healer's Tonic") && !cyr.test(potionItem.textContent),'товар лавки переведён');
  potionItem.click();
  assert($('modal-body').textContent.includes('Restores 25 HP.') && $('modal-body').textContent.includes('Buy') && !$('shop-detail'),'карточка товара переведена, нижней панели нет');
  assert($('modal-body').textContent.includes('Purchase price'),'выбранный товар показывает цену');
