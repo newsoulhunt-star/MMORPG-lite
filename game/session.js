@@ -159,6 +159,7 @@ if(typeof ensureAudioOnGesture==='function')ensureAudioOnGesture();
 splashTransitioning=true;
 if(typeof beginAuthCinematicEntry==='function')beginAuthCinematicEntry();
 showScreen('login');
+if(typeof startMenuMusic==='function')startMenuMusic();
 const splash=document.getElementById('screen-splash');
 if(splash){
 splash.classList.add('leaving');
@@ -172,6 +173,12 @@ splashTransitioning=false;splashLeaving=false;splashReady=false;
 }else{
 splashTransitioning=false;splashLeaving=false;
 }
+}
+function splashPointerDown(ev){
+if(ev&&ev.button&&ev.button!==0)return;
+if(!splashReady||splashLeaving||splashTransitioning)return;
+if(ev&&ev.preventDefault)ev.preventDefault();
+beginSplashExit();
 }
 function splashStartClick(ev){
 if(ev&&ev.preventDefault)ev.preventDefault();
@@ -284,6 +291,7 @@ showToast(L('Прогресс сброшен. Можно войти заново
 /* КД умений тикают и вне боя (в бою их двигает combatTick) */
 let offlineFarmLastHeartbeatAt=0;
 function tickCooldownsOutsideCombat(){
+if(typeof currentScreen!=='undefined'&&(currentScreen==='splash'||currentScreen==='login'||currentScreen==='creation'))return;
 if(typeof isOfflineFarmHuntingActive==='function'&&isOfflineFarmHuntingActive()&&(typeof document==='undefined'||document.visibilityState!=='hidden')){
  const now=Date.now();
  if(now-offlineFarmLastHeartbeatAt>=OFFLINE_FARM_HEARTBEAT_MS){
