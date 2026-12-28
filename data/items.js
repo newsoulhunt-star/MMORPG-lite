@@ -1,9 +1,9 @@
 /* Грейды предметов: NG без ограничений по уровню, D/C/B/A/S — с 10/25/40/50/60 ур. */
 const ITEM_GRADES=['NG','D','C','B','A','S'];
 const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60};
-/* Каталог NG–A: 15 кинжалов, 15 кожаных сетов по 5 частей, 15 наборов бижутерии по 3 предмета.
-   ID присваиваются последовательно ng_1…ng_135, иконки — по типу слота/оружия. */
-const ITEM_ICONS={dagger:'🗡',helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',ring:'💍',earring:'💎',amulet:'📿'};
+/* Каталог NG–A: 15 кинжалов, 15 кожаных сетов по 5 частей, 15 наборов бижутерии по 3 предмета и 15 луков.
+   ID присваиваются последовательно ng_1…ng_150 (луки добавлены в конец ng_136…ng_150), иконки — по типу слота/оружия. */
+const ITEM_ICONS={dagger:'🗡',bow:'🏹',helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',ring:'💍',earring:'💎',amulet:'📿'};
 const CATALOG_GRADES=['NG','D','C','B','A'];
 const CATALOG_TIERS=['low','mid','top'];
 const WEAPON_CATALOG=[
@@ -12,6 +12,13 @@ const WEAPON_CATALOG=[
 ['C','low','Кинжал Тёмных Эльфов','Dark Elven Dagger',96],['C','mid','Стилет','Stiletto',115],['C','top','Кристальный Кинжал','Crystal Dagger',136],
 ['B','low','Кинжал Мертвеца',"Deadman's Dagger",154],['B','mid','Крис','Kris',170],['B','top','Кинжал Демона',"Demon's Dagger",188],
 ['A','low','Кровавая Орхидея','Bloody Orchid',206],['A','mid','Секач Наги','Naga Storm',225],['A','top','Кинжал Монарха Льда',"Frost Lord's Dagger",245]
+];
+const BOW_CATALOG=[
+ ['NG','low','Короткий Лук','Short Bow',15],['NG','mid','Лесной Лук','Forest Bow',30],['NG','top','Составной Лук','Composite Bow',50],
+ ['D','low','Усиленный Лук','Reinforced Bow',75],['D','mid','Гастрафет','Gastraphetes',105],['D','top','Лёгкий Лук','Light Bow',140],
+ ['C','low','Кристаллизованный Ледяной Лук','Crystallized Ice Bow',180],['C','mid','Стихийный Лук','Elemental Bow',225],['C','top','Лук Превосходства','Eminence Bow',275],
+ ['B','low','Снайпер Сел Махум','Sel Mahum Sniper',330],['B','mid','Длинный Лук Тёмных Эльфов','Dark Elven Long Bow',390],['B','top','Лук Опасности','Bow of Peril',455],
+ ['A','low','Лук Резни','Carnage Bow',525],['A','mid','Лук Души','Soul Bow',600],['A','top','Лук Шиид',"Shyeed's Bow",680]
 ];
 const ARMOR_SET_CATALOG=[
 {grade:'NG',tier:'low',name:'Кожаный Комплект',nameEn:'Leather Set',bonuses:{pDefPct:0.02,hp:30},pieces:[
@@ -93,6 +100,7 @@ JEWELRY_CATALOG.forEach(g=>{
   addCatalogItem({name:p[1],nameEn:p[2],icon:ITEM_ICONS[p[0]],slot:p[0],grade:g.grade,tier:g.tier,stats:stats});
  });
 });
+BOW_CATALOG.forEach(w=>addCatalogItem({name:w[2],nameEn:w[3],icon:ITEM_ICONS.bow,slot:'weapon1',weaponType:'bow',grade:w[0],tier:w[1],stats:{pAtk:w[4],twoHanded:true}}));
 const STARTER_ITEMS=[
 {id:'st_short_sword',name:'Короткий меч',nameEn:'Short Sword',icon:'🗡',slot:'weapon1',weaponType:'sword',grade:'NG',pAtk:8},
 {id:'st_shirt',name:'Рубаха',nameEn:'Shirt',icon:'👕',slot:'armor',armorType:'light',grade:'NG',pDef:36},
@@ -121,7 +129,7 @@ const GRADE_MAT_ID={NG:'mat_ng',D:'mat_d',C:'mat_c',B:'mat_b',A:'mat_a'};
 const GRADE_MAT_CHANCE={NG:0.35,D:0.2,C:0.12,B:0.1,A:0.08}; /* шанс материала с обычного моба */
 const GRADE_MAT_COST={NG:2,D:3,C:4,B:5,A:5}; /* материалов на 1 Mid-предмет */
 const GRADE_DROP_CHANCE={NG:0.03,D:0.002,C:0.0002,B:0.00005,A:0.00002}; /* шанс Top-брони/бижи с обычного моба */
-const BOSS_TOP_CHANCE={NG:0.25,D:0.10,C:0.04,B:0.02,A:0.01}; /* шанс Top-кинжала с босса */
+const BOSS_TOP_CHANCE={NG:0.25,D:0.10,C:0.04,B:0.02,A:0.01}; /* шанс Top-оружия (кинжала/лука) с босса */
 function buildRegularDrops(grade,topDrops){
  const drops=[{matId:GRADE_MAT_ID[grade],chance:GRADE_MAT_CHANCE[grade],min:1,max:1}];
  (topDrops||[]).forEach(t=>{if(t&&t.itemId)drops.push({itemId:t.itemId,chance:t.chance,min:1,max:1})});
@@ -134,8 +142,8 @@ function buildBossDrops(grade,topDrops){
 }
 /* Руды шахты пока не введены (безопасное пустое состояние). */
 const ORES=[];
-/* Ремесленный квартал: крафтер (30 Mid-рецептов: 5 кинжалов + 25 брони) и ювелир (15 Mid-украшений).
-   Рецепт Mid: 1× Low того же слота + материалы грейда + золото = round(цена Low × 1.5).
+/* Ремесленный квартал: крафтер (35 Mid-рецептов: 5 кинжалов + 5 луков + 25 брони) и ювелир (15 Mid-украшений).
+   Рецепт Mid: 1× Low того же слота/типа оружия + материалы грейда + золото = round(цена Low × 1.5).
    Алхимик пока без рецептов (зелья — позже). */
 function ngShopPrice(it){
  let sum=(it.pAtk||0)*8+(it.mAtk||0)*8+(it.pDef||0)*6+(it.mDef||0)*6+(it.hp||0)*2+(it.critRating||0)*3+(it.sockets||0)*25;
@@ -150,7 +158,7 @@ CATALOG_GRADES.forEach(grade=>{
  const matId=GRADE_MAT_ID[grade],qty=GRADE_MAT_COST[grade],mult=SHOP_MULT[grade];
  NG_ITEMS.filter(it=>it.tier==='low'&&it.grade===grade).forEach(low=>{
   const midSet=low.setId?low.setId.replace(/_low$/,'_mid'):undefined;
-  const mid=NG_ITEMS.find(it=>it.tier==='mid'&&it.grade===grade&&it.slot===low.slot&&it.setId===midSet);
+  const mid=NG_ITEMS.find(it=>it.tier==='mid'&&it.grade===grade&&it.slot===low.slot&&it.setId===midSet&&it.weaponType===low.weaponType);
   if(!mid)return;
   const recipe={id:'craft_'+mid.id,name:mid.name,nameEn:mid.nameEn,icon:mid.icon,desc:MID_RECIPE_DESC,descEn:MID_RECIPE_DESC_EN,sourceItemId:low.id,result:mid.id,cost:{[matId]:qty},gold:Math.round(ngShopPrice(low)*mult*1.5)};
   if(['weapon1','helmet','armor','pants','gloves','boots'].indexOf(low.slot)>=0)CRAFTER_RECIPES.push(recipe);

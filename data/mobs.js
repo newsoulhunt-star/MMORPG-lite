@@ -283,7 +283,7 @@ function findHuntEnemy(enemyId,zoneId){
  return null;
 }
 /* Грейд зон 1–30 и Top-дропы существующих мобов/боссов (раскладка утверждена игроком).
-   Top-кинжалы падают только с боссов; Top-броня/бижутерия — с обычных мобов своего грейда. */
+   Top-оружие (кинжалы и луки) падает только с боссов; Top-броня/бижутерия — с обычных мобов своего грейда. */
 const ZONE_GRADES={forest:'NG',gnoll_camp:'D',ruins:'D',swamps:'D',flooded_mines:'C',smugglers_bay:'C',ash_graveyard:'C',
  dragon_cliffs:'C',lost_temple:'C',frost_bastion:'C',dark_cathedral:'B',sky_fortress:'B',halls_of_ancients:'B'};
 const MOB_TOP_DROPS={
@@ -294,7 +294,7 @@ const MOB_TOP_DROPS={
  ice_golem:['ng_58'],frost_revenant:['ng_117'],cathedral_gargoyle:['ng_71'],fallen_priest:['ng_125'],blood_knight:['ng_74'],
  sky_sentinel:['ng_72'],storm_griffin:['ng_75'],wind_acolyte:['ng_124'],ancient_sentinel:['ng_73'],rune_wraith:['ng_126']
 };
-const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D]],flame_dragon:[['ng_9',BOSS_TOP_CHANCE.C]],abyss_lord:[['ng_12',BOSS_TOP_CHANCE.B]],ancient_guardian:[['ng_15',BOSS_TOP_CHANCE.A]]};
+const BOSS_TOP_DROPS={alpha_wolf:[['ng_3',BOSS_TOP_CHANCE.NG],['ng_138',BOSS_TOP_CHANCE.NG]],swamp_mother:[['ng_6',BOSS_TOP_CHANCE.D],['ng_141',BOSS_TOP_CHANCE.D]],flame_dragon:[['ng_9',BOSS_TOP_CHANCE.C],['ng_144',BOSS_TOP_CHANCE.C]],abyss_lord:[['ng_12',BOSS_TOP_CHANCE.B],['ng_147',BOSS_TOP_CHANCE.B]],ancient_guardian:[['ng_15',BOSS_TOP_CHANCE.A],['ng_150',BOSS_TOP_CHANCE.A]]};
 /* Свитки заточки: NG/D/C/B падают с обычных мобов (броня 15/12/8/5%, оружие 8/6/4/2.5%),
    A и B вне B-зон — редко с высокоуровневых мобов (25+/29+), в основном с боссов/элиток
    (партии 3–10) и сложных/повторяемых квестов. */
@@ -349,7 +349,7 @@ Object.keys(HUNT_ZONES).forEach(zid=>{
  });
 });
 /* Будущие зоны 51–60 (GDD 7.1): заготовки id/названий/диапазонов/Top-дропов без мобов и боёв.
-   A: четыре зоны 50–60. У боссов — Top-кинжал своего грейда (если задан) и 2–4 материала грейда босса. */
+   A: четыре зоны 50–60. У боссов — Top-оружие своего грейда (если задано) и 2–4 материала грейда босса. */
 const PLANNED_ZONES=[
 {id:'ashen_frontier',icon:'🌋',nameRu:'Пепельный предел',nameEn:'Ashen Frontier',minLevel:50,maxLevel:52,grade:'A',
  topDrops:[{itemId:'ng_86',chance:GRADE_DROP_CHANCE.A},{itemId:'ng_133',chance:GRADE_DROP_CHANCE.A}]},

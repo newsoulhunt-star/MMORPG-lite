@@ -268,7 +268,7 @@ function newChar(w){
  assert(ev("Object.keys(ENCHANT_SHOP_OFFERS).length")===4&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.scrollId)").join(',')==='scroll_ng_armor,scroll_ng_weapon,scroll_d_armor,scroll_d_weapon'&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.price)").join(',')==='120,240,800,1600','в магазине только NG/D свитки по ценам 120/240/800/1600');
  const shopScrolls=ev(`(function(){const out=[];['wonder','weapon','armor'].forEach(vid=>{const def=SHOP_VENDORS[vid];if(!def)return;(def.tabs||[]).forEach(t=>{getShopOffers(vid,t.id).forEach(o=>{if(o.scrollId)out.push(o.scrollId)})})});return out})()`);
  assert(shopScrolls.length===4&&shopScrolls.every(id=>/^scroll_(ng|d)_(armor|weapon)$/.test(id)),'B/A свитки не продаются в обычной лавке (только NG/D)');
- assert(ev("SHOP_ITEMS.filter(o=>o.type==='item'&&o.item&&String(o.item.id||'').startsWith('ng_')).length")===45,'список Low-товаров в SHOP_ITEMS не изменился (45 предметов + настойка)');
+ assert(ev("SHOP_ITEMS.filter(o=>o.type==='item'&&o.item&&String(o.item.id||'').startsWith('ng_')).length")===50,'список Low-товаров в SHOP_ITEMS: 50 предметов (включая луки) + настойка');
  ev("__newState();state.credits=5000;state.inventory=[];openShopVendor('wonder');switchShopTab('consumables');");
  const shopGrid=$('shop-grid');
  const shopScrollBtn=Array.from(shopGrid.querySelectorAll('button')).find(b=>b.textContent.includes('Свиток заточки брони (NG)'));
