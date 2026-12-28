@@ -2,6 +2,25 @@
 /* ============ UI: отрисовка экранов, модальные окна, инвентарь и квест-трекер ============ */
 /* Загружается после data/i18n/state/sound/combat и до game.js; глобальные имена функций сохранены. */
 
+/* ============ AUTH / SPLASH CINEMATIC ENTRY ============ */
+function beginAuthCinematicEntry(){
+const login=document.getElementById('screen-login');
+if(!login)return;
+login.classList.remove('auth-revealed');
+login.classList.add('auth-cinematic');
+}
+function finishAuthCinematicEntry(){
+const login=document.getElementById('screen-login');
+if(!login)return;
+login.classList.remove('auth-cinematic');
+login.classList.add('auth-revealed');
+}
+function resetAuthCinematicEntry(){
+const login=document.getElementById('screen-login');
+if(!login)return;
+login.classList.remove('auth-cinematic','auth-revealed');
+}
+
 /* ============ HUD / HEADER ============ */
 function updateHud(){
 const cityBtn=document.getElementById('hdr-city');

@@ -1,7 +1,8 @@
 /* game/session.js — вход, сброс, офлайн-фарм, реген КД и инициализация. */
 /* ============ ПРЕЛОАДЕР: загрузка ассетов, прогресс и переход на логин ============ */
-const SPLASH_MIN_MS=1500;
+const SPLASH_MIN_MS=1800;
 const SPLASH_TIMEOUT_MS=4000;
+const SPLASH_EXIT_MS=950;
 const PRELOAD_ASSETS=[
  './splash-bg.webp',
  './login-bg.webp',
@@ -11,14 +12,17 @@ const PRELOAD_ASSETS=[
 let splashPreloadDone=0;
 let splashStartAt=0;
 let splashCurrentPercent=0;
+let displayProgress=0;
+let splashLastFrameAt=0;
 let splashReady=false;
 let splashLeaving=false;
 let splashTransitioning=false;
 let splashForcedDone=false;
-let splashProgressTimer=null;
+let splashRafId=null;
 let splashSafetyTimer=null;
 let splashExitTimer=null;
 let splashAssetTimers=[];
+function easeOutCubic(v){const x=Math.max(0,Math.min(1,v));return 1-Math.pow(1-x,3)}
 function isSplashImage(src){return /\.(webp|png|jpe?g|gif|avif|svg)(?:[?#].*)?$/i.test(src)}
 function preloadSplashAsset(src){
 return new Promise(resolve=>{
@@ -49,7 +53,10 @@ audio.src=src;
 });
 }
 function clearSplashTimers(){
-if(splashProgressTimer){clearInterval(splashProgressTimer);splashProgressTimer=null}
+if(splashRafId!=null){
+if(typeof cancelAnimationFrame==='function'){try{cancelAnimationFrame(splashRafId)}catch(e){}}
+splashRafId=null;
+}
 if(splashSafetyTimer){clearTimeout(splashSafetyTimer);splashSafetyTimer=null}
 if(splashExitTimer){clearTimeout(splashExitTimer);splashExitTimer=null}
 splashAssetTimers.forEach(t=>clearTimeout(t));splashAssetTimers=[];
@@ -60,10 +67,13 @@ if(label)label.textContent=L('Загрузка мира... ','Loading world... '
 const bar=document.getElementById('splash-progress-bar');
 if(bar){bar.setAttribute('aria-valuenow',String(splashCurrentPercent));bar.setAttribute('aria-label',L('Загрузка мира','Loading world'))}
 }
-function setSplashProgress(pct,force100){
-splashCurrentPercent=force100?100:Math.max(0,Math.min(99,Math.floor(pct)));
+function setSplashProgress(visual,force100){
+const raw=force100?1:Math.max(0,visual);
+const v=Math.min(1,raw);
+displayProgress=raw;
+splashCurrentPercent=force100?100:Math.min(99,Math.floor(v*100+1e-6));
 const fill=document.getElementById('splash-progress-fill');
-if(fill)fill.style.width=splashCurrentPercent+'%';
+if(fill)fill.style.width=force100?'100%':(v*100).toFixed(2)+'%';
 const bar=document.getElementById('splash-progress-bar');
 if(bar)bar.setAttribute('aria-valuenow',String(splashCurrentPercent));
 refreshSplashText();
@@ -75,65 +85,87 @@ splashReady=true;
 clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 const btn=document.getElementById('btn-splash-start');
-setSplashProgress(100,true);
+setSplashProgress(1,true);
 if(splash)splash.classList.add('splash-ready');
 if(btn)btn.disabled=false;
 }
-function updateSplashProgress(){
+function updateSplashProgress(now){
 if(typeof currentScreen!=='undefined'&&currentScreen!=='splash')return;
-if(!splashReady&&!splashLeaving){
-const elapsed=Date.now()-splashStartAt;
+if(splashReady||splashLeaving)return;
+if(typeof now!=='number'||!isFinite(now))now=Date.now();
+const elapsed=Math.max(0,now-splashStartAt);
 const total=PRELOAD_ASSETS.length||1;
 const real=splashForcedDone?1:Math.min(1,splashPreloadDone/total);
 const timeProgress=Math.min(1,elapsed/SPLASH_MIN_MS);
-const progress=Math.min(real,timeProgress);
-if(progress>=1&&elapsed>=SPLASH_MIN_MS)finishSplashLoading();
-else setSplashProgress(progress,false);
+const target=Math.min(real,timeProgress);
+const easedTarget=easeOutCubic(target);
+const dt=splashLastFrameAt?Math.max(0,Math.min(64,now-splashLastFrameAt)):16;
+splashLastFrameAt=now;
+const catchup=1-Math.exp(-dt/140);
+displayProgress+=(easedTarget-displayProgress)*catchup;
+if(Math.abs(easedTarget-displayProgress)<0.0004)displayProgress=easedTarget;
+if(target>=1&&displayProgress>=0.996){finishSplashLoading();return}
+setSplashProgress(displayProgress,false);
 }
+function scheduleSplashProgressFrame(){
+if(splashRafId!=null)return;
+if(typeof requestAnimationFrame==='function')splashRafId=requestAnimationFrame(splashProgressFrame);
+}
+function splashProgressFrame(){
+splashRafId=null;
+if(splashReady||splashLeaving||(typeof currentScreen!=='undefined'&&currentScreen!=='splash'))return;
+updateSplashProgress(Date.now());
+if(!splashReady&&!splashLeaving)scheduleSplashProgressFrame();
 }
 function startSplashPreload(){
-splashPreloadDone=0;splashForcedDone=false;splashReady=false;splashLeaving=false;splashCurrentPercent=0;splashStartAt=Date.now();
+splashPreloadDone=0;splashForcedDone=false;splashReady=false;splashLeaving=false;splashCurrentPercent=0;displayProgress=0;splashStartAt=Date.now();splashLastFrameAt=splashStartAt;
 clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('splash-ready','leaving');
-const btn=document.getElementById('btn-splash-start');if(btn)btn.disabled=true;
-const fill=document.getElementById('splash-progress-fill');if(fill)fill.style.width='0%';
-updateSplashProgress();
+const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
+if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
+setSplashProgress(0,false);
+updateSplashProgress(splashStartAt);
+scheduleSplashProgressFrame();
 if(Array.isArray(PRELOAD_ASSETS)&&PRELOAD_ASSETS.length){
 PRELOAD_ASSETS.forEach(src=>{
 preloadSplashAsset(src).then(()=>{
-if(splashLeaving||currentScreen!=='splash')return;
-splashPreloadDone++;updateSplashProgress();
+if(splashLeaving||splashReady||currentScreen!=='splash')return;
+splashPreloadDone++;updateSplashProgress(Date.now());
 });
 });
 }
-splashProgressTimer=setInterval(updateSplashProgress,50);
-splashSafetyTimer=setTimeout(()=>{splashForcedDone=true;updateSplashProgress()},SPLASH_TIMEOUT_MS);
+splashSafetyTimer=setTimeout(()=>{splashForcedDone=true;updateSplashProgress(Date.now())},SPLASH_TIMEOUT_MS);
 }
 function dismissSplashImmediate(){
 splashLeaving=false;splashTransitioning=false;splashReady=false;
 clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('active','leaving','splash-ready');
-const btn=document.getElementById('btn-splash-start');if(btn)btn.disabled=true;
+const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
+if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
 }
 function beginSplashExit(){
 if(!splashReady||splashLeaving)return;
 splashLeaving=true;
+clearSplashTimers();
 const btn=document.getElementById('btn-splash-start');
 if(btn){btn.classList.add('burst');btn.disabled=true}
 if(typeof initAudio==='function')initAudio();
 if(typeof ensureAudioOnGesture==='function')ensureAudioOnGesture();
 splashTransitioning=true;
+if(typeof beginAuthCinematicEntry==='function')beginAuthCinematicEntry();
 showScreen('login');
 const splash=document.getElementById('screen-splash');
 if(splash){
 splash.classList.add('leaving');
 splashExitTimer=setTimeout(()=>{
 splashExitTimer=null;
+if(typeof finishAuthCinematicEntry==='function')finishAuthCinematicEntry();
 splash.classList.remove('active','leaving','splash-ready');
+if(btn)btn.classList.remove('burst');
 splashTransitioning=false;splashLeaving=false;splashReady=false;
-},520);
+},SPLASH_EXIT_MS);
 }else{
 splashTransitioning=false;splashLeaving=false;
 }

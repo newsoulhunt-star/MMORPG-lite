@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<link rel="stylesheet" href="./style.css?v=50">
+<link rel="stylesheet" href="./style.css?v=51">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -42,8 +42,10 @@
 <svg class="splash-rune-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
 <defs>
 <radialGradient id="splashRuneCoreGrad" cx="50%" cy="42%" r="62%"><stop offset="0%" stop-color="#1b1f27"/><stop offset="44%" stop-color="#0d0f14"/><stop offset="100%" stop-color="#040506"/></radialGradient>
-<radialGradient id="splashRuneCoreGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffd27a" stop-opacity=".2"/><stop offset="48%" stop-color="#8fb7ff" stop-opacity=".13"/><stop offset="100%" stop-color="#8fb7ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="splashRuneCoreGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#80d8ff" stop-opacity=".46"/><stop offset="44%" stop-color="#4fc3f7" stop-opacity=".26"/><stop offset="100%" stop-color="#4fc3f7" stop-opacity="0"/></radialGradient>
+<radialGradient id="splashRuneIceGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e8f8ff" stop-opacity=".58"/><stop offset="42%" stop-color="#80d8ff" stop-opacity=".34"/><stop offset="100%" stop-color="#4fc3f7" stop-opacity="0"/></radialGradient>
 <linearGradient id="splashRuneStoneGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4a443a"/><stop offset="28%" stop-color="#2b2722"/><stop offset="52%" stop-color="#1a1815"/><stop offset="76%" stop-color="#34302a"/><stop offset="100%" stop-color="#13110f"/></linearGradient>
+<linearGradient id="splashRuneMoonGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cfe8ff" stop-opacity=".62"/><stop offset="38%" stop-color="#8fb6e8" stop-opacity=".18"/><stop offset="100%" stop-color="#0a111c" stop-opacity=".08"/></linearGradient>
 <linearGradient id="splashRuneBronzeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6df9e"/><stop offset="30%" stop-color="#b58c3c"/><stop offset="55%" stop-color="#5d451d"/><stop offset="78%" stop-color="#d4af5a"/><stop offset="100%" stop-color="#6f5526"/></linearGradient>
 <filter id="splashRuneStoneTex" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="noise"/><feColorMatrix in="noise" type="matrix" values="0 0 0 0 .5  0 0 0 0 .48  0 0 0 0 .44  0 0 0 .30 0" result="grain"/><feComposite in="grain" in2="SourceGraphic" operator="in" result="grainIn"/><feBlend in="SourceGraphic" in2="grainIn" mode="overlay"/></filter>
 <path id="splashRuneOrbitOuter" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/>
@@ -53,18 +55,31 @@
 <circle cx="60" cy="60" r="54" class="splash-rune-stone" filter="url(#splashRuneStoneTex)"/>
 <circle cx="60" cy="60" r="52.5" class="splash-rune-bevel-hi"/>
 <circle cx="60" cy="60" r="50.8" class="splash-rune-bevel-sh"/>
+<path class="splash-rune-moon-hi" d="M17.5 43 A48 48 0 0 1 102.5 43"/>
+<path class="splash-rune-deep-sh" d="M17.5 77 A48 48 0 0 0 102.5 77"/>
+<g class="splash-rune-notches">
+<circle cx="60" cy="60" r="48.6"/>
+<circle cx="60" cy="60" r="39.4"/>
+<circle cx="60" cy="60" r="31.2"/>
+</g>
 <circle cx="60" cy="60" r="42.5" class="splash-rune-groove"/>
 <g class="splash-rune-ring splash-rune-ring-outer">
+<g class="splash-rune-ring-art">
 <circle cx="60" cy="60" r="46" class="splash-rune-track"/>
 <text class="splash-rune-glyphs splash-rune-glyphs-outer"><textPath href="#splashRuneOrbitOuter" startOffset="0">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ</textPath></text>
 </g>
+</g>
 <g class="splash-rune-ring splash-rune-ring-inner">
+<g class="splash-rune-ring-art">
 <circle cx="60" cy="60" r="35" class="splash-rune-track"/>
 <text class="splash-rune-glyphs splash-rune-glyphs-inner"><textPath href="#splashRuneOrbitInner" startOffset="0">ᛟᛞᛜᛚᛗᛖᛒᛏᛊᛉᛈᛇᛃᛁᚾᚺᚹᚷᚲᚱᚨᚦᚢᚠ</textPath></text>
+</g>
 </g>
 <circle cx="60" cy="60" r="29.2" class="splash-rune-bronze-inner"/>
 <circle cx="60" cy="60" r="27" class="splash-rune-core"/>
 <circle cx="60" cy="60" r="24.5" class="splash-rune-core-glow"/>
+<circle cx="60" cy="60" r="10.5" class="splash-rune-core-ice"/>
+<circle cx="60" cy="60" r="21.5" class="splash-rune-ice-veil"/>
 <g class="splash-rune-relief">
 <circle cx="60" cy="60" r="18.5"/>
 <path d="M60 43 L75 60 L60 77 L45 60 Z"/>
@@ -74,6 +89,7 @@
 </g>
 </svg>
 <span class="splash-rune-wave" aria-hidden="true"></span>
+<span class="splash-rune-wave splash-rune-wave-2" aria-hidden="true"></span>
 </button>
 <div class="splash-start-label">НАЖМИТЕ, ЧТОБЫ НАЧАТЬ</div>
 </div>
@@ -437,7 +453,7 @@
 <script src="./combat/offline.js"></script>
 <script src="./combat/end.js"></script>
 <script src="./combat/boss.js"></script>
-<script src="./ui/hud.js"></script>
+<script src="./ui/hud.js?v=51"></script>
 <script src="./ui/inventory.js?v=45"></script>
 <script src="./ui/doll.js"></script>
 <script src="./ui/screens.js"></script>
@@ -450,7 +466,7 @@
 <script src="./game/quests.js"></script>
 <script src="./game/economy.js"></script>
 <script src="./game/actions.js"></script>
-<script src="./game/session.js?v=50"></script>
+<script src="./game/session.js?v=51"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
