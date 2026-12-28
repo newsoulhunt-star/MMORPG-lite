@@ -290,6 +290,13 @@ function openEnchantModalForScroll(scrollId){
  enchantModalFeedback=null;
  showEnchantModalWindow();
 }
+/* Совместимость со старым кэшем: прежний код вызывал renderEnchantTab() вместо модалки. */
+function renderEnchantTab(){
+ const entry=enchantSelected!=null?getEnchantEntryByKey(enchantSelected):null;
+ if(!entry)return false;
+ openEnchantModalForItem(entry.item);
+ return true;
+}
 function performEnchantModalAction(){
  const entry=enchantSelected!=null?getEnchantEntryByKey(enchantSelected):null;
  if(!entry){

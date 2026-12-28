@@ -59,6 +59,7 @@ showScreen(target);
 renderAll();
 }
 function switchCharTab(tab){
+const legacyEnchant=tab==='enchant';
 if(tab!=='inventory'&&tab!=='stats'&&tab!=='skills')tab='inventory';
 charTab=tab;
 ['inventory','stats','skills'].forEach(t=>{
@@ -67,6 +68,10 @@ if(pane)pane.classList.toggle('active',t===tab);
 const btn=document.getElementById('char-tab-btn-'+t);
 if(btn)btn.classList.toggle('active',t===tab);
 });
+if(legacyEnchant&&typeof enchantSelected!=='undefined'&&enchantSelected!=null&&typeof getEnchantEntryByKey==='function'&&typeof openEnchantModalForItem==='function'){
+const entry=getEnchantEntryByKey(enchantSelected);
+if(entry)openEnchantModalForItem(entry.item);
+}
 }
 function toggleVendorInfo(id){
 const el=document.getElementById('vendor-info-'+id);

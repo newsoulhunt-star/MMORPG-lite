@@ -419,6 +419,17 @@ function newChar(w){
  q('.item-card-btn[data-card-action="enchant"]').click();
  assert($('modal-backdrop').classList.contains('enchant-modal-backdrop')&&!q('.enchant-switcher')&&q('.enchant-item-location').textContent==='В инвентаре'&&q('.enchant-scroll-row').textContent.includes('Свиток заточки оружия (D)'),'[Заточить] из инвентаря открывает окно для конкретного предмета и сам подбирает свиток');
  q('.enchant-modal-close').click();
+ // Совместимость: старый обработчик карточки/вкладки вызывает switchCharTab('enchant')/renderEnchantTab()
+ ev("enchantSelected='"+dInvUid+"'");
+ assert(ev("switchCharTab('enchant');charTab")==='inventory'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.enchant-item-title').textContent.includes('+5')&&q('.enchant-item-location').textContent==='В инвентаре','устаревший вызов switchCharTab("enchant") открывает окно заточки выбранного предмета, а не пустую вкладку');
+ q('.enchant-modal-close').click();
+ assert(ev("renderEnchantTab()===true")&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.enchant-modal-card'),'устаревший вызов renderEnchantTab() тоже открывает окно заточки');
+ q('.enchant-modal-close').click();
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+dInvUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.enchant-modal-card'),'окно заточки снова открывается из карточки после закрытия');
+ q('.enchant-modal-close').click();
  w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
  q('.inv-cell[data-inv-key="u:'+dMaxUid+'"]').click();
  const maxEnchBtn=q('.item-card-btn[data-card-action="enchant"]');

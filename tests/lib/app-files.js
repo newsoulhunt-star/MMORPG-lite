@@ -9,7 +9,7 @@ function getAppScripts(root){
  root=root||ROOT;
  if(!scriptCache.has(root)){
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  const list=[...html.matchAll(/<script src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1]);
+  const list=[...html.matchAll(/<script src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1].split('?')[0]);
   if(!list.length)throw new Error('index.html: не найдено локальных <script src="./...">');
   scriptCache.set(root,list);
  }

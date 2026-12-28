@@ -14,7 +14,7 @@ assert(/<meta name="apple-mobile-web-app-capable" content="yes">/.test(html),'ap
 assert(/<meta name="mobile-web-app-capable" content="yes">/.test(html),'mobile-web-app-capable');
 assert(/<link rel="apple-touch-icon" href="\.\/icons\/icon-180\.png">/.test(html),'apple-touch-icon подключён');
 assert(/<link rel="icon"[^>]*\.\/icons\/icon-32\.png/.test(html),'favicon подключён');
-assert(/href="\.\/style\.css"/.test(html)&&/<script src="\.\/data\.js"><\/script>/.test(html)&&/<script src="\.\/game\/pwa\.js"><\/script>/.test(html),'все локальные пути index.html начинаются с ./');
+assert(/href="\.\/style\.css(?:\?[^"]*)?"/.test(html)&&/<script src="\.\/data\.js(?:\?[^"]*)?"><\/script>/.test(html)&&/<script src="\.\/game\/pwa\.js(?:\?[^"]*)?"><\/script>/.test(html),'все локальные пути index.html начинаются с ./');
 assert(!/(?:href|src)="\/(?!\/)/.test(html)&&!/href="(?!\.\/|https?:|#)[^"]+"/.test(html.replace(/<!--[\s\S]*?-->/g,'')),'в index.html нет абсолютных путей от корня');
 assert(!html.includes('manifest.webmanifest'),'старый manifest.webmanifest не используется');
 const game=readGroup('game');
@@ -72,8 +72,8 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v44','имя кэша оболочки');return {
-  async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
+ async open(name){assert(name==='old-city-shell-v45','имя кэша оболочки');return {
+  async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u.split('?')[0]),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}
  }},
@@ -114,7 +114,7 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  handlers.install({waitUntil:p=>{waitP=p}});
  await waitP;
  assert(store.has('./')&&store.has('./index.html')&&store.has('./game/pwa.js')&&store.has('./manifest.json'),'install кладёт оболочку в кэш');
- assert(getAppScripts().every(f=>store.has('./'+f)),'SW_SHELL содержит все скрипты из index.html');
+ assert(getAppScripts().every(f=>[...store.keys()].some(k=>k.split('?')[0]==='./'+f)),'SW_SHELL содержит все скрипты из index.html');
  assert(store.has('./icon-512.png')&&store.has('./icon-192.png'),'корневые иконки 192/512 в кэше оболочки');
  handlers.activate({waitUntil:p=>{waitP=p}});
  await waitP;
