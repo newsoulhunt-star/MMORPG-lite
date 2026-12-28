@@ -250,6 +250,22 @@ setupTwoHit(['w_crush','w_slash',null,null],400);
 const slashFirstDur=ev('combat.playerPending.duration');
 for(let i=0;i<slashFirstDur/200;i++)ev('combatTick()');
 assert(ev('combat.playerPending.sk.id')==='w_crush'&&ev('state.skillCooldowns.w_crush')===cdFull,'после базовой атаки КД Выпада стартует в момент начала его каста (на тике выбора следующего умения)');
+/* Убийство врага последним ударом не запускает каст/КД следующего умения и не бьёт мёртвую цель */
+setupTwoHit(['w_crush','w_slash',null,null],0);
+ev('combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;combat.logs=[];');
+const killDur=ev('combat.playerPending.duration');
+for(let i=0;i<killDur/200;i++)ev('combatTick()');
+assert(ev('combat.finished')===true&&ev('combat.enemies[0].hp')===0,'враг убит ударом игрока, бой завершён');
+assert(ev('combat.playerPending')===null&&ev('state.skillCooldowns.w_slash===undefined'),'после смерти врага следующее умение не уходит в КД и не получает pending-каст');
+assert(!ev('combat.logs.join(" ")').includes('Нет живых противников'),'по мёртвому врагу не выполняется попытка удара');
+/* Если враг умирает от DoT во время каста, КД незавершённого умения возвращается */
+setupTwoHit(['w_crush','w_slash',null,null],0);
+ev("combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;combat.enemies[0].dots=[{kind:'bleed',sourceId:'player',dmg:5,intervalMs:1000,nextTickAt:200,expiresAt:10000}];combat.logs=[];");
+assert(ev('state.skillCooldowns.w_crush')>0&&ev('combat.playerPending.sk.id')==='w_crush','перед тиком каст Выпада активен и его КД уже запущен');
+ev('combatTick()');
+assert(ev('combat.finished')===true&&ev('combat.enemies[0].hp')===0,'враг умер от кровотечения до удара игрока');
+assert(ev('combat.playerPending')===null&&ev('state.skillCooldowns.w_crush===undefined'),'КД незавершённого умения снят после смерти врага от DoT');
+assert(!ev('combat.logs.join(" ")').includes('Нет живых противников'),'игрок не пытается бить мёртвого врага после DoT');
 ev('clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;');
 ev('setTimeout(()=>{},0);');
 assert(errs.length===0,'нет ошибок: '+errs.join(' | '));

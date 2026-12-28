@@ -176,16 +176,44 @@ if(sk.id==='hh_ambush'&&(mech.ambushCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.
 state.skillCooldowns[sk.id]=Math.round(cdMs);
 saveState();
 }
+function cancelPendingPlayerCast(refundCooldown){
+if(!combat)return;
+const pending=combat.playerPending;
+combat.playerPending=null;
+let refunded=false;
+if(refundCooldown&&pending&&pending.sk&&pending.sk.cd>0&&state.skillCooldowns&&state.skillCooldowns[pending.sk.id]!=null){
+ delete state.skillCooldowns[pending.sk.id];
+ refunded=true;
+}
+if(typeof updateCombatCast==='function')updateCombatCast();
+if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
+if(refunded)saveState();
+}
 function executePlayerAutoAction(){
+if(!combat||combat.finished)return;
 const player=combat.allies.find(a=>a.isPlayer);
+if(!player||player.hp<=0)return;
+if(!combat.enemies.some(e=>e.hp>0)){
+ if(combat.playerPending)cancelPendingPlayerCast(true);
+ else{updateCombatCast();updateCombatSkillbar()}
+ return;
+}
 const act=combat.playerPending||getPlayerAutoAction();
 combat.playerPending=null;
 if(!player||!act)return;
 const chosen=act.sk;
 const lv=act.lv;
 executeSkillAction(player,chosen,lv);
+if(!combat||combat.finished)return;
 const gcls=getClassDef();
 if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainBasic:gcls.gauge.gainSkill);
+/* Враг мог умереть от этого удара: не запускаем каст/КД следующего умения по мёртвой цели. */
+if(!combat.enemies.some(e=>e.hp>0)){
+ combat.playerPending=null;
+ updateCombatCast();
+ updateCombatSkillbar();
+ return;
+}
 const nextAct=getPlayerAutoAction();
 /* Интервал до следующего действия — время применения СЛЕДУЮЩЕГО умения (или базовой атаки),
    а не только что использованного: иначе порядок умений в очереди менял бы общее время пары ударов

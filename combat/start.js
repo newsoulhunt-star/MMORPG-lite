@@ -239,7 +239,7 @@ player.hp=Math.min(player.maxHp,player.hp+heal);
 }
 tickCombatEffects();
 if(player&&player.hp>0&&state.autoPotion&&state.autoPotion.enabled)tryAutoPotion(player);
-if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt){
+if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt&&combat.enemies.some(e=>e.hp>0)){
 markCombatCastCompleted();
 executePlayerAutoAction();
 }
@@ -262,7 +262,7 @@ scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
 if(combat.bossMechanic)tickBossMechanic();
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
 const playerAlive=player&&player.hp>0;
-if(!livingEnemies){endCombatVictory();return}
+if(!livingEnemies){if(combat.playerPending&&typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast(true);endCombatVictory();return}
 if(!playerAlive){endCombatDefeat();return}
 updateCombatBars();
 updateCombatCast();

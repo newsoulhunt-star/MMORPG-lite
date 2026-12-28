@@ -1,6 +1,7 @@
 /* combat/end.js — победа, поражение, воскрешение, выход и лог боя. */
 function endCombatVictory(){
 combat.finished=true;
+if(typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast(false);
 stopCombatTick();
 clearCombatAnimations();
 state.fights++;
@@ -89,6 +90,7 @@ showModal(L('🏆 Победа!','🏆 Victory!'),
 }
 function endCombatDefeat(){
 combat.finished=true;
+if(typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast(false);
 stopCombatTick();
 clearCombatAnimations();
 renderBossMechanicUI();
@@ -129,6 +131,7 @@ state.currentHp=Math.max(1,player.hp);
 }
 clearRespawnTimer();
 combat.finished=true;
+if(typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast(false);
 stopCombatTick();
 const source=combat.source||'forest';
 combat=null;
