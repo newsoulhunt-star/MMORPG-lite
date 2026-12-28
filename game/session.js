@@ -208,7 +208,7 @@ if(ev&&ev.preventDefault)ev.preventDefault();
 const userEl=document.getElementById('login-user');
 const passEl=document.getElementById('login-pass');
 const user=(userEl&&userEl.value||'').trim();
-/* Тестовый вход: подходит любой логин и пароль (в том числе пустые) */
+/* Вход по имени: подходит любой логин и пароль (в том числе пустые), герой сохраняется в браузере */
 loginUser=user||L('Странник','Wanderer');
 state.nick=loginUser;
 saveState();
@@ -240,7 +240,7 @@ characterReturnScreen='city';miningCooldownUntil=0;huntZone='forest';
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
 const hint=document.querySelector('.login-hint');
-if(hint)hint.textContent=L('Тестовый режим: подойдёт любой логин и пароль','Test mode: any login and password will work');
+if(hint)hint.textContent=L('Введите имя и пароль, чтобы сохранить героя в этом браузере','Enter a name and password to save your hero in this browser');
 const lu=document.getElementById('login-user');if(lu)lu.value='';
 const lp=document.getElementById('login-pass');if(lp)lp.value='';
 goToLogin();
