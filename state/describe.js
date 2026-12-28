@@ -177,14 +177,13 @@ function itemCardTier(item){
  return 'low';
 }
 function itemCardLocalizedName(item,grade){
- const g=grade!==undefined?grade:(typeof getItemGrade==='function'?getItemGrade(item):null);
  const raw=(item&&(item.name||item.nameEn))||'';
  const enName=item&&item.nameEn;
  const lang=itemLang();
  let nm;
  if(lang==='en')nm=enName||(typeof tr==='function'?tr(raw):raw)||raw;
  else nm=(typeof tr==='function'?tr(raw):raw)||raw;
- return (g?'['+g+'] ':'')+nm;
+ return nm;
 }
 function itemCardSlotLabel(item,lang){
  const slot=item&&item.slot;const en=itemLang(lang)==='en';
@@ -256,15 +255,16 @@ function itemCardMainStats(item,lang){
  const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
  if(!kind)return [];
  const base=typeof getItemStats==='function'?getItemStats(item):{};
- const eff=typeof getEffectiveItemStats==='function'?getEffectiveItemStats(item):base;
+ const flat=typeof getEnchantFlatStats==='function'?getEnchantFlatStats(item):{};
  const keys=kind==='weapon'?['pAtk','mAtk']:(kind==='armor'?['pDef','hp']:['mDef','hp']);
  const labels={pAtk:en?'P. Attack':'Ф. атака',mAtk:en?'M. Attack':'М. атака',pDef:en?'P. Defense':'Ф. защита',mDef:en?'M. Defense':'М. защита',hp:en?'Max HP':'Макс. HP'};
  const out=[];
  keys.forEach(k=>{
   const baseVal=Math.round((Number(base[k])||0)*100)/100;
-  const total=Math.round((Number(eff[k])||0)*100)/100;
+  const gainVal=Math.round((Number(flat[k])||0)*100)/100;
+  const total=Math.round((baseVal+gainVal)*100)/100;
   if(!baseVal&&!total)return;
-  out.push({key:k,label:labels[k],value:total,base:baseVal,gain:Math.round((total-baseVal)*100)/100});
+  out.push({key:k,label:labels[k],value:total,base:baseVal,gain:gainVal});
  });
  return out;
 }
@@ -273,16 +273,29 @@ function itemCardSecondaryStats(item,lang){
  const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
  if(!kind)return [];
  const mainKeys=kind==='weapon'?['pAtk','mAtk']:(kind==='armor'?['pDef','hp']:['mDef','hp']);
- const eff=typeof getEffectiveItemStats==='function'?getEffectiveItemStats(item):getItemStats(item);
+ const base=typeof getItemStats==='function'?getItemStats(item):{};
  const out=[];
  ITEM_DESC_ORDER.forEach(k=>{
   if(mainKeys.indexOf(k)>=0)return;
-  if(typeof eff[k]==='number'&&eff[k]){
-   const line=itemStatLine(k,eff[k],l);
+  if(typeof base[k]==='number'&&base[k]){
+   const line=itemStatLine(k,base[k],l);
    if(line)out.push(line);
   }
  });
  return out;
+}
+function itemCardWeaponMultLines(item,lang){
+ const kind=typeof getEnchantKind==='function'?getEnchantKind(item):null;
+ if(kind!=='weapon')return [];
+ if(typeof getWeaponTypeDef!=='function'||typeof getWeaponCritMult!=='function'||typeof getWeaponTypeSpeedMult!=='function')return [];
+ const def=getWeaponTypeDef(item);
+ if(!def)return [];
+ const en=itemLang(lang)==='en';
+ const typeName=en?(def.nameEn||def.name):def.name;
+ const rows=[];
+ rows.push({label:(en?'Crit chance':'Шанс крита')+' ('+typeName+')',value:'×'+getWeaponCritMult(item).toFixed(2)});
+ rows.push({label:(en?'Attack speed':'Скорость атаки')+' ('+typeName+')',value:'×'+getWeaponTypeSpeedMult(item).toFixed(2)});
+ return rows;
 }
 function itemCardDescLines(item,lang){
  const l=itemLang(lang);const en=l==='en';
@@ -307,7 +320,7 @@ function itemCardDescLines(item,lang){
    if(/^(Сет «|Set “)/.test(line)){inSet=true;return}
    if(inSet)return;
    if(dupStatLines.has(line))return;
-   if(/^(Грейд:|Grade:|Заточка:|Enchant:|Бонус заточки:|Enchant bonus:|Тип доспеха:|Armor type:)/.test(line))return;
+   if(/^(Грейд:|Grade:|Заточка:|Enchant:|Бонус заточки:|Enchant bonus:|Тип оружия:|Weapon type:|Тип доспеха:|Armor type:)/.test(line))return;
    out.push(line);
   });
   const t=en?(item.descEn||item.desc):(item.desc||item.descEn);
@@ -340,6 +353,7 @@ function itemCardEnchantSectionHtml(item,lang){
   '<div class="item-card-ench-list">'+rows.join('')+'</div>'+
   '</div>';
 }
+let itemCardSetCollapsed=false;
 function itemCardSetSectionHtml(item,lang){
  const l=itemLang(lang);const en=l==='en';
  if(!item||!item.setId||typeof SETS==='undefined'||!SETS[item.setId])return '';
@@ -348,8 +362,9 @@ function itemCardSetSectionHtml(item,lang){
  if(!p||!p.set)return '';
  const set=p.set;
  const setName=en?(set.nameEn||set.name):(set.name||set.nameEn||'');
- let html='<div class="item-card-section item-card-set">';
- html+='<div class="item-card-section-title"><span>'+(en?'Set Bonus':'Бонус комплекта')+' ('+p.have+'/'+p.total+')</span><span class="ic-set-name">'+escapeItemHtml(setName)+'</span></div>';
+ const collapsed=typeof itemCardSetCollapsed!=='undefined'&&itemCardSetCollapsed;
+ let html='<div class="item-card-section item-card-set'+(collapsed?' collapsed':'')+'">';
+ html+='<button type="button" class="item-card-section-title item-card-set-toggle" data-card-toggle="set" aria-expanded="'+(collapsed?'false':'true')+'"><span>'+(en?'Set Bonus':'Бонус комплекта')+' ('+p.have+'/'+p.total+')</span><span class="ic-set-name">'+escapeItemHtml(setName)+'</span></button>';
  html+='<div class="item-card-set-pieces">';
  set.items.forEach(id=>{
   const piece=typeof NG_CATALOG!=='undefined'?NG_CATALOG[id]:null;
@@ -366,6 +381,7 @@ function itemCardSetSectionHtml(item,lang){
 }
 function buildItemCardHtml(data){
  data=data||{};
+ itemCardSetCollapsed=false;
  const item=data.item||{};
  const lang=itemLang();
  const en=lang==='en';
@@ -376,6 +392,7 @@ function buildItemCardHtml(data){
  const typeLine=data.typeLine!=null?data.typeLine:itemCardTypeLine(item,lang);
  const reqLevel=data.reqLevel!==undefined?data.reqLevel:itemCardReqLevel(item);
  const mainStats=itemCardMainStats(item,lang);
+ const weaponMults=itemCardWeaponMultLines(item,lang);
  const secondary=itemCardSecondaryStats(item,lang);
  const descLines=data.descLines||itemCardDescLines(item,lang);
  const buttons=Array.isArray(data.buttons)?data.buttons:[];
@@ -383,11 +400,11 @@ function buildItemCardHtml(data){
  let html='<div class="item-card tier-'+escapeItemHtml(tier)+'">';
  /* фиксированная шапка */
  html+='<div class="item-card-head skill-modal-head">';
- html+='<div class="item-card-icon-box">'+iconWithGradeHtml(item.icon||'',grade,'item-card-icon')+
-  (enchantLvl>0?'<span class="item-card-ench '+itemCardEnchantBadgeClass(enchantLvl)+'">+'+enchantLvl+'</span>':'')+
-  '</div>';
+ html+='<div class="item-card-icon-box">'+iconWithGradeHtml(item.icon||'',null,'item-card-icon')+'</div>';
  html+='<div class="item-card-head-main">';
- html+='<div class="item-card-name skill-modal-title">'+escapeItemHtml(name)+'</div>';
+ html+='<div class="item-card-name skill-modal-title">'+
+  (enchantLvl>0?'<span class="item-card-ench '+itemCardEnchantBadgeClass(enchantLvl)+'">+'+enchantLvl+'</span> ':'')+
+  escapeItemHtml(name)+'</div>';
  let sub=escapeItemHtml(typeLine||'');
  if(reqLevel!=null)sub+=(sub?' <span class="item-card-sub-sep">•</span> ':'')+'<span class="item-card-req">'+escapeItemHtml((en?'Lv. ':'Ур. ')+reqLevel+'+')+'</span>';
  if(data.subtitle)sub+=(sub?' <span class="item-card-sub-sep">•</span> ':'')+escapeItemHtml(data.subtitle);
@@ -406,6 +423,13 @@ function buildItemCardHtml(data){
    html+='<div class="item-card-main-stat" data-stat="'+s.key+'"><span class="icms-label">'+escapeItemHtml(s.label)+':</span> <span class="icms-value">'+itemNum(s.value)+'</span>';
    if(s.gain)html+=' <span class="icms-break">('+itemNum(s.base)+' +'+itemNum(s.gain)+')</span>';
    html+='</div>';
+  });
+  html+='</div>';
+ }
+ if(weaponMults.length){
+  html+='<div class="item-card-weapon-mults">';
+  weaponMults.forEach(row=>{
+   html+='<div class="item-card-weapon-mult"><span class="icwm-label">'+escapeItemHtml(row.label)+':</span><span class="icwm-value">'+escapeItemHtml(row.value)+'</span></div>';
   });
   html+='</div>';
  }

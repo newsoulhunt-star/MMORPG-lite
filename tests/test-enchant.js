@@ -42,6 +42,12 @@ function newChar(w){
   const step=i+1;
   assert(flat[g].pAtk===17*step&&flat[g].mAtk===17*step,g+' оружие +10: +'+(17*step)+' к pAtk/mAtk (3×шаг + 7×2×шаг)');
  });
+ const physFlat=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'D',enchant:10,pAtk:35})");
+ assert(physFlat.pAtk===34&&!('mAtk' in physFlat),'физическое оружие при заточке получает только Ф. атаку, без М. атаки');
+ const magicFlat=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'magic',grade:'D',enchant:10,mAtk:30})");
+ assert(magicFlat.pAtk===34&&magicFlat.mAtk===34,'магическое оружие при заточке получает и Ф., и М. атаку');
+ const hybridFlat=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'sword',grade:'D',enchant:10,mAtk:2})");
+ assert(hybridFlat.pAtk===34&&hybridFlat.mAtk===34,'оружие с базовой М. атакой > 0 тоже получает М. атаку при заточке');
  const flatAt3=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'C',enchant:3,pAtk:1})");
  assert(flatAt3.pAtk===9,'+1…+3 оружие C: +3 за уровень (итого +9 на +3)');
  const flatAt4=ev("getEnchantFlatStats({slot:'weapon1',weaponType:'dagger',grade:'C',enchant:4,pAtk:1})");

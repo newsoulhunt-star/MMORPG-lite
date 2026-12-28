@@ -156,7 +156,9 @@ function getEnchantFlatStats(item){
  if(kind==='weapon'){
   const step=getEnchantStep(item);
   const gain=step*low+step*2*high;
-  return gain?{pAtk:gain,mAtk:gain}:{};
+  if(!gain)return {};
+  const isMagic=getWeaponType(item)==='magic'||(getItemStats(item).mAtk||0)>0;
+  return isMagic?{pAtk:gain,mAtk:gain}:{pAtk:gain};
  }
  if(kind==='armor'){
   const gain=ENCHANT_ARMOR_BASE_STEP*low+ENCHANT_ARMOR_HIGH_STEP*high;

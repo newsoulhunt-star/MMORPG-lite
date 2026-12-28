@@ -344,7 +344,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  const badges=[...w.document.querySelectorAll('#doll-area .equip-slot .grade-badge')];
  assert(badges.length===11&&badges.filter(b=>b.textContent==='NG').length===10&&badges.some(b=>b.textContent==='D'),'бейджи грейдов показаны на всех 11 надетых предметах в кукле');
  w.eval("equipSlotClick('helmet')");
- assert(w.document.getElementById('modal-body').textContent.includes('[D] Шлем')&&w.document.querySelector('#modal-body .skill-modal-head .grade-badge').textContent==='D','в модалке надетого предмета — [D] в названии и бейдж на иконке');
+ assert(w.document.querySelector('#modal-body .item-card-name').textContent==='Шлем'&&w.document.querySelector('#modal-body .item-card-head-grade').textContent==='[D]'&&!w.document.querySelector('#modal-body .item-card-icon-box .grade-badge'),'в модалке надетого предмета — название без [D], единственный бейдж [D] справа, иконка без бейджа');
  w.closeModal();
  assert(ev("describeItemLines(state.equipped.helmet,'ru').some(l=>l.includes('Грейд: D')&&l.includes('требуется уровень 10'))")&&ev("describeItemLines(state.equipped.helmet,'en').some(l=>l.includes('Grade: D')&&l.includes('requires level 10'))")&&ev("describeItemLines(state.equipped.weapon1,'ru').some(l=>l.includes('Грейд: NG')&&l.includes('без ограничения по уровню'))"),'описание предмета показывает грейд и требование RU/EN');
  ev('state.level=9;validateState();');

@@ -406,6 +406,16 @@ if(body){
    if(handlers[act])handlers[act]();
   });
  });
+ body.querySelectorAll('[data-card-toggle="set"]').forEach(btn=>{
+  btn.addEventListener('click',function(ev){
+   ev.preventDefault();
+   const sec=btn.closest('.item-card-set');
+   if(!sec)return;
+   const collapsed=sec.classList.toggle('collapsed');
+   itemCardSetCollapsed=collapsed;
+   btn.setAttribute('aria-expanded',collapsed?'false':'true');
+  });
+ });
 }
 }
 function equipSlotClick(slot){

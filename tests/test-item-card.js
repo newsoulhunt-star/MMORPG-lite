@@ -26,6 +26,8 @@ function newChar(w){
  assert(head.includes('flex:0 0 auto')&&foot.includes('flex:0 0 auto')&&body.includes('flex:1 1 auto')&&body.includes('min-height:0')&&body.includes('overflow-y:auto')&&body.includes('overflow-x:hidden'),'CSS: шапка/подвал фиксированы, скролл только в теле карточки без горизонтального скролла');
  assert(css.includes('.item-card-ench-row.active{color:#6bb8ff}')&&css.includes('.item-card-ench-row.future{color:#666058}'),'CSS: активные/будущие строки заточки окрашены (#6bb8ff / #666058)');
  assert(css.includes('.item-card-ench.ench-low{color:#6fd3e8}')&&css.includes('.item-card-ench.ench-mid{color:#e7c15a}')&&css.includes('.item-card-ench.ench-high{color:#ff7a45}'),'CSS: бейдж заточки +1..+3 циан, +4..+7 золото, +8..+10 красно-оранжевый');
+ assert(css.includes('.item-card-weapon-mult{')&&css.includes('.item-card-set-bonus{')&&/\.item-card-set-bonus\{[^}]*white-space:normal[^}]*\}/.test(css)&&/\.item-card-set-bonus\{[^}]*line-height:1\.35[^}]*\}/.test(css),'CSS: множители оружия и перенос строки бонуса сета (white-space:normal, line-height:1.35)');
+ assert(css.includes('.item-card-set.collapsed .item-card-set-pieces')&&css.includes('.item-card-set-toggle{'),'CSS: секция сета сворачивается по клику на заголовок');
  const btn=(css.match(/\.item-card-btn\{[^}]*\}/)||[''])[0];
  assert(btn.includes('flex:1 1 0')&&btn.includes('min-height:36px'),'CSS: кнопки подвала равной ширины и min-height 36px');
  assert(css.includes('.item-card{')&&css.includes('overflow-wrap:anywhere')&&css.includes('.item-card-close{'),'CSS: карточка переносит длинный текст и имеет кнопку закрытия');
@@ -56,14 +58,17 @@ function newChar(w){
  assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('item-card-backdrop'),'клик по ячейке инвентаря открывает карточку на затемнённом backdrop');
  assert($('modal-backdrop').querySelector('.modal-window').classList.contains('item-card-window'),'модалка получает класс item-card-window');
  assert(q('#modal-body .item-card'),'внутри #modal-body рендерится .item-card');
- assert(q('.item-card-name').textContent==='[D] Кованый Кинжал','в шапке название с префиксом грейда');
- assert(q('.item-card-head-grade').textContent==='[D]'&&q('.skill-modal-head .grade-badge').textContent==='D','справа бейдж [D], на иконке сырой текст D');
+ assert(q('.item-card-name').textContent==='+4 Кованый Кинжал','в шапке название с уровнем заточки перед названием');
+ assert(q('.item-card-head-grade').textContent==='[D]'&&!q('.skill-modal-head .grade-badge')&&!q('.item-card-icon-box .grade-badge'),'справа единственный бейдж [D], на иконке бейджа грейда нет');
  assert(q('.item-card-sub').textContent.includes('Кинжал / Одноручное')&&q('.item-card-sub').textContent.includes('Ур. 10+'),'подзаголовок: тип/слот и требование Ур. 10+');
- assert(q('.item-card-ench').textContent==='+4'&&q('.item-card-ench').classList.contains('ench-mid'),'бейдж заточки +4 золотого цвета');
+ assert(q('.item-card-name .item-card-ench').textContent==='+4'&&q('.item-card-name .item-card-ench').classList.contains('ench-mid')&&!q('.item-card-icon-box .item-card-ench'),'уровень заточки +4 перед названием золотого цвета, без бейджа на иконке');
  const mainStat=q('.item-card-main-stat[data-stat="pAtk"]');
  assert(mainStat&&mainStat.textContent.includes('45')&&mainStat.textContent.includes('(35 +10)')&&!mainStat.querySelector('.icms-value').classList.contains('icms-break'),'основная характеристика: итог 45 и разбивка (35 +10)');
- assert(qa('.item-card-substat').length>=1&&q('.item-card-substat .ics-value').textContent.includes('%'),'вторичные характеристики с числовыми значениями');
- assert(q('.item-card-desc')&&!q('.item-card-desc').textContent.includes('Ф. атака: +35')&&!q('.item-card-desc').textContent.includes('Грейд: D')&&!q('.item-card-desc').textContent.includes('Заточка: +4'),'описание карточки не дублирует основные статы/грейд/заточку');
+ assert(!q('.item-card-main-stats').textContent.includes('М. атака'),'физическое оружие не показывает М. атаку при заточке');
+ const multRows=qa('.item-card-weapon-mult');
+ assert(multRows.length===2&&multRows[0].textContent.includes('Шанс крита (Кинжал):')&&multRows[0].textContent.includes('×1.40')&&multRows[1].textContent.includes('Скорость атаки (Кинжал):')&&multRows[1].textContent.includes('×1.20'),'множители крита и скорости атаки сразу под Ф. атакой');
+ assert(!q('.item-card-substats')||!/Сила крита|Ф\. атака:|Макс\. MP/.test(q('.item-card-substats').textContent),'пороговые бонусы заточки не дублируются в верхнем списке статов');
+ assert((!q('.item-card-desc')||(!q('.item-card-desc').textContent.includes('Ф. атака: +35')&&!q('.item-card-desc').textContent.includes('Грейд: D')&&!q('.item-card-desc').textContent.includes('Заточка: +4')&&!q('.item-card-desc').textContent.includes('Тип оружия:'))),'описание карточки не дублирует статы/грейд/заточку/тип оружия');
  assert(q('.item-card-enchant .item-card-section-title span').textContent==='Эффект модификации','секция «Эффект модификации»');
  assert(qa('.item-card-ench-row').length===7&&qa('.item-card-ench-row.active').length===1&&qa('.item-card-ench-row.future').length===6,'список +4..+10: активна только строка +4, остальные будущие');
  assert(!q('.item-card-set'),'у кинжала нет секции сета');
@@ -148,6 +153,10 @@ function newChar(w){
  assert(q('.item-card-set .item-card-section-title').textContent.includes('Бонус комплекта (5/5)'),'секция сета показывает прогресс (5/5)');
  assert(qa('.item-card-set-piece.owned').length===5&&qa('.item-card-set-piece.missing').length===0,'все 5 частей сета отмечены как надетые');
  assert(q('.item-card-set-bonus').classList.contains('active')&&q('.item-card-set-bonus').textContent.includes('Полный сет'),'при 5/5 бонус сета активен');
+ q('.item-card-set-toggle').click();
+ assert(q('.item-card-set').classList.contains('collapsed')&&q('.item-card-set-toggle').getAttribute('aria-expanded')==='false','клик по заголовку сета сворачивает список частей');
+ q('.item-card-set-toggle').click();
+ assert(!q('.item-card-set').classList.contains('collapsed')&&q('.item-card-set-toggle').getAttribute('aria-expanded')==='true','повторный клик разворачивает сет');
  w.closeModal();
  const heroUid=ev("state.equipped.helmet.uid");
  const heroId=ev("state.equipped.helmet.id");
@@ -189,7 +198,7 @@ function newChar(w){
  // Карточка свитка в лавке
  w.openShopVendor('wonder');w.switchShopTab('consumables');
  w.document.querySelector('.compact-item[data-offer-id="shop_scroll_d_weapon"]').click();
- assert(q('.item-card-name').textContent.includes('[D] Свиток заточки оружия (D)')&&q('.item-card-sub').textContent.includes('Свиток заточки / Оружие'),'карточка свитка заточки в лавке: грейд и тип/слот');
+ assert(q('.item-card-name').textContent.includes('Свиток заточки оружия (D)')&&q('.item-card-head-grade').textContent==='[D]'&&q('.item-card-sub').textContent.includes('Свиток заточки / Оружие'),'карточка свитка заточки в лавке: грейд-бейдж и тип/слот');
  w.closeModal();
 
  // Крафт: заблокировано, затем успешное создание
@@ -237,7 +246,8 @@ function newChar(w){
  w.openCharacter();w.switchCharTab('inventory');
  w.document.querySelector('.inv-cell[data-inv-key="u:u_en"]').click();
  assertEn('inventory weapon');
- assert(q('.item-card-name').textContent==='[D] Crafted Dagger'&&q('.item-card-sub').textContent.includes('Dagger / One-handed')&&q('.item-card-sub').textContent.includes('Lv. 10+'),'EN-шапка: название, тип/слот и уровень');
+ assert(q('.item-card-name').textContent==='+4 Crafted Dagger'&&q('.item-card-sub').textContent.includes('Dagger / One-handed')&&q('.item-card-sub').textContent.includes('Lv. 10+'),'EN-шапка: название с заточкой, тип/слот и уровень');
+ assert(qa('.item-card-weapon-mult').length===2&&qa('.item-card-weapon-mult')[0].textContent.includes('Crit chance (Dagger)')&&qa('.item-card-weapon-mult')[1].textContent.includes('Attack speed (Dagger)'),'EN: множители оружия переведены');
  assert(q('.item-card-enchant .item-card-section-title span').textContent==='Enchant Effects'&&q('.item-card-price').textContent.includes('Sale price'),'EN-подписи: Enchant Effects и Sale price');
  assert(q('.item-card-btn[data-card-action="equip"]').textContent==='Equip'&&q('.item-card-btn[data-card-action="sell"]').textContent==='Sell','EN-кнопки: Equip/Sell');
  w.closeModal();
