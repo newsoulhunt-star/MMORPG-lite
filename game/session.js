@@ -291,8 +291,6 @@ loginUser=user||L('Странник','Wanderer');
 state.nick=loginUser;
 saveState();
 renderHeader();
-const hint=document.querySelector('.login-hint');
-if(hint)hint.textContent=L('Вход выполнен: ','Signed in: ')+loginUser;
 if(passEl)passEl.value='';
 showToast(L('Добро пожаловать, ','Welcome, ')+loginUser+'!','success');
 enterGameAfterLogin();
@@ -317,8 +315,6 @@ invSelected=null;enchantSelected=null;shopSelectedOffer=null;shopVendor='wonder'
 characterReturnScreen='city';miningCooldownUntil=0;huntZone='forest';
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
-const hint=document.querySelector('.login-hint');
-if(hint)hint.textContent=L('Введите имя и пароль, чтобы сохранить героя в этом браузере','Enter a name and password to save your hero in this browser');
 const lu=document.getElementById('login-user');if(lu)lu.value='';
 const lp=document.getElementById('login-pass');if(lp)lp.value='';
 goToLogin();

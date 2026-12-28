@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<link rel="stylesheet" href="./style.css?v=54">
+<link rel="stylesheet" href="./style.css?v=55">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -251,13 +251,10 @@
 </div>
 <div class="login-card">
 <form id="login-form" class="login-form" onsubmit="submitLogin(event)">
-<label class="login-label" for="login-user">Логин</label>
-<input class="login-input" id="login-user" type="text" autocomplete="username" placeholder="Любой логин" maxlength="32">
-<label class="login-label" for="login-pass">Пароль</label>
-<input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="Любой пароль" maxlength="32">
+<input class="login-input" id="login-user" type="text" autocomplete="username" placeholder="Логин" aria-label="Логин" maxlength="32">
+<input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль" maxlength="32">
 <button class="btn login-btn" id="btn-login" type="submit">ВОЙТИ В МИР</button>
 </form>
-<div class="login-hint">Введите имя и пароль, чтобы сохранить героя в этом браузере</div>
 <button class="btn-secondary login-install-btn btn-install" id="btn-install-login" type="button" onclick="installPwa()" title="Установить приложение">📲 <span>Установить приложение</span></button>
 </div>
 </section>
@@ -577,7 +574,7 @@
 <script src="./data/mobs.js"></script>
 <script src="./data/quests.js"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n/base.js?v=50"></script>
+<script src="./i18n/base.js?v=55"></script>
 <script src="./i18n/zones.js"></script>
 <script src="./i18n/late.js"></script>
 <script src="./i18n/core.js?v=48"></script>
@@ -609,7 +606,7 @@
 <script src="./game/quests.js"></script>
 <script src="./game/economy.js"></script>
 <script src="./game/actions.js"></script>
-<script src="./game/session.js?v=54"></script>
+<script src="./game/session.js?v=55"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

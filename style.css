@@ -243,21 +243,19 @@ body.in-auth .container{max-width:none;width:100vw;height:100dvh;min-height:100d
 @keyframes logoGlow{0%,100%{filter:drop-shadow(0 2px 1px rgba(12,8,4,.9)) drop-shadow(0 0 12px rgba(255,205,100,.3))}50%{filter:drop-shadow(0 2px 1px rgba(12,8,4,.9)) drop-shadow(0 0 24px rgba(255,214,120,.72)) drop-shadow(0 0 42px rgba(212,175,55,.35))}}
 @keyframes subReveal{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
 @keyframes loginCardIn{0%{opacity:0;transform:translateY(14px) scale(.98)}100%{opacity:1;transform:none}}
-.login-card{position:relative;z-index:2;width:min(300px,calc(100vw - 32px));background:rgba(14,12,10,.82);border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:11px 14px 10px;box-shadow:0 18px 50px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,228,160,.08),0 0 36px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:stretch;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:loginCardIn .6s ease-out both}
+.login-card{position:relative;z-index:2;width:min(300px,calc(100vw - 32px));background:rgba(14,12,10,.82);border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:10px 14px 9px;box-shadow:0 18px 50px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,228,160,.08),0 0 36px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:stretch;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:loginCardIn .6s ease-out both}
 #screen-login.auth-cinematic .login-card{animation:authCardReveal .7s cubic-bezier(.22,1,.36,1) .65s both}
 #screen-login.auth-revealed .login-card{animation:none;opacity:1;transform:none}
 @keyframes authCardReveal{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
-.login-form{display:flex;flex-direction:column;gap:3px}
-.login-label{font-size:.5rem;color:#d9b56a;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-top:1px}
+.login-form{display:flex;flex-direction:column;gap:4px}
 .login-input{width:100%;background:rgba(10,8,6,.88);border:1px solid rgba(132,108,66,.55);border-radius:4px;color:#f0e8da;font-size:.68rem;padding:7px 9px;outline:none;transition:border-color .15s,box-shadow .15s,background-color .15s}
 .login-input::placeholder{color:#766a58}
 .login-input:focus{border-color:#d4af37;background:rgba(16,12,8,.94);box-shadow:0 0 0 2px rgba(212,175,55,.2),0 0 14px rgba(212,175,55,.16)}
-#screen-login .login-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;min-width:176px;min-height:37px;margin:8px auto 0;padding:9px 14px;background:linear-gradient(180deg,#614a28 0%,#3d2d18 48%,#24190d 100%);color:#ffe9ae;border:1px solid #d4af37;border-radius:4px;font-family:"Palatino Linotype","Book Antiqua",Georgia,"Times New Roman",serif;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 0 0 1px rgba(19,12,5,.95),0 0 0 2px rgba(212,175,55,.42),0 0 18px rgba(212,175,55,.28),inset 0 1px 0 rgba(255,235,178,.24),inset 0 -1px 0 rgba(0,0,0,.55);cursor:pointer;transition:transform .1s ease,filter .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+#screen-login .login-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;min-width:176px;min-height:37px;margin:7px auto 0;padding:9px 14px;background:linear-gradient(180deg,#614a28 0%,#3d2d18 48%,#24190d 100%);color:#ffe9ae;border:1px solid #d4af37;border-radius:4px;font-family:"Palatino Linotype","Book Antiqua",Georgia,"Times New Roman",serif;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 0 0 1px rgba(19,12,5,.95),0 0 0 2px rgba(212,175,55,.42),0 0 18px rgba(212,175,55,.28),inset 0 1px 0 rgba(255,235,178,.24),inset 0 -1px 0 rgba(0,0,0,.55);cursor:pointer;transition:transform .1s ease,filter .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
 #screen-login .login-btn::after{content:'';position:absolute;top:-25%;bottom:-25%;left:-55%;width:34%;background:linear-gradient(105deg,transparent 0%,rgba(255,244,196,.1) 28%,rgba(255,246,208,.7) 50%,rgba(255,244,196,.1) 72%,transparent 100%);transform:skewX(-22deg);animation:loginBtnShine 4s ease-in-out infinite;pointer-events:none}
 #screen-login .login-btn:hover:not(:disabled){background:linear-gradient(180deg,#6d532d 0%,#49361d 48%,#2c1f10 100%);filter:brightness(1.08);box-shadow:0 0 0 1px rgba(19,12,5,.95),0 0 0 2px rgba(212,175,55,.62),0 0 24px rgba(255,208,96,.38),inset 0 1px 0 rgba(255,235,178,.3),inset 0 -1px 0 rgba(0,0,0,.55)}
 #screen-login .login-btn:active{transform:scale(.97)}
 @keyframes loginBtnShine{0%{left:-55%}24%{left:135%}100%{left:135%}}
-.login-hint{font-size:.5rem;color:#a79b88;text-align:center;line-height:1.3;margin-top:6px}
 body.in-auth .auth-mute-fab,body.in-auth .lang-fab{background:rgba(14,12,10,.78);border-color:rgba(212,175,55,.48);backdrop-filter:blur(4px)}
 @media (prefers-reduced-motion:reduce){
  .login-bg-img,.login-sword-glow,.login-sparks span,.login-title,.login-subtitle,.login-card,#screen-login.auth-cinematic .login-card,#screen-login .login-btn::after,
@@ -272,13 +270,12 @@ body.in-auth .auth-mute-fab,body.in-auth .lang-fab{background:rgba(14,12,10,.78)
  .splash-rune-btn:active{transform:none}
 }
 .btn-install{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;letter-spacing:.3px}
-.login-install-btn{width:100%;margin-top:6px;padding:5px 8px;font-size:.55rem;border-color:rgba(212,175,55,.45);color:#d8b96f;background:rgba(20,16,12,.55)}
+.login-install-btn{width:100%;margin-top:5px;padding:5px 8px;font-size:.55rem;border-color:rgba(212,175,55,.45);color:#d8b96f;background:rgba(20,16,12,.55)}
 .login-install-btn:hover:not(:disabled){border-color:#d4af37;color:#ffe6a6}
 @media (max-height:520px){
  .login-card{padding:9px 12px 8px}
  .login-input{padding:6px 8px}
  #screen-login .login-btn{min-height:34px;padding:7px 12px}
- .login-hint{margin-top:4px}
  .login-install-btn{margin-top:4px;padding:4px 7px}
 }
 /* ============ SCREENS ============ */
