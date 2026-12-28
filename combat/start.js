@@ -262,7 +262,7 @@ scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
 if(combat.bossMechanic)tickBossMechanic();
 const livingEnemies=combat.enemies.some(e=>e.hp>0);
 const playerAlive=player&&player.hp>0;
-if(!livingEnemies){if(combat.playerPending&&typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast(true);endCombatVictory();return}
+if(!livingEnemies){if(combat.playerPending&&typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast();endCombatVictory();return}
 if(!playerAlive){endCombatDefeat();return}
 updateCombatBars();
 updateCombatCast();

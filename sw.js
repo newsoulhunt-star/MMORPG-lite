@@ -1,5 +1,5 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v61';
+const SW_CACHE='old-city-shell-v62';
 const SW_SHELL=[
  './',
  './index.html',
@@ -24,11 +24,11 @@ const SW_SHELL=[
  './sound.js?v=54',
  './combat/core.js',
  './combat/abilities.js',
- './combat/start.js?v=61',
- './combat/cast.js?v=61',
+ './combat/start.js?v=62',
+ './combat/cast.js?v=62',
  './combat/strike.js',
  './combat/offline.js',
- './combat/end.js?v=61',
+ './combat/end.js?v=62',
  './combat/boss.js',
  './ui/hud.js?v=51',
  './ui/inventory.js?v=59',

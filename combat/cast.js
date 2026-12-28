@@ -176,25 +176,18 @@ if(sk.id==='hh_ambush'&&(mech.ambushCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.
 state.skillCooldowns[sk.id]=Math.round(cdMs);
 saveState();
 }
-function cancelPendingPlayerCast(refundCooldown){
+function cancelPendingPlayerCast(){
 if(!combat)return;
-const pending=combat.playerPending;
 combat.playerPending=null;
-let refunded=false;
-if(refundCooldown&&pending&&pending.sk&&pending.sk.cd>0&&state.skillCooldowns&&state.skillCooldowns[pending.sk.id]!=null){
- delete state.skillCooldowns[pending.sk.id];
- refunded=true;
-}
 if(typeof updateCombatCast==='function')updateCombatCast();
 if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
-if(refunded)saveState();
 }
 function executePlayerAutoAction(){
 if(!combat||combat.finished)return;
 const player=combat.allies.find(a=>a.isPlayer);
 if(!player||player.hp<=0)return;
 if(!combat.enemies.some(e=>e.hp>0)){
- if(combat.playerPending)cancelPendingPlayerCast(true);
+ if(combat.playerPending)cancelPendingPlayerCast();
  else{updateCombatCast();updateCombatSkillbar()}
  return;
 }
