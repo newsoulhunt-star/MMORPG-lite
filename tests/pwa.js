@@ -22,7 +22,7 @@ assert(/<body[\s\S]*navigator\.serviceWorker\.register\('\.\/sw\.js'\)[\s\S]*<\/
 assert(/\/\^https\?:\$\/\.test\(location\.protocol\)/.test(html),'регистрация SW только по http(s)');
 assert(!game.includes("serviceWorker.register("),'регистрация SW только в index.html, без дубля в game.js');
 assert(html.includes('btn-install-login')&&html.includes('id="screen-splash"'),'кнопка установки на экране входа и сплэш-прелоадер');
-assert(html.includes('class="splash-bg-img" src="./splash-bg.webp"')&&html.includes('class="splash-progress-bar"')&&html.includes('id="btn-splash-start"'),'сплэш: фон splash-bg.webp, прогресс-бар и рунная кнопка');
+assert(html.includes('class="splash-bg-img" src="./splash-bg.webp"')&&html.includes('id="btn-splash-start"')&&html.includes('splash-rune-ornament-svg')&&!html.includes('splash-progress-bar'),'сплэш: фон splash-bg.webp, рунная печать с орнаментом без прогресс-бара');
 assert(html.includes('class="login-bg-img" src="./login-bg.webp"')&&html.includes('CROWN OF ASHES')&&html.includes('CHRONICLE I: NEW DAWN')&&html.includes('ВОЙТИ В МИР'),'эпичный логин-скрин с login-bg.webp и логотипом Crown of Ashes в index.html');
 assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
 assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
@@ -74,7 +74,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v53','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v54','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u.split('?')[0]),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

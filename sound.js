@@ -92,13 +92,22 @@ menuMusicAudio.volume=MENU_MUSIC_VOLUME;
 }catch(e){menuMusicAudio=null}
 return menuMusicAudio;
 }
-function startMenuMusic(){
-if(soundMuted||!isAuthMusicScreen())return;
-const a=getMenuMusicAudio();if(!a)return;
+function isStoredMuted(){
+try{return localStorage.getItem(MUTE_KEY)==='1'}catch(e){return soundMuted}
+}
+function playLoginMusic(){
+if(soundMuted||isStoredMuted())return null;
+const a=getMenuMusicAudio();if(!a)return null;
 try{
+a.muted=false;
 a.volume=MENU_MUSIC_VOLUME;
 if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
 }catch(e){}
+return a;
+}
+function startMenuMusic(){
+if(soundMuted||!isAuthMusicScreen())return;
+playLoginMusic();
 }
 function stopMenuMusic(){
 if(!menuMusicAudio)return;

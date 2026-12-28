@@ -10,7 +10,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(ev('currentScreen')==='splash','init shows splash preloader first');
  assert(w.document.body.classList.contains('in-auth'),'in-auth on splash');
  assert($('screen-splash').classList.contains('active')&&!$('screen-login').classList.contains('active'),'splash active, login waits');
- assert(q('#screen-splash .splash-bg-img')&&q('#screen-splash .splash-logo')&&q('#screen-splash .splash-progress-bar')&&q('#screen-splash .splash-rune-btn'),'splash art, Crown of Ashes logo, progress bar and rune button present');
+ assert(q('#screen-splash .splash-bg-img')&&q('#screen-splash .splash-logo')&&q('#screen-splash .splash-rune-btn')&&q('#screen-splash .splash-rune-ornament-svg')&&!q('#screen-splash .splash-progress-bar'),'splash art, Crown of Ashes logo, rune seal with ornament and no progress bar present');
  w.goToLogin();
  assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active') && !$('screen-splash').classList.contains('active'),'goToLogin shows login and dismisses splash');
  assert(q('#screen-login .login-bg-img')&&q('#screen-login .login-logo')&&q('#screen-login .login-card'),'fullscreen login art, Crown of Ashes logo and login card on top');

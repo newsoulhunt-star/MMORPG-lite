@@ -12,11 +12,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<link rel="stylesheet" href="./style.css?v=53">
+<link rel="stylesheet" href="./style.css?v=54">
 </head>
 <body class="in-auth">
 <div class="container">
-<section id="screen-splash" class="screen splash-screen active" onclick="splashStartClick(event)">
+<section id="screen-splash" class="screen splash-screen active" onclick="splashStartClick(event)" ontouchend="splashTouchEnd(event)">
 <div class="splash-bg" aria-hidden="true">
 <img class="splash-bg-img" src="./splash-bg.webp" alt="">
 <div class="splash-moon-glow"></div>
@@ -29,14 +29,8 @@
 <div class="splash-subtitle"><span class="chronicle-line" aria-hidden="true"></span><span class="splash-sub-text">CHRONICLE I: NEW DAWN</span><span class="chronicle-line" aria-hidden="true"></span></div>
 </div>
 <div class="splash-center">
-<div class="splash-progress-wrap">
-<div class="splash-progress-label" id="splash-progress-label">Загрузка мира... 0%</div>
-<div class="splash-progress-bar" id="splash-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Загрузка мира">
-<span class="splash-progress-fill" id="splash-progress-fill"><span class="splash-progress-ember" id="splash-progress-ember" aria-hidden="true"></span></span>
-</div>
-</div>
 <div class="splash-start-wrap">
-<button class="splash-rune-btn" id="btn-splash-start" type="button" disabled aria-label="Начать" title="Нажмите, чтобы начать" onpointerdown="splashPointerDown(event)">
+<button class="splash-rune-btn" id="btn-splash-start" type="button" disabled aria-label="Начать" title="Нажмите, чтобы начать" onpointerdown="splashPointerDown(event)" onclick="splashStartClick(event)" ontouchend="splashTouchEnd(event)">
 <div class="splash-rune-aura" aria-hidden="true"></div>
 <div class="splash-rune-layer splash-rune-layer-glow" aria-hidden="true"></div>
 <div class="splash-rune-layer splash-rune-layer-base" aria-hidden="true">
@@ -97,48 +91,143 @@
 <circle cx="60" cy="60" r="29.2" class="splash-rune-bronze-inner"/>
 <circle cx="60" cy="60" r="27" class="splash-rune-core"/>
 <g class="splash-rune-relief">
-<circle cx="60" cy="60" r="18.5"/>
-<path d="M60 43 L75 60 L60 77 L45 60 Z"/>
-<path d="M60 49 L69 60 L60 71 L51 60 Z"/>
-<path d="M60 53.5 L60 66.5 M53.5 60 L66.5 60"/>
-<circle cx="60" cy="60" r="3"/>
+<circle cx="60" cy="60" r="21.5"/>
+<circle cx="60" cy="60" r="17.5"/>
+<path d="M60 33.5 V37.5 M60 82.5 V86.5 M33.5 60 H37.5 M82.5 60 H86.5"/>
 </g>
 </svg>
 </div>
 <div class="splash-rune-layer splash-rune-layer-outer" aria-hidden="true">
 <svg class="splash-rune-orbit-svg" viewBox="0 0 120 120" focusable="false">
-<defs><path id="splashRuneOrbitOuter" d="M60,60 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"/></defs>
 <circle cx="60" cy="60" r="48" class="splash-rune-track"/>
-<text class="splash-rune-glyphs splash-rune-glyphs-outer" textLength="301.6" lengthAdjust="spacing" dominant-baseline="central"><textPath href="#splashRuneOrbitOuter" startOffset="0">ᚠ•ᚢ•ᚦ•ᚨ•ᚱ•ᚲ•ᚷ•ᚹ•ᚺ•ᚾ•ᛁ•ᛃ•ᛇ•ᛈ•ᛉ•ᛊ•ᛏ•ᛒ•ᛖ•ᛗ•ᛚ•ᛜ•ᛞ•ᛟ•</textPath></text>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="0" cx="60" cy="12.0" r="0.65" transform="rotate(7.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="1" cx="60" cy="12.0" r="0.65" transform="rotate(22.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="2" cx="60" cy="12.0" r="0.65" transform="rotate(37.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="3" cx="60" cy="12.0" r="0.65" transform="rotate(52.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="4" cx="60" cy="12.0" r="0.65" transform="rotate(67.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="5" cx="60" cy="12.0" r="0.65" transform="rotate(82.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="6" cx="60" cy="12.0" r="0.65" transform="rotate(97.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="7" cx="60" cy="12.0" r="0.65" transform="rotate(112.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="8" cx="60" cy="12.0" r="0.65" transform="rotate(127.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="9" cx="60" cy="12.0" r="0.65" transform="rotate(142.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="10" cx="60" cy="12.0" r="0.65" transform="rotate(157.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="11" cx="60" cy="12.0" r="0.65" transform="rotate(172.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="12" cx="60" cy="12.0" r="0.65" transform="rotate(187.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="13" cx="60" cy="12.0" r="0.65" transform="rotate(202.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="14" cx="60" cy="12.0" r="0.65" transform="rotate(217.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="15" cx="60" cy="12.0" r="0.65" transform="rotate(232.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="16" cx="60" cy="12.0" r="0.65" transform="rotate(247.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="17" cx="60" cy="12.0" r="0.65" transform="rotate(262.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="18" cx="60" cy="12.0" r="0.65" transform="rotate(277.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="19" cx="60" cy="12.0" r="0.65" transform="rotate(292.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="20" cx="60" cy="12.0" r="0.65" transform="rotate(307.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="21" cx="60" cy="12.0" r="0.65" transform="rotate(322.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="22" cx="60" cy="12.0" r="0.65" transform="rotate(337.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-outer" data-ring="outer" data-rune-index="23" cx="60" cy="12.0" r="0.65" transform="rotate(352.5 60 60)"/>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="0" x="60" y="12.0" transform="rotate(0 60 60)" text-anchor="middle" dominant-baseline="central">ᚠ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="1" x="60" y="12.0" transform="rotate(15 60 60)" text-anchor="middle" dominant-baseline="central">ᚢ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="2" x="60" y="12.0" transform="rotate(30 60 60)" text-anchor="middle" dominant-baseline="central">ᚦ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="3" x="60" y="12.0" transform="rotate(45 60 60)" text-anchor="middle" dominant-baseline="central">ᚨ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="4" x="60" y="12.0" transform="rotate(60 60 60)" text-anchor="middle" dominant-baseline="central">ᚱ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="5" x="60" y="12.0" transform="rotate(75 60 60)" text-anchor="middle" dominant-baseline="central">ᚲ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="6" x="60" y="12.0" transform="rotate(90 60 60)" text-anchor="middle" dominant-baseline="central">ᚷ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="7" x="60" y="12.0" transform="rotate(105 60 60)" text-anchor="middle" dominant-baseline="central">ᚹ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="8" x="60" y="12.0" transform="rotate(120 60 60)" text-anchor="middle" dominant-baseline="central">ᚺ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="9" x="60" y="12.0" transform="rotate(135 60 60)" text-anchor="middle" dominant-baseline="central">ᚾ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="10" x="60" y="12.0" transform="rotate(150 60 60)" text-anchor="middle" dominant-baseline="central">ᛁ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="11" x="60" y="12.0" transform="rotate(165 60 60)" text-anchor="middle" dominant-baseline="central">ᛃ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="12" x="60" y="12.0" transform="rotate(180 60 60)" text-anchor="middle" dominant-baseline="central">ᛇ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="13" x="60" y="12.0" transform="rotate(195 60 60)" text-anchor="middle" dominant-baseline="central">ᛈ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="14" x="60" y="12.0" transform="rotate(210 60 60)" text-anchor="middle" dominant-baseline="central">ᛉ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="15" x="60" y="12.0" transform="rotate(225 60 60)" text-anchor="middle" dominant-baseline="central">ᛊ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="16" x="60" y="12.0" transform="rotate(240 60 60)" text-anchor="middle" dominant-baseline="central">ᛏ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="17" x="60" y="12.0" transform="rotate(255 60 60)" text-anchor="middle" dominant-baseline="central">ᛒ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="18" x="60" y="12.0" transform="rotate(270 60 60)" text-anchor="middle" dominant-baseline="central">ᛖ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="19" x="60" y="12.0" transform="rotate(285 60 60)" text-anchor="middle" dominant-baseline="central">ᛗ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="20" x="60" y="12.0" transform="rotate(300 60 60)" text-anchor="middle" dominant-baseline="central">ᛚ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="21" x="60" y="12.0" transform="rotate(315 60 60)" text-anchor="middle" dominant-baseline="central">ᛜ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="22" x="60" y="12.0" transform="rotate(330 60 60)" text-anchor="middle" dominant-baseline="central">ᛞ</text>
+<text class="splash-rune-glyph splash-rune-glyph-outer" data-ring="outer" data-rune-index="23" x="60" y="12.0" transform="rotate(345 60 60)" text-anchor="middle" dominant-baseline="central">ᛟ</text>
 </svg>
 </div>
 <div class="splash-rune-layer splash-rune-layer-inner" aria-hidden="true">
 <svg class="splash-rune-orbit-svg" viewBox="0 0 120 120" focusable="false">
-<defs><path id="splashRuneOrbitInner" d="M60,60 m-36.5,0 a36.5,36.5 0 1,1 73,0 a36.5,36.5 0 1,1 -73,0"/></defs>
-<circle cx="60" cy="60" r="36.4" class="splash-rune-track"/>
-<text class="splash-rune-glyphs splash-rune-glyphs-inner" textLength="229.3" lengthAdjust="spacing" dominant-baseline="central"><textPath href="#splashRuneOrbitInner" startOffset="0">ᛟ•ᛞ•ᛜ•ᛚ•ᛗ•ᛖ•ᛒ•ᛏ•ᛊ•ᛉ•ᛈ•ᛇ•ᛃ•ᛁ•ᚾ•ᚺ•ᚹ•ᚷ•ᚲ•ᚱ•ᚨ•ᚦ•ᚢ•ᚠ•</textPath></text>
+<circle cx="60" cy="60" r="36.5" class="splash-rune-track"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="0" cx="60" cy="23.5" r="0.65" transform="rotate(7.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="1" cx="60" cy="23.5" r="0.65" transform="rotate(22.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="2" cx="60" cy="23.5" r="0.65" transform="rotate(37.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="3" cx="60" cy="23.5" r="0.65" transform="rotate(52.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="4" cx="60" cy="23.5" r="0.65" transform="rotate(67.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="5" cx="60" cy="23.5" r="0.65" transform="rotate(82.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="6" cx="60" cy="23.5" r="0.65" transform="rotate(97.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="7" cx="60" cy="23.5" r="0.65" transform="rotate(112.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="8" cx="60" cy="23.5" r="0.65" transform="rotate(127.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="9" cx="60" cy="23.5" r="0.65" transform="rotate(142.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="10" cx="60" cy="23.5" r="0.65" transform="rotate(157.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="11" cx="60" cy="23.5" r="0.65" transform="rotate(172.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="12" cx="60" cy="23.5" r="0.65" transform="rotate(187.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="13" cx="60" cy="23.5" r="0.65" transform="rotate(202.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="14" cx="60" cy="23.5" r="0.65" transform="rotate(217.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="15" cx="60" cy="23.5" r="0.65" transform="rotate(232.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="16" cx="60" cy="23.5" r="0.65" transform="rotate(247.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="17" cx="60" cy="23.5" r="0.65" transform="rotate(262.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="18" cx="60" cy="23.5" r="0.65" transform="rotate(277.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="19" cx="60" cy="23.5" r="0.65" transform="rotate(292.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="20" cx="60" cy="23.5" r="0.65" transform="rotate(307.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="21" cx="60" cy="23.5" r="0.65" transform="rotate(322.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="22" cx="60" cy="23.5" r="0.65" transform="rotate(337.5 60 60)"/>
+<circle class="splash-rune-glyph-dot splash-rune-glyph-dot-inner" data-ring="inner" data-rune-index="23" cx="60" cy="23.5" r="0.65" transform="rotate(352.5 60 60)"/>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="0" x="60" y="23.5" transform="rotate(0 60 60)" text-anchor="middle" dominant-baseline="central">ᛟ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="1" x="60" y="23.5" transform="rotate(15 60 60)" text-anchor="middle" dominant-baseline="central">ᛞ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="2" x="60" y="23.5" transform="rotate(30 60 60)" text-anchor="middle" dominant-baseline="central">ᛜ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="3" x="60" y="23.5" transform="rotate(45 60 60)" text-anchor="middle" dominant-baseline="central">ᛚ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="4" x="60" y="23.5" transform="rotate(60 60 60)" text-anchor="middle" dominant-baseline="central">ᛗ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="5" x="60" y="23.5" transform="rotate(75 60 60)" text-anchor="middle" dominant-baseline="central">ᛖ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="6" x="60" y="23.5" transform="rotate(90 60 60)" text-anchor="middle" dominant-baseline="central">ᛒ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="7" x="60" y="23.5" transform="rotate(105 60 60)" text-anchor="middle" dominant-baseline="central">ᛏ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="8" x="60" y="23.5" transform="rotate(120 60 60)" text-anchor="middle" dominant-baseline="central">ᛊ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="9" x="60" y="23.5" transform="rotate(135 60 60)" text-anchor="middle" dominant-baseline="central">ᛉ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="10" x="60" y="23.5" transform="rotate(150 60 60)" text-anchor="middle" dominant-baseline="central">ᛈ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="11" x="60" y="23.5" transform="rotate(165 60 60)" text-anchor="middle" dominant-baseline="central">ᛇ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="12" x="60" y="23.5" transform="rotate(180 60 60)" text-anchor="middle" dominant-baseline="central">ᛃ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="13" x="60" y="23.5" transform="rotate(195 60 60)" text-anchor="middle" dominant-baseline="central">ᛁ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="14" x="60" y="23.5" transform="rotate(210 60 60)" text-anchor="middle" dominant-baseline="central">ᚾ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="15" x="60" y="23.5" transform="rotate(225 60 60)" text-anchor="middle" dominant-baseline="central">ᚺ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="16" x="60" y="23.5" transform="rotate(240 60 60)" text-anchor="middle" dominant-baseline="central">ᚹ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="17" x="60" y="23.5" transform="rotate(255 60 60)" text-anchor="middle" dominant-baseline="central">ᚷ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="18" x="60" y="23.5" transform="rotate(270 60 60)" text-anchor="middle" dominant-baseline="central">ᚲ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="19" x="60" y="23.5" transform="rotate(285 60 60)" text-anchor="middle" dominant-baseline="central">ᚱ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="20" x="60" y="23.5" transform="rotate(300 60 60)" text-anchor="middle" dominant-baseline="central">ᚨ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="21" x="60" y="23.5" transform="rotate(315 60 60)" text-anchor="middle" dominant-baseline="central">ᚦ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="22" x="60" y="23.5" transform="rotate(330 60 60)" text-anchor="middle" dominant-baseline="central">ᚢ</text>
+<text class="splash-rune-glyph splash-rune-glyph-inner" data-ring="inner" data-rune-index="23" x="60" y="23.5" transform="rotate(345 60 60)" text-anchor="middle" dominant-baseline="central">ᚠ</text>
 </svg>
 </div>
-<div class="splash-rune-layer splash-rune-layer-crystal" aria-hidden="true">
-<div class="splash-rune-crystal-halo"></div>
-<svg class="splash-rune-crystal-art" viewBox="0 0 120 120" focusable="false">
+<div class="splash-rune-layer splash-rune-layer-ornament" aria-hidden="true">
+<div class="splash-rune-ornament-halo"></div>
+<svg class="splash-rune-ornament-svg" viewBox="0 0 120 120" focusable="false">
 <defs>
-<linearGradient id="splashCrystalGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6df9e"/><stop offset="45%" stop-color="#b58c3c"/><stop offset="100%" stop-color="#6f5526"/></linearGradient>
-<linearGradient id="splashCrystalLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f7fa"/><stop offset="100%" stop-color="#4fc3f7"/></linearGradient>
-<linearGradient id="splashCrystalMid" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4fc3f7"/><stop offset="100%" stop-color="#0288d1"/></linearGradient>
-<linearGradient id="splashCrystalDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0288d1"/><stop offset="100%" stop-color="#01579b"/></linearGradient>
+<radialGradient id="splashOrnamentGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e0f7ff" stop-opacity=".92"/><stop offset="38%" stop-color="#80d8ff" stop-opacity=".58"/><stop offset="72%" stop-color="#4fc3f7" stop-opacity=".24"/><stop offset="100%" stop-color="#0288d1" stop-opacity="0"/></radialGradient>
+<linearGradient id="splashOrnamentLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="42%" stop-color="#80d8ff"/><stop offset="100%" stop-color="#4fc3f7"/></linearGradient>
 </defs>
-<polygon class="splash-crystal-frame" points="60,35.8 70.8,48.4 72.4,65.2 60,84.4 47.6,65.2 49.2,48.4"/>
-<polygon class="splash-crystal-body" points="60,39.5 68.5,50 69.5,63.5 60,80.5 50.5,63.5 51.5,50"/>
-<polygon class="splash-crystal-table" points="60,48 64.5,53 65,62 60,71 55,62 55.5,53"/>
-<polygon class="splash-crystal-light" points="60,39.5 51.5,50 55.5,53 60,48"/>
-<polygon class="splash-crystal-mid" points="60,39.5 60,48 64.5,53 68.5,50"/>
-<polygon class="splash-crystal-mid" points="51.5,50 55.5,53 55,62 50.5,63.5"/>
-<polygon class="splash-crystal-dark" points="68.5,50 69.5,63.5 65,62 64.5,53"/>
-<polygon class="splash-crystal-mid" points="50.5,63.5 55,62 60,71 60,80.5"/>
-<polygon class="splash-crystal-dark" points="60,71 65,62 69.5,63.5 60,80.5"/>
-<polygon class="splash-crystal-highlight" points="60,41.2 54.6,48.9 56.6,50.3 60,46.2"/>
-<polygon class="splash-crystal-spark" points="60,54 61.2,58.5 60,64 58.8,58.5"/>
+<circle class="splash-ornament-bloom" cx="60" cy="60" r="26" fill="url(#splashOrnamentGlow)"/>
+<g class="splash-ornament-sigil">
+<circle class="splash-ornament-ring" cx="60" cy="60" r="24.5"/>
+<circle class="splash-ornament-ring splash-ornament-ring-inner" cx="60" cy="60" r="20.5"/>
+<polygon class="splash-ornament-star" points="60,36.5 68.2,51.8 83.5,60 68.2,68.2 60,83.5 51.8,68.2 36.5,60 51.8,51.8"/>
+<rect class="splash-ornament-square" x="45.4" y="45.4" width="29.2" height="29.2"/>
+<rect class="splash-ornament-square splash-ornament-square-alt" x="45.4" y="45.4" width="29.2" height="29.2" transform="rotate(45 60 60)"/>
+<path class="splash-ornament-ray" d="M60 35.5 L60 44 M60 76 L60 84.5 M35.5 60 L44 60 M76 60 L84.5 60 M42.7 42.7 L48.7 48.7 M71.3 71.3 L77.3 77.3 M77.3 42.7 L71.3 48.7 M48.7 71.3 L42.7 77.3"/>
+<path class="splash-ornament-weave" d="M52 47.5 L72.5 68 M68 47.5 L47.5 68 M60 50.5 L69.5 60 L60 69.5 L50.5 60 Z"/>
+<circle class="splash-ornament-core-ring" cx="60" cy="60" r="7.6"/>
+<path class="splash-ornament-core-sign" d="M60 54 L63.2 60 L60 66 L56.8 60 Z M60 56.4 L60 63.6 M57.6 59 L62.4 61"/>
+</g>
+<g class="splash-ornament-glyphs">
+<text x="60" y="46.7" text-anchor="middle" dominant-baseline="central">ᚠ</text>
+<text x="73.3" y="60" text-anchor="middle" dominant-baseline="central">ᚢ</text>
+<text x="60" y="73.3" text-anchor="middle" dominant-baseline="central">ᚦ</text>
+<text x="46.7" y="60" text-anchor="middle" dominant-baseline="central">ᚨ</text>
+</g>
 </svg>
 </div>
 <div class="splash-rune-flash" aria-hidden="true"></div>
@@ -498,7 +587,7 @@
 <script src="./state/derived.js"></script>
 <script src="./state/describe.js?v=46"></script>
 <script src="./state/init.js"></script>
-<script src="./sound.js?v=48"></script>
+<script src="./sound.js?v=54"></script>
 <script src="./combat/core.js"></script>
 <script src="./combat/abilities.js"></script>
 <script src="./combat/start.js"></script>
@@ -520,7 +609,7 @@
 <script src="./game/quests.js"></script>
 <script src="./game/economy.js"></script>
 <script src="./game/actions.js"></script>
-<script src="./game/session.js?v=53"></script>
+<script src="./game/session.js?v=54"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

@@ -1,9 +1,9 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v53';
+const SW_CACHE='old-city-shell-v54';
 const SW_SHELL=[
  './',
  './index.html',
- './style.css?v=53',
+ './style.css?v=54',
  './splash-bg.webp',
  './login-bg.webp',
  './data.js',
@@ -21,7 +21,7 @@ const SW_SHELL=[
  './state/derived.js',
  './state/describe.js?v=46',
  './state/init.js',
- './sound.js?v=48',
+ './sound.js?v=54',
  './combat/core.js',
  './combat/abilities.js',
  './combat/start.js',
@@ -43,7 +43,7 @@ const SW_SHELL=[
  './game/quests.js',
  './game/economy.js',
  './game/actions.js',
- './game/session.js?v=53',
+ './game/session.js?v=54',
  './game/pwa.js',
  './loginmusic.ogg',
  './maintownmusic.ogg',

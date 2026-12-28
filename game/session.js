@@ -21,7 +21,9 @@ let splashForcedDone=false;
 let splashRafId=null;
 let splashSafetyTimer=null;
 let splashExitTimer=null;
+let splashFlashTimer=null;
 let splashAssetTimers=[];
+let splashRuneCache=null;
 function easeOutCubic(v){const x=Math.max(0,Math.min(1,v));return 1-Math.pow(1-x,3)}
 function isSplashImage(src){return /\.(webp|png|jpe?g|gif|avif|svg)(?:[?#].*)?$/i.test(src)}
 function preloadSplashAsset(src){
@@ -59,24 +61,47 @@ splashRafId=null;
 }
 if(splashSafetyTimer){clearTimeout(splashSafetyTimer);splashSafetyTimer=null}
 if(splashExitTimer){clearTimeout(splashExitTimer);splashExitTimer=null}
+if(splashFlashTimer){clearTimeout(splashFlashTimer);splashFlashTimer=null}
 splashAssetTimers.forEach(t=>clearTimeout(t));splashAssetTimers=[];
 }
 function refreshSplashText(){
-const label=document.getElementById('splash-progress-label');
-if(label)label.textContent=L('Загрузка мира... ','Loading world... ')+splashCurrentPercent+'%';
-const bar=document.getElementById('splash-progress-bar');
-if(bar){bar.setAttribute('aria-valuenow',String(splashCurrentPercent));bar.setAttribute('aria-label',L('Загрузка мира','Loading world'))}
+const btn=document.getElementById('btn-splash-start');
+if(btn){
+btn.setAttribute('aria-label',L('Начать','Start'));
+btn.title=L('Нажмите, чтобы начать','Tap to start');
+}
+}
+function getSplashRuneNodes(){
+if(splashRuneCache)return splashRuneCache;
+const nodes=[];
+if(typeof document!=='undefined'){
+const list=document.querySelectorAll('#screen-splash .splash-rune-glyph[data-rune-index],#screen-splash .splash-rune-glyph-dot[data-rune-index]');
+list.forEach(el=>{
+const idx=parseInt(el.getAttribute('data-rune-index'),10)||0;
+nodes.push({el,threshold:(idx+1)/24,lit:false});
+});
+}
+splashRuneCache=nodes;
+return nodes;
+}
+function applySplashSealProgress(v){
+const p=Math.max(0,Math.min(1,Number(v)||0));
+const val=String(Math.round(p*1000)/1000);
+const splash=document.getElementById('screen-splash');
+if(splash)splash.style.setProperty('--splash-progress',val);
+const btn=document.getElementById('btn-splash-start');
+if(btn)btn.style.setProperty('--splash-progress',val);
+getSplashRuneNodes().forEach(n=>{
+const lit=p+1e-6>=n.threshold;
+if(n.lit!==lit){n.lit=lit;n.el.classList.toggle('lit',lit)}
+});
 }
 function setSplashProgress(visual,force100){
 const raw=force100?1:Math.max(0,visual);
 const v=Math.min(1,raw);
 displayProgress=raw;
 splashCurrentPercent=force100?100:Math.min(99,Math.floor(v*100+1e-6));
-const fill=document.getElementById('splash-progress-fill');
-if(fill)fill.style.width=force100?'100%':(v*100).toFixed(2)+'%';
-const bar=document.getElementById('splash-progress-bar');
-if(bar)bar.setAttribute('aria-valuenow',String(splashCurrentPercent));
-refreshSplashText();
+applySplashSealProgress(v);
 }
 function finishSplashLoading(){
 if(splashReady||splashLeaving)return;
@@ -86,10 +111,8 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 const btn=document.getElementById('btn-splash-start');
 setSplashProgress(1,true);
-const fill=document.getElementById('splash-progress-fill');
-if(fill)fill.classList.add('done');
+if(btn){btn.disabled=false;btn.classList.remove('burst')}
 if(splash)splash.classList.add('splash-ready');
-if(btn)btn.disabled=false;
 }
 function updateSplashProgress(now){
 if(typeof currentScreen!=='undefined'&&currentScreen!=='splash')return;
@@ -124,7 +147,6 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('splash-ready','leaving');
 const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
-const fill=document.getElementById('splash-progress-fill');if(fill)fill.classList.remove('done');
 if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
 setSplashProgress(0,false);
 updateSplashProgress(splashStartAt);
@@ -145,7 +167,6 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('active','leaving','splash-ready');
 const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
-const fill=document.getElementById('splash-progress-fill');if(fill)fill.classList.remove('done');
 if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
 }
 function beginSplashExit(){
@@ -177,13 +198,28 @@ splashTransitioning=false;splashLeaving=false;
 function splashPointerDown(ev){
 if(ev&&ev.button&&ev.button!==0)return;
 if(!splashReady||splashLeaving||splashTransitioning)return;
-if(ev&&ev.preventDefault)ev.preventDefault();
+const btn=document.getElementById('btn-splash-start');
+if(btn)btn.classList.add('burst');
+if(splashFlashTimer)clearTimeout(splashFlashTimer);
+splashFlashTimer=setTimeout(()=>{
+splashFlashTimer=null;
+if(splashLeaving||splashTransitioning)return;
+const b=document.getElementById('btn-splash-start');
+if(b)b.classList.remove('burst');
+},900);
+}
+function splashActivateSplash(){
+if(!splashReady||splashLeaving||splashTransitioning)return;
+if(typeof playLoginMusic==='function')playLoginMusic();
 beginSplashExit();
+}
+function splashTouchEnd(ev){
+if(ev&&ev.cancelable&&ev.preventDefault)ev.preventDefault();
+splashActivateSplash();
 }
 function splashStartClick(ev){
 if(ev&&ev.preventDefault)ev.preventDefault();
-if(!splashReady||splashLeaving)return;
-beginSplashExit();
+splashActivateSplash();
 }
 function startAuthFlow(){
 if(!document.getElementById('screen-splash')){goToLogin();return}
