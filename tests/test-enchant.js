@@ -495,6 +495,12 @@ function newChar(w){
  assert(enDesc.every(x=>!cyr.test(x.text))&&enDesc.some(x=>!x.future&&x.text.includes('Enchant: +4 / +10'))&&enDesc.some(x=>!x.future&&x.text.includes('Threshold +4'))&&enDesc.some(x=>x.future&&x.text.includes('Future +5'))&&enDesc.filter(x=>x.future).length===6,'describeEnchantLines EN без кириллицы, с Threshold/Future строками');
  const htmlDesc=ev("itemDescHtml({id:'x',name:'Тест',nameEn:'Test',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'en')");
  assert(htmlDesc.includes('class="enchant-future"')&&!cyr.test(htmlDesc)&&htmlDesc.includes('Threshold +4')&&htmlDesc.includes('Future +5'),'itemDescHtml EN: активные строки без класса, будущие — .enchant-future, без кириллицы');
+ const zeroDesc=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:0},'ru')");
+ assert(zeroDesc.every(x=>!x.text.includes('+0'))&&zeroDesc.some(x=>x.future&&x.text.includes('Будущий +4')),'describeEnchantLines для enchant 0 не показывает +0, но оставляет предпросмотр будущих порогов');
+ const zeroDescEn=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:0},'en')");
+ assert(zeroDescEn.every(x=>!cyr.test(x.text)&&!x.text.includes('+0')),'describeEnchantLines EN для enchant 0 без кириллицы и +0');
+ const zeroHtml=ev("itemDescHtml({id:'x',name:'Тест',nameEn:'Test',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:0},'ru')");
+ assert(!zeroHtml.includes('+0'),'itemDescHtml незаточенного предмета не содержит +0');
 
  // 8.6 EN-локализация модального окна заточки
  ev("setLang('en')");
@@ -523,6 +529,24 @@ function newChar(w){
  assert(!cyr.test($('modal-body').textContent)&&$('modal-body').textContent.includes('In inventory')&&$('modal-body').textContent.includes('Enchant: +5 -> +6'),'EN: выбранный предмет из инвентаря показывает «In inventory» без кириллицы');
  q('.enchant-modal-close').click();
  w.setLang('ru');
+
+ // 8.7 Незаточенный предмет: нигде нет +0, кроме перехода +0 -> +1
+ ev("(function(){const it=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1'))));it.uid='d_zero';it.enchant=0;state.inventory.push(it);addStackToInventory('scroll_d_weapon',2);return it})();renderAll();");
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ const zeroCell=q('.inv-cell[data-inv-key="u:d_zero"]');
+ assert(!!zeroCell&&!zeroCell.querySelector('.cell-ench')&&!zeroCell.textContent.includes('+0'),'незаточенный предмет в инвентаре без плашки +0');
+ zeroCell.click();
+ assert(q('.item-card-name').textContent==='Кованый Кинжал'&&!q('.item-card-name .item-card-ench')&&!q('.item-card-name').textContent.includes('+0')&&!q('.item-card-enchant .ic-ench-cur')&&!q('.item-card-body').textContent.includes('+0'),'карточка незаточенного предмета без +0 в шапке и секции модификации');
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(q('.enchant-item-title').textContent==='Кованый Кинжал'&&!q('.enchant-item-title .item-card-ench')&&!q('.enchant-item-title').textContent.includes('+0'),'окно заточки без +0 в шапке незаточенного предмета');
+ assert(q('.enchant-level-row').textContent.includes('Заточка: +0 -> +1')&&q('.enchant-action-btn').textContent==='Заточить (+0 -> +1)','в окне заточки переход +0 -> +1 и кнопка сохранены');
+ q('.enchant-modal-close').click();
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="s:scroll_d_weapon"]').click();
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ const zeroSwitch=q('.enchant-switch-item[data-enchant-key="d_zero"]');
+ assert(!!zeroSwitch&&!zeroSwitch.querySelector('.enchant-switch-lvl')&&!zeroSwitch.textContent.includes('+0'),'переключатель подходящих предметов не показывает +0 у незаточенного предмета');
+ q('.enchant-modal-close').click();
 
  assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');
  process.exit(process.exitCode||0);

@@ -139,7 +139,7 @@ function buildEnchantModalHtml(){
   const lvl=getEnchantLevel(item);
   html+='<div class="enchant-item-icon-box">'+iconWithGradeHtml(item.icon||'',null,'enchant-item-icon')+'</div>';
   html+='<div class="enchant-item-head-main">';
-  html+='<div class="enchant-item-title"><span class="item-card-ench '+itemCardEnchantBadgeClass(lvl)+'">+'+lvl+'</span> '+enchantEsc(enchantLocalizedName(item))+'</div>';
+  html+='<div class="enchant-item-title">'+(lvl>0?'<span class="item-card-ench '+itemCardEnchantBadgeClass(lvl)+'">+'+lvl+'</span> ':'')+enchantEsc(enchantLocalizedName(item))+'</div>';
   html+='<div class="enchant-item-location">'+(entry.equippedSlot?L('Надето','Equipped'):L('В инвентаре','In inventory'))+'</div>';
   html+='</div>';
   html+='<div class="enchant-item-head-side">';
@@ -170,7 +170,7 @@ function buildEnchantModalHtml(){
     html+='<button type="button" class="enchant-switch-item'+(sel?' selected':'')+'" data-enchant-key="'+enchantEsc(e.key)+'">'+
      '<span class="enchant-switch-icon">'+(it.icon||'')+'</span>'+
      '<span class="enchant-switch-name">'+enchantEsc(enchantLocalizedName(it))+'</span>'+
-     '<span class="enchant-switch-lvl">+'+lvl+'</span>'+
+     (lvl>0?'<span class="enchant-switch-lvl">+'+lvl+'</span>':'')+
      (e.equippedSlot?'<span class="enchant-switch-eq">'+enchantEsc(L('надето','equipped'))+'</span>':'')+
      '</button>';
    });

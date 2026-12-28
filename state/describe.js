@@ -76,7 +76,7 @@ function describeEnchantLines(item,lang){
  if(!kind)return [];
  const out=[];
  const lvl=getEnchantLevel(item);
- out.push({future:false,text:(l==='en'?'Enchant: +':'Заточка: +')+lvl+' / +'+ENCHANT_MAX});
+ if(lvl>0)out.push({future:false,text:(l==='en'?'Enchant: +':'Заточка: +')+lvl+' / +'+ENCHANT_MAX});
  const flat=getEnchantFlatStats(item);
  itemBonusLines(flat,l).forEach(line=>out.push({future:false,text:(l==='en'?'Enchant bonus: ':'Бонус заточки: ')+line}));
  const tier=getEnchantBonusTier(item);
@@ -349,7 +349,7 @@ function itemCardEnchantSectionHtml(item,lang){
  }
  if(!rows.length)return '';
  return '<div class="item-card-section item-card-enchant">'+
-  '<div class="item-card-section-title"><span>'+(en?'Enchant Effects':'Эффект модификации')+'</span><span class="ic-ench-cur">+'+lvl+' / +'+ENCHANT_MAX+'</span></div>'+
+  '<div class="item-card-section-title"><span>'+(en?'Enchant Effects':'Эффект модификации')+'</span>'+(lvl>0?'<span class="ic-ench-cur">+'+lvl+' / +'+ENCHANT_MAX+'</span>':'')+'</div>'+
   '<div class="item-card-ench-list">'+rows.join('')+'</div>'+
   '</div>';
 }

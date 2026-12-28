@@ -110,11 +110,16 @@ function newChar(w){
 
  // 2.3 Карточка надетого предмета: [Снять] и [Заточить]
  w.openCharacter();w.switchCharTab('inventory');
- w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
+ const zeroHelmSlot=w.document.querySelector('.equip-slot[data-doll-slot="helmet"]');
+ const zeroBrCell=w.document.querySelector('.inv-cell[data-inv-key="u:u_br"]');
+ assert(!!zeroHelmSlot&&!zeroHelmSlot.querySelector('.slot-ench')&&!zeroHelmSlot.textContent.includes('+0')&&!!zeroBrCell&&!zeroBrCell.querySelector('.cell-ench')&&!zeroBrCell.textContent.includes('+0'),'незаточенные предметы на кукле и в инвентаре не показывают +0');
+ zeroHelmSlot.click();
  btns=qa('.item-card-btn');
  assert($('modal-backdrop').style.display==='flex'&&btns.length===2&&btns[0].textContent==='Снять'&&btns[1].textContent==='Заточить','клик по слоту куклы открывает карточку с [Снять] и [Заточить]');
+ assert(q('.item-card-name').textContent==='Шлем из Звериной Шкуры'&&!q('.item-card-name .item-card-ench')&&!q('.item-card-name').textContent.includes('+0')&&!q('.item-card-enchant .ic-ench-cur')&&!q('.item-card-body').textContent.includes('+0'),'шапка и секция эффекта модификации незаточенного предмета в карточке без +0');
  q('.item-card-btn[data-card-action="enchant"]').click();
  assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&$('modal-backdrop').querySelector('.modal-window').classList.contains('enchant-modal-window')&&ev('enchantSelected')==='eq_h'&&q('.enchant-item-location').textContent==='Надето'&&q('.enchant-scroll-row').textContent.includes('в наличии: 0')&&q('.enchant-action-btn').disabled,'[Заточить] открывает модальное окно заточки для выбранного предмета и блокирует кнопку без свитка');
+ assert(q('.enchant-item-title').textContent==='Шлем из Звериной Шкуры'&&!q('.enchant-item-title .item-card-ench')&&!q('.enchant-item-title').textContent.includes('+0')&&q('.enchant-level-row').textContent.includes('Заточка: +0 -> +1')&&q('.enchant-action-btn').textContent==='Заточить (+0 -> +1)','в окне заточки незаточенный предмет без +0 в шапке, а переход +0 -> +1 сохранён');
  q('.enchant-modal-close').click();
  assert($('modal-backdrop').style.display==='none','крестик закрывает окно заточки');
  ev("switchCharTab('inventory');renderAll();");
