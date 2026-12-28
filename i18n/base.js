@@ -16,7 +16,7 @@ const RU_EN={
 "Удача":"Luck","+5 рейтинга крита (+0.5%) и +1% к шансу дропа":"+5 crit rate (+0.5%) and +1% drop chance","+50 рейтинга крита (+5.0%)":"+50 crit rate (+5.0%)","+10% к шансу дропа":"+10% drop chance","+10% к шансу заточки":"+10% enchant chance",
 /* зоны и слоты */
 "Голова":"Head","Грудь":"Chest","Живот":"Belly","Ноги":"Legs",
-"Шлем":"Helmet","Маска":"Mask","Венец":"Crown","Нагрудник":"Chestplate","Нижние доспехи":"Leg Armor","Перчатки":"Gloves","Ботинки":"Boots","Пояс":"Belt","Плащ":"Cloak","Наплечники":"Shoulders","Оружие I":"Weapon I","Оружие II":"Weapon II","Амулет":"Amulet","Серьга I":"Earring I","Серьга II":"Earring II","Кольцо I":"Ring I","Кольцо II":"Ring II","Браслет":"Bracelet","Расходник":"Consumable","Талисман":"Talisman",
+"Шлем":"Helmet","Маска":"Mask","Венец":"Crown","Нагрудник":"Chestplate","Нижние доспехи":"Leg Armor","Перчатки":"Gloves","Ботинки":"Boots","Пояс":"Belt","Плащ":"Cloak","Наплечники":"Shoulders","Оружие I":"Weapon I","Оружие II":"Weapon II","Амулет":"Amulet","Серьга I":"Earring I","Серьга II":"Earring II","Кольцо I":"Ring I","Кольцо II":"Ring II","Браслет":"Bracelet","Браслет 2":"Bracelet 2","Подвеска":"Pendant","Брошка":"Brooch","Расходник":"Consumable","Талисман":"Talisman",
 /* локации */
 "🏰 Город":"🏰 City","🍺 Таверна":"🍺 Tavern","🏪 Торговый квартал":"🏪 Trade Quarter","🛒 Лавка чудес":"🛒 Wonder Shop","🛒 Лавка":"🛒 Shop","🏹 Охотничьи угодья":"🏹 Hunting Grounds","⚔ Арена":"⚔ Arena","🛠 Ремесленный квартал":"🛠 Craft Quarter","⛏ Шахта":"⛏ Mine",
 "Охотничьи угодья":"Hunting Grounds","Тёмный лес":"Dark Forest","Таверна":"Tavern","Торговый квартал":"Trade Quarter","Лавка":"Shop","Лавка чудес":"Wonder Shop","Ремесленный квартал":"Craft Quarter","Арена":"Arena","Шахта":"Mine",
@@ -148,5 +148,6 @@ const RU_EN={
 "Первые +3 гарантированы. С +4 неудачная попытка разрушает предмет.":"First +3 are guaranteed. From +4 a failed attempt destroys the item.",
 "Заточка невозможна":"Enchantment unavailable","Нужен свиток заточки":"Enchant scroll required","Выберите предмет для заточки":"Select an item to enchant",
 "Успех! Заточка +":"Success! Enchant +","Неудача! Предмет разрушен":"Failure! Item destroyed","Неудача: свиток сгорел, предмет сохранён (+":"Failure: scroll burned, item kept (+",
-"Талисман уже в браслете":"Talisman is already in the bracelet","Нельзя надеть: грейд":"Cannot equip: grade","Нельзя вставить: грейд":"Cannot insert: grade"
+"Талисман уже в браслете":"Talisman is already in the bracelet","Нельзя надеть: грейд":"Cannot equip: grade","Нельзя вставить: грейд":"Cannot insert: grade",
+"Слот пуст":"Slot is empty","Камень":"Stone","Камни":"Stones","Агатион":"Agathion","Агатионы":"Agathions","Гнездо талисмана":"Talisman socket","Слот камня пока недоступен":"Stone slot is not available yet","Слот агатиона пока недоступен":"Agathion slot is not available yet"
 };

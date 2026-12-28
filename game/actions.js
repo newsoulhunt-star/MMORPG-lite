@@ -1,7 +1,7 @@
 /* game/actions.js — витрины, зоны охоты, очередь умений, таланты и автозелья. */
 function isJewelryShopItem(it){
  if(!it||typeof it!=='object')return false;
- return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','talisman'].indexOf(it.slot)>=0;
+ return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','bracelet2','pendant','brooch','talisman'].indexOf(it.slot)>=0;
 }
 function isShieldShopItem(it){
  if(!it||typeof it!=='object')return false;

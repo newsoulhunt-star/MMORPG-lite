@@ -103,14 +103,16 @@ boots:'Ботинки',belt:'Пояс',cloak:'Плащ',shoulders:'Наплеч�
 weapon1:'Оружие I',weapon2:'Щит / левая рука',earring:'Серьга',ring:'Кольцо',
 amulet:'Амулет',earring1:'Серьга I',earring2:'Серьга II',
 ring1:'Кольцо I',ring2:'Кольцо II',
-bracelet:'Браслет',consumable:'Расходник',talisman:'Талисман'
+bracelet:'Браслет',bracelet2:'Браслет 2',pendant:'Подвеска',brooch:'Брошка',
+consumable:'Расходник',talisman:'Талисман'
 };
 const ALL_SLOTS=[
 'helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders',
-'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet'
+'weapon1','weapon2','amulet','earring1','earring2','ring1','ring2','bracelet',
+'pendant','brooch','bracelet2'
 ];
 /* Постепенное открытие слотов: с 1 ур. открыты 12 слотов, остальные — по уровню (наплечники ещё и после профессии) */
-const SLOT_UNLOCK_LEVELS={shoulders:10,bracelet:15,belt:20,mask:25,cloak:30,crown:40};
+const SLOT_UNLOCK_LEVELS={shoulders:10,bracelet:15,belt:20,mask:25,cloak:30,crown:40,pendant:20,brooch:30,bracelet2:35};
 function getSlotUnlockLevel(slot){return SLOT_UNLOCK_LEVELS[slot]||1}
 function isSlotUnlocked(slot,level,profession){
 const lv=typeof level==='number'?level:(typeof state!=='undefined'&&state?state.level:1);

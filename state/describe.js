@@ -194,7 +194,7 @@ function itemCardSlotLabel(item,lang){
   helmet:['Шлем','Helmet'],mask:['Маска','Mask'],crown:['Венец','Crown'],
   armor:['Нагрудник','Chestplate'],pants:['Нижние доспехи','Leg Armor'],gloves:['Перчатки','Gloves'],
   boots:['Ботинки','Boots'],belt:['Пояс','Belt'],cloak:['Плащ','Cloak'],shoulders:['Наплечники','Shoulders'],
-  weapon1:['Оружие I','Weapon I'],weapon2:['Щит / левая рука','Shield / Off-hand'],bracelet:['Браслет','Bracelet'],
+  weapon1:['Оружие I','Weapon I'],weapon2:['Щит / левая рука','Shield / Off-hand'],bracelet:['Браслет','Bracelet'],bracelet2:['Браслет 2','Bracelet 2'],pendant:['Подвеска','Pendant'],brooch:['Брошка','Brooch'],
   consumable:['Расходник','Consumable'],talisman:['Талисман','Talisman'],scroll:['Свиток заточки','Enchant scroll'],
   crystal:['Кристалл','Crystal'],weapon:['Оружие','Weapon'],material:['Материал','Material'],quest:['Квестовый предмет','Quest item']
  };

@@ -1,52 +1,99 @@
 /* ui/doll.js — кукла персонажа, инвентарь-таб и действия с расходниками. */
 /* ============ DOLL RENDER ============ */
+const DOLL_TOGGLE_SLOTS=['brooch','bracelet','bracelet2'];
+const DOLL_SLOT_LABELS={
+crown:['Венец','Crown'],helmet:['Шлем','Helmet'],mask:['Маска','Mask'],
+gloves:['Перчатки','Gloves'],armor:['Верх','Chest'],cloak:['Плащ','Cloak'],
+boots:['Сапоги','Boots'],pants:['Низ','Legs'],belt:['Пояс','Belt'],
+weapon1:['Оружие','Weapon'],weapon2:['Щит','Shield'],
+earring1:['Серьга 1','Earring 1'],earring2:['Серьга 2','Earring 2'],pendant:['Подвеска','Pendant'],
+ring1:['Кольцо 1','Ring 1'],ring2:['Кольцо 2','Ring 2'],amulet:['Ожерелье','Necklace'],
+brooch:['Брошка','Brooch'],bracelet:['Браслет 1','Bracelet 1'],bracelet2:['Браслет 2','Bracelet 2']
+};
+const DOLL_LEFT_SLOTS=['crown','helmet','mask','gloves','armor','cloak','boots','pants','belt','weapon1','weapon2'];
+const DOLL_RIGHT_SLOTS=['earring1','earring2','pendant','ring1','ring2','amulet'];
+function isDollToggleSlot(slot){return DOLL_TOGGLE_SLOTS.indexOf(slot)>=0}
+function dollSlotLabel(slot){
+const m=DOLL_SLOT_LABELS[slot];
+return m?L(m[0],m[1]):tr(SLOT_NAMES[slot]||slot);
+}
+function renderDollMiniSlots(){
+const kind=dollToggleTab==='bracelet'?'talisman':(dollToggleTab==='bracelet2'?'agathion':'stone');
+let html='';
+for(let i=0;i<6;i++){
+ const idx=i+1;
+ if(kind==='talisman'){
+  const br=state.equipped&&state.equipped.bracelet;
+  const sockets=Array.isArray(state.braceletSockets)?state.braceletSockets:[];
+  const tid=sockets[i];
+  const t=tid?state.inventory.find(it=>it&&it.id===tid):null;
+  if(t){
+   const elvl=getEnchantLevel(t);
+   html+='<div class="equip-mini-slot filled'+(t.quality==='exceptional'?' exceptional':'')+'" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Талисман','Talisman')+' '+idx+'">'+itemIconHtml(t,'mini-icon',{enchant:elvl})+'</div>';
+  } else if(br&&i<(br.sockets||0)){
+   html+='<div class="equip-mini-slot talisman-empty" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Гнездо талисмана','Talisman socket')+'">+</div>';
+  } else {
+   const hint=br?L('Нужен браслет с гнёздами','A bracelet with sockets is required'):L('Нужен браслет','A bracelet is required');
+   html+='<div class="equip-mini-slot locked" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Талисман','Talisman')+' '+idx+' — '+hint+'">🔒</div>';
+  }
+ } else {
+  const ru=kind==='stone'?('Камень '+idx+' — слот пока недоступен'):('Агатион '+idx+' — слот пока недоступен');
+  const en=kind==='stone'?('Stone '+idx+' — slot is not available yet'):('Agathion '+idx+' — slot is not available yet');
+  html+='<div class="equip-mini-slot locked" data-mini-slot="'+kind+idx+'" data-mini-kind="'+kind+'" onclick="dollMiniSlotClick(\''+kind+'\','+i+')" title="'+L(ru,en)+'">🔒</div>';
+ }
+}
+return html;
+}
+function dollMiniSlotClick(kind,index){
+if(kind==='talisman'){
+ if(!isSlotUnlocked('bracelet',state.level,state.profession)){slotUnlockedOrToast('bracelet');return}
+ const br=state.equipped&&state.equipped.bracelet;
+ if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
+ if(typeof showBraceletModal==='function')showBraceletModal();
+ return;
+}
+if(kind==='agathion')showToast(L('Слот агатиона пока недоступен','Agathion slot is not available yet'));
+else showToast(L('Слот камня пока недоступен','Stone slot is not available yet'));
+}
 function renderDoll(){
 const area=document.getElementById('doll-area');
 if(!area)return;
-const d=calcDerivedStats(state.baseStats,state.equipped);
-const curHp=Math.min(state.currentHp,d.maxHp);
-const hpPct=Math.max(0,Math.min(100,(curHp/d.maxHp)*100));
-const leftCol=['mask','armor','gloves','weapon1','pants','boots'];
-const rightCol=['helmet','amulet','shoulders','cloak','belt','weapon2','bracelet'];
-const bottomRow=['earring1','earring2','ring1','ring2'];
 function slotHtml(slot){
 const item=state.equipped[slot];
 const isTwoHandedBlocked=(slot==='weapon2'&&state.equipped.weapon1&&state.equipped.weapon1.twoHanded);
 const locked=!isSlotUnlocked(slot,state.level,state.profession);
 const elvl=item?getEnchantLevel(item):0;
 let cls='equip-slot';
+if(isDollToggleSlot(slot)){
+ cls+=' doll-slot-toggle';
+ if(dollToggleTab===slot)cls+=' toggle-active active';
+}
+if(slot==='weapon1')cls+=' slot-weapon1';
+if(slot==='weapon2')cls+=' slot-weapon2';
 if(item)cls+=' filled';
 if(item&&item.quality==='exceptional')cls+=' exceptional';
 if(item&&elvl>=4)cls+=(isEnchantRiskyGrade(getItemGrade(item))?' enchanted enchanted-gold':' enchanted enchanted-blue');
 if(isTwoHandedBlocked)cls+=' disabled';
 if(locked)cls+=' locked';
 const slotName=tr(SLOT_NAMES[slot]||slot);
-const shortLabel=slotName.split(' ')[0];
+const label=dollSlotLabel(slot);
 const inner=locked
 ?'<span class="slot-lock-icon">🔒</span><span class="slot-lock-lv">'+getSlotUnlockLevel(slot)+'</span>'
 :(item
 ?itemIconHtml(item,'slot-icon',{enchant:elvl})+
 (item.quality==='exceptional'?'<span class="slot-mini-label">✦</span>':'')
-:'<span class="slot-mini-label">'+shortLabel+'</span>');
+:'<span class="slot-mini-label">'+label+'</span>');
 const title=locked?slotName+' — '+slotLockHint(slot):slotName;
-return '<div class="'+cls+'" data-doll-slot="'+slot+'" onclick="equipSlotClick(\''+slot+'\')" title="'+title+'">'+inner+'</div>';
+const style=slot==='weapon1'?' style="grid-column:2 / span 2"':(slot==='weapon2'?' style="grid-column:4 / span 2"':'');
+return '<div class="'+cls+'" data-doll-slot="'+slot+'"'+style+' onclick="equipSlotClick(\''+slot+'\')" title="'+title+'">'+inner+'</div>';
 }
-let html='';
-html+='<div class="doll-col">';
-leftCol.forEach(s=>{html+=slotHtml(s)});
-html+='</div>';
-html+='<div class="doll-center">';
-html+=slotHtml('crown');
-html+='<div class="doll-emoji">'+PLAYER_AVATAR+'</div>';
-html+='<div class="doll-hp-wrap"><div class="hud-bar hud-hp-bar"><span class="hud-hp-fill" style="width:'+hpPct+'%"></span><span class="hud-bar-text">'+curHp+'/'+d.maxHp+'</span></div></div>';
-html+='<div class="doll-bottom-row">';
-bottomRow.forEach(s=>{html+=slotHtml(s)});
-html+='</div>';
-html+='</div>';
-html+='<div class="doll-col">';
-rightCol.forEach(s=>{html+=slotHtml(s)});
-html+='</div>';
-area.innerHTML=html;
+let left='';
+DOLL_LEFT_SLOTS.forEach(s=>{left+=slotHtml(s)});
+let right='';
+DOLL_RIGHT_SLOTS.forEach(s=>{right+=slotHtml(s)});
+right+=renderDollMiniSlots();
+DOLL_TOGGLE_SLOTS.forEach(s=>{right+=slotHtml(s)});
+area.innerHTML='<div class="doll-half doll-left">'+left+'</div><div class="doll-half doll-right">'+right+'</div>';
 }
 function renderInventoryTab(){
 renderDoll();

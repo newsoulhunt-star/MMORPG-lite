@@ -296,6 +296,7 @@ function newChar(w){
  assert(q('.item-card-btn[data-card-action="unequip"]').textContent==='Unequip'&&q('.item-card-btn[data-card-action="enchant"]').textContent==='Enchant','EN-кнопки надетого предмета: Unequip/Enchant');
  w.closeModal();
  w.document.querySelector('.equip-slot[data-doll-slot="bracelet"]').click();
+ w.document.querySelector('.equip-slot[data-doll-slot="bracelet"]').click();
  assertEn('equipped bracelet');
  assert(!cyr.test(q('.item-card-sub').textContent)&&q('.item-card-sub').textContent.includes('Jewelry / Bracelet'),'EN-браслет: Jewelry / Bracelet');
  w.closeModal();
@@ -383,6 +384,66 @@ function newChar(w){
  assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по рецепту крафта открывает карточку предмета');
  w.closeModal();
  assert(errs.length===0,'нет ошибок единого слота иконок: '+errs.join(' | '));
+ close();
+}
+
+/* 6. Сетка надетых предметов в стиле L2 Essence: две половины 6 колонок, переключатели и мини-слоты */
+{
+ const css=readAppFile('style.css');
+ const dollCss=(css.match(/\.doll-area\{[^}]*\}/)||[''])[0];
+ const halfCss=(css.match(/\.doll-half\{[^}]*\}/)||[''])[0];
+ assert(dollCss.includes('gap:10px')&&dollCss.includes('display:flex'),'CSS: блок надетых предметов разделён на половины с отступом 10px');
+ assert(halfCss.includes('flex:1')&&halfCss.includes('grid-template-columns:repeat(6, 1fr)')&&halfCss.includes('gap:3px'),'CSS: обе половины flex:1 с сеткой repeat(6, 1fr) и gap 3px');
+ assert(/\.equip-slot\{[^}]*grid-column:span 2/.test(css)&&/\.equip-slot\.slot-weapon1\{[^}]*grid-column:2 \/ span 2/.test(css)&&/\.equip-slot\.slot-weapon2\{[^}]*grid-column:4 \/ span 2/.test(css),'CSS: обычный слот span 2, оружие 2/span 2, щит 4/span 2');
+ assert(/\.equip-slot \.icon-grade-wrap\{[^}]*padding:2px/.test(css)&&/\.equip-slot \.grade-badge\{[^}]*font-size:/.test(css)&&/\.equip-slot \.icon-ench-badge,\.equip-slot \.icon-count-badge\{[^}]*height:11px/.test(css),'CSS: у основных слотов padding иконки 2px и компактные бейджи грейда/заточки');
+ assert(/\.equip-mini-slot\{[^}]*grid-column:span 1/.test(css)&&/\.equip-mini-slot\{[^}]*aspect-ratio:1\/1/.test(css),'CSS: 6 квадратных мини-слотов по span 1');
+ assert(/\.equip-slot\.doll-slot-toggle\.toggle-active\{[^}]*border-color:#f6c453/.test(css),'CSS: активный слот-переключатель подсвечен цветной рамкой');
+
+ const {w,errs,close}=mountGame();
+ const ev=c=>w.eval(c);
+ const $=id=>w.document.getElementById(id);
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
+ newChar(w);
+ w.openCharacter();w.switchCharTab('inventory');
+ const doll=$('doll-area');
+ assert(qa('#doll-area .doll-half').length===2&&!q('#doll-area .doll-center')&&!q('#doll-area .doll-emoji'),'кукла: две половины, фигурка персонажа из центра убрана');
+ const leftIds=qa('#doll-area .doll-left .equip-slot').map(el=>el.getAttribute('data-doll-slot'));
+ assert(leftIds.join(',')==='crown,helmet,mask,gloves,armor,cloak,boots,pants,belt,weapon1,weapon2','левая половина: Венец|Шлем|Маска, Перчатки|Верх|Плащ, Сапоги|Низ|Пояс, Оружие|Щит');
+ const rightIds=qa('#doll-area .doll-right .equip-slot').map(el=>el.getAttribute('data-doll-slot'));
+ assert(rightIds.join(',')==='earring1,earring2,pendant,ring1,ring2,amulet,brooch,bracelet,bracelet2','правая половина: Серьга 1|Серьга 2|Подвеска, Кольцо 1|Кольцо 2|Ожерелье, Брошка|Браслет 1|Браслет 2');
+ const w1=q('.equip-slot[data-doll-slot="weapon1"]'),w2=q('.equip-slot[data-doll-slot="weapon2"]');
+ assert(/grid-column:\s*2 \/ span 2/.test(w1.getAttribute('style')||'')&&/grid-column:\s*4 \/ span 2/.test(w2.getAttribute('style')||''),'Оружие и Щит отцентрированы: grid-column 2/span 2 и 4/span 2');
+ ['pendant','brooch','bracelet2'].forEach(sl=>{
+  const el=q('.equip-slot[data-doll-slot="'+sl+'"]');
+  assert(el&&el.classList.contains('locked')&&el.textContent.includes('🔒'),'новый слот '+sl+' — заглушка с замком');
+ });
+ const brooch=q('.equip-slot[data-doll-slot="brooch"]');
+ assert(brooch.classList.contains('toggle-active')&&qa('.equip-slot.toggle-active').length===1,'по умолчанию активен переключатель Брошка');
+ let minis=qa('.equip-mini-slot');
+ assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='stone'&&m.classList.contains('locked')),'ряд 3 по умолчанию: 6 заблокированных слотов под Камни');
+ q('.equip-slot[data-doll-slot="bracelet"]').click();
+ assert(q('.equip-slot[data-doll-slot="bracelet"]').classList.contains('toggle-active'),'клик по Браслету 1 переключает активную вкладку');
+ minis=qa('.equip-mini-slot');
+ assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='talisman'),'Браслет 1 показывает 6 слотов под Талисманы');
+ q('.equip-slot[data-doll-slot="bracelet2"]').click();
+ assert(q('.equip-slot[data-doll-slot="bracelet2"]').classList.contains('toggle-active'),'клик по Браслету 2 переключает активную вкладку');
+ minis=qa('.equip-mini-slot');
+ assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='agathion'),'Браслет 2 показывает 6 слотов под Агатионы');
+ // На высоком уровне браслет с талисманом виден в мини-слотах, а повторный клик открывает карточку
+ ev("state.level=50;state.profession='knight';validateState();");
+ ev("(function(){const br=normalizeItem({id:'t_br_doll',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'NG',mDef:5,sockets:1});br.uid='u_br_doll';state.equipped.bracelet=br;state.braceletSockets=['talisman_doll'];state.inventory.push({id:'talisman_doll',name:'Талисман',nameEn:'Talisman',icon:'🔮',slot:'talisman',grade:'NG',mDef:1});})();saveState();renderAll();");
+ q('.equip-slot[data-doll-slot="bracelet"]').click();
+ minis=qa('.equip-mini-slot');
+ assert(minis.length===6&&minis[0].classList.contains('filled')&&minis[0].getAttribute('data-mini-kind')==='talisman'&&minis[0].textContent.includes('🔮'),'в активном Браслете 1 мини-слот показывает вставленный талисман');
+ q('.equip-slot[data-doll-slot="bracelet"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&q('#modal-body .item-card'),'повторный клик по активному Браслету 1 открывает карточку предмета');
+ w.closeModal();
+ const oldBrooch=q('.equip-slot[data-doll-slot="weapon1"]');
+ oldBrooch.click();
+ assert($('modal-backdrop').style.display==='flex'&&q('#modal-body .item-card'),'обычные слоты по-прежнему открывают карточку предмета с первого клика');
+ w.closeModal();
+ assert(errs.length===0,'нет ошибок сетки куклы: '+errs.join(' | '));
  close();
 }
 

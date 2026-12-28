@@ -414,9 +414,19 @@ if(body){
 }
 }
 function equipSlotClick(slot){
+const isToggle=isDollToggleSlot(slot);
+if(isToggle&&dollToggleTab!==slot){
+ dollToggleTab=slot;
+ if(!isSlotUnlocked(slot,state.level,state.profession))slotUnlockedOrToast(slot);
+ if(typeof renderDoll==='function')renderDoll();
+ return;
+}
 const item=state.equipped[slot];
 if(!isSlotUnlocked(slot,state.level,state.profession)){slotUnlockedOrToast(slot);return}
-if(!item)return;
+if(!item){
+ if(isToggle)showToast(L('Слот пуст','Slot is empty'));
+ return;
+}
 showItemModal(item,{mode:'equipped',slot:slot});
 }
 function showBraceletModal(){

@@ -17,6 +17,7 @@ let craftRecipeSelected=null;
 let craftFilters={category:'all',subtype:'all',grade:'all'};
 let invSubTab='gear';
 let invSelected=null;
+let dollToggleTab='brooch';
 let enchantSelected=null;
 let miningCooldownUntil=0;
 let forestTimer=null;

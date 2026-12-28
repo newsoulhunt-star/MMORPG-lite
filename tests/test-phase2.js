@@ -449,7 +449,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  newChar(w,{login:'P2_slots',classId:'warrior'});
  w.openCharacter();w.switchCharTab('inventory');
  const doll=w.document.getElementById('doll-area');
- assert(doll.querySelectorAll('.equip-slot.locked').length===6,'в кукле 6 закрытых слотов на старте');
+ assert(doll.querySelectorAll('.equip-slot.locked').length===8,'в кукле 8 закрытых слотов на старте (5 брони/бижутерии + подвеска, брошка, браслет 2)');
  const lockedBrace=doll.querySelector('.equip-slot.locked[data-doll-slot="bracelet"]');
  assert(lockedBrace&&lockedBrace.textContent.includes('🔒')&&lockedBrace.textContent.includes('15')&&lockedBrace.title.includes('15'),'закрытый слот показывает замок и уровень открытия');
  w.equipSlotClick('bracelet');

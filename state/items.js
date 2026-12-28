@@ -124,7 +124,7 @@ function getItemTradeType(entry){
   return 'light';
  }
  const slot=item.slot;
- if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','talisman'].indexOf(slot)>=0)return 'jewelry';
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet2','pendant','brooch','talisman'].indexOf(slot)>=0)return 'jewelry';
  return 'other';
 }
 function getTradeTypeRank(entry){
@@ -288,7 +288,7 @@ function getEnchantKind(item){
  const slot=item.slot;
  if(isArmorItem(item))return 'armor';
  if(slot==='weapon1'||slot==='weapon2'||item.weaponType)return 'weapon';
- if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet'].indexOf(slot)>=0)return 'jewelry';
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet2','pendant','brooch'].indexOf(slot)>=0)return 'jewelry';
  return null;
 }
 function isEquipmentItem(item){return !!getEnchantKind(item)}
