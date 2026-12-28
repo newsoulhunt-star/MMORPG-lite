@@ -1,8 +1,8 @@
 /* game/session.js — вход, сброс, офлайн-фарм, реген КД и инициализация. */
 /* ============ ПРЕЛОАДЕР: загрузка ассетов, прогресс и переход на логин ============ */
-const SPLASH_MIN_MS=1800;
+const SPLASH_MIN_MS=2500;
 const SPLASH_TIMEOUT_MS=4000;
-const SPLASH_EXIT_MS=950;
+const SPLASH_EXIT_MS=1350;
 const PRELOAD_ASSETS=[
  './splash-bg.webp',
  './login-bg.webp',
@@ -86,6 +86,8 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 const btn=document.getElementById('btn-splash-start');
 setSplashProgress(1,true);
+const fill=document.getElementById('splash-progress-fill');
+if(fill)fill.classList.add('done');
 if(splash)splash.classList.add('splash-ready');
 if(btn)btn.disabled=false;
 }
@@ -93,18 +95,17 @@ function updateSplashProgress(now){
 if(typeof currentScreen!=='undefined'&&currentScreen!=='splash')return;
 if(splashReady||splashLeaving)return;
 if(typeof now!=='number'||!isFinite(now))now=Date.now();
-const elapsed=Math.max(0,now-splashStartAt);
+const startTime=splashStartAt;
 const total=PRELOAD_ASSETS.length||1;
-const real=splashForcedDone?1:Math.min(1,splashPreloadDone/total);
-const timeProgress=Math.min(1,elapsed/SPLASH_MIN_MS);
-const target=Math.min(real,timeProgress);
-const easedTarget=easeOutCubic(target);
+const realProgress=splashForcedDone?1:Math.min(1,splashPreloadDone/total);
+const progress=Math.min(realProgress,(now-startTime)/2500);
+const easedTarget=easeOutCubic(progress);
 const dt=splashLastFrameAt?Math.max(0,Math.min(64,now-splashLastFrameAt)):16;
 splashLastFrameAt=now;
 const catchup=1-Math.exp(-dt/140);
 displayProgress+=(easedTarget-displayProgress)*catchup;
 if(Math.abs(easedTarget-displayProgress)<0.0004)displayProgress=easedTarget;
-if(target>=1&&displayProgress>=0.996){finishSplashLoading();return}
+if(progress>=1&&displayProgress>=0.996){finishSplashLoading();return}
 setSplashProgress(displayProgress,false);
 }
 function scheduleSplashProgressFrame(){
@@ -123,6 +124,7 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('splash-ready','leaving');
 const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
+const fill=document.getElementById('splash-progress-fill');if(fill)fill.classList.remove('done');
 if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
 setSplashProgress(0,false);
 updateSplashProgress(splashStartAt);
@@ -143,6 +145,7 @@ clearSplashTimers();
 const splash=document.getElementById('screen-splash');
 if(splash)splash.classList.remove('active','leaving','splash-ready');
 const btn=document.getElementById('btn-splash-start');if(btn){btn.disabled=true;btn.classList.remove('burst')}
+const fill=document.getElementById('splash-progress-fill');if(fill)fill.classList.remove('done');
 if(typeof resetAuthCinematicEntry==='function')resetAuthCinematicEntry();
 }
 function beginSplashExit(){
