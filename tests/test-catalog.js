@@ -126,14 +126,35 @@ const ICONS={helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',
   {id:'w_ng',item:{slot:'weapon1',weaponType:'dagger',grade:'NG'}}
  ]).map(o=>o.id)`);
  assert(synthetic.join(',')==='light_ng,light_c,heavy_d,robe_ng,w_ng,w_a','торговля сортирует предметы по типам light/heavy/robe/weapon и по грейдам');
+ const syntheticTier=j(`sortShopOffersByTypeAndGrade([
+  {id:'t_top',item:{slot:'armor',armorType:'light',grade:'NG',tier:'top'}},
+  {id:'t_low',item:{slot:'armor',armorType:'light',grade:'NG',tier:'low'}},
+  {id:'t_mid',item:{slot:'armor',armorType:'light',grade:'NG',tier:'mid'}}
+ ]).map(o=>o.id)`);
+ assert(syntheticTier.join(',')==='t_low,t_mid,t_top','внутри типа и грейда предметы сортируются по тиру low→mid→top');
  const armorGrades=ev(`SHOP_VENDORS.armor.tabs.reduce((ok,t)=>ok&&(()=>{const g=getShopOffers('armor',t.id).map(o=>getOfferGrade(o));return g.every((x,i)=>i===0||ITEM_GRADES.indexOf(g[i-1])<=ITEM_GRADES.indexOf(x))})(),true)`);
  assert(armorGrades&&ev(`(()=>{const g=getShopOffers('weapon','dagger').map(o=>getOfferGrade(o));return g.join(',')==='NG,D,C,B,A'})()`),'товары продавца брони и оружия идут по грейдам NG→A');
+ const chips=sel=>[...w.document.querySelectorAll(sel)];
  w.openShopVendor('armor');
+ assert(chips('#shop-tabs .filter-chip').map(b=>b.getAttribute('data-filter-category')).join(',')==='all,armor','продавец брони: категории только Все и Броня');
+ assert(chips('#shop-subtypes .filter-chip').map(b=>b.getAttribute('data-filter-subtype')).join(',')==='all,helmet,armor,pants,gloves,boots','продавец брони: подтипы построены динамически');
+ assert(chips('#shop-grades .filter-chip').map(b=>b.getAttribute('data-filter-grade')).join(',')==='all,NG,D,C,B,A'&&chips('#shop-grades .grade-chip').length===5,'продавец брони: грейды-бейджи Все/NG/D/C/B/A');
+ assert(w.document.getElementById('shop-grid').children.length===25,'продавец брони по умолчанию показывает все 25 предметов');
+ w.document.getElementById('shop-subtypes').querySelector('[data-filter-subtype="helmet"]').click();
  const armorCards=[...w.document.getElementById('shop-grid').children];
- assert(armorCards.map(b=>b.querySelector('.grade-badge').textContent).join(',')==='NG,D,C,B,A'&&armorCards.every(b=>b.querySelector('.ci-icon')&&b.querySelector('.ci-name').textContent.startsWith('['+b.getAttribute('data-grade')+'] ')),'продавец брони: грейды на иконках и в названиях по порядку NG→A');
+ assert(armorCards.length===5&&armorCards.map(b=>b.querySelector('.grade-badge').textContent).join(',')==='NG,D,C,B,A'&&armorCards.every(b=>b.querySelector('.ci-icon')&&b.querySelector('.ci-name').textContent.length>0&&!b.querySelector('.ci-name').textContent.includes('[')),'продавец брони: подтип Шлем — 5 предметов NG→A, грейд только на иконке, название без префикса');
+ w.document.getElementById('shop-grades').querySelector('[data-filter-grade="D"]').click();
+ assert(w.document.getElementById('shop-grid').children.length===1&&w.document.getElementById('shop-grid').querySelector('.compact-item').getAttribute('data-grade')==='D'&&w.document.getElementById('shop-grid').querySelector('.ci-name').textContent.includes('Шлем'),'продавец брони: фильтр грейда D оставляет один D-шлем');
  w.openShopVendor('weapon');w.switchShopTab('dagger');
  const daggerCards=[...w.document.getElementById('shop-grid').children];
- assert(daggerCards.map(b=>b.querySelector('.grade-badge').textContent).join(',')==='NG,D,C,B,A'&&daggerCards.every(b=>b.getAttribute('data-item-type')==='weapon'),'продавец оружия: кинжалы по грейдам NG→A с бейджами на иконках');
+ assert(daggerCards.length===5&&daggerCards.map(b=>b.querySelector('.grade-badge').textContent).join(',')==='NG,D,C,B,A'&&daggerCards.every(b=>b.getAttribute('data-item-type')==='weapon'&&b.getAttribute('data-subtype')==='dagger'&&!b.querySelector('.ci-name').textContent.includes('[')),'продавец оружия: кинжалы по грейдам NG→A с бейджами на иконках без префикса в названии');
+ assert(chips('#shop-tabs .filter-chip').map(b=>b.getAttribute('data-filter-category')).join(',')==='all,weapon'&&chips('#shop-subtypes .filter-chip').map(b=>b.getAttribute('data-filter-subtype')).join(',')==='all,dagger','продавец оружия: категория Оружие и динамический подтип Кинжал');
+ w.openShopVendor('wonder');
+ assert(chips('#shop-tabs .filter-chip').map(b=>b.getAttribute('data-filter-category')).join(',')==='all,jewelry,consumables','лавка чудес: только реальные категории Бижутерия и Расходники');
+ w.document.getElementById('shop-tabs').querySelector('[data-filter-category="consumables"]').click();
+ const consumableCards=[...w.document.getElementById('shop-grid').children];
+ assert(consumableCards.length===5&&consumableCards[0].getAttribute('data-offer-id')==='buy_potion'&&consumableCards.every(b=>b.getAttribute('data-category')==='consumables'&&!b.querySelector('.ci-name').textContent.includes('[')),'лавка чудес: фильтр Расходники показывает настойку и 4 свитка без префиксов');
+ assert(chips('#shop-subtypes .filter-chip').map(b=>b.getAttribute('data-filter-subtype')).join(',')==='all,consumable,scroll','лавка чудес: подтипы расходников Настойки/Свитки');
  assert(ev(`(()=>{const o=getShopOffers('wonder','consumables');return o.length===5&&o[0].id==='buy_potion'&&o.slice(1).map(x=>getOfferGrade(x)).join(',')==='NG,NG,D,D'})()`),'в лавке чудес настойка остаётся первой, свитки отсортированы по грейдам');
  assert(ev('SHOP_ITEMS.every(o=>{const v=getShopOfferVendor(o),t=getShopOfferTab(o);return !!(SHOP_VENDORS[v]&&SHOP_VENDORS[v].tabs.some(x=>x.id===t))})'),'все товары лавки раскладываются по существующим вкладкам');
  assert(ev('SHOP_VENDORS.weapon.tabs.some(t=>t.id==="dagger")'),'у продавца оружия есть вкладка кинжалов');

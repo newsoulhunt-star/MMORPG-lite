@@ -17,6 +17,48 @@ function renderTrade(){
   wrap.appendChild(card);
  });
 }
+function renderTradeFilterChips(el,options,active,dataAttr,onPick){
+ if(!el)return;
+ el.innerHTML='';
+ options.forEach(opt=>{
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='filter-chip'+(opt.grade?' grade-chip grade-'+String(opt.value).toLowerCase():'')+(active===opt.value?' active':'');
+  btn.setAttribute(dataAttr,opt.value);
+  btn.textContent=opt.label;
+  btn.onclick=function(){onPick(opt.value)};
+  el.appendChild(btn);
+ });
+}
+function renderTradeFilterBar(ids,pool,filters,onChange){
+ const wrap=document.getElementById(ids.wrap);
+ if(wrap)wrap.style.display=pool.length?'':'none';
+ if(!pool.length){
+  [ids.category,ids.subtype,ids.grade].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});
+  return;
+ }
+ const opts=normalizeTradeFilters(filters,pool);
+ const catEl=document.getElementById(ids.category);
+ renderTradeFilterChips(catEl,[{value:'all',label:tradeCategoryLabel('all')}].concat(opts.categories.map(c=>({value:c,label:tradeCategoryLabel(c)}))),filters.category,'data-filter-category',function(v){
+  filters.category=v;filters.subtype='all';onChange();
+ });
+ const subEl=document.getElementById(ids.subtype);
+ if(subEl){
+  const subtypeCat=opts.subtypeCategory;
+  const show=!!subtypeCat&&opts.subtypes.length>0;
+  subEl.style.display=show?'':'none';
+  renderTradeFilterChips(subEl,show?[{value:'all',label:tradeSubtypeLabel(subtypeCat,'all')}].concat(opts.subtypes.map(s=>({value:s,label:tradeSubtypeLabel(subtypeCat,s)}))):[],filters.subtype,'data-filter-subtype',function(v){
+   filters.subtype=v;onChange();
+  });
+ }
+ const gradeEl=document.getElementById(ids.grade);
+ if(gradeEl){
+  const gradeOpts=[{value:'all',label:L('Все','All')}].concat(opts.grades.map(g=>({value:g,label:g,grade:true})));
+  renderTradeFilterChips(gradeEl,gradeOpts,filters.grade,'data-filter-grade',function(v){
+   filters.grade=v;onChange();
+  });
+ }
+}
 function renderShop(){
  const def=getShopVendorDef(shopVendor);
  if(!def.tabs.some(t=>t.id===shopTab)&&def.tabs.length)shopTab=def.tabs[0].id;
@@ -32,41 +74,23 @@ function renderShop(){
  if(viName)viName.textContent=def.npcIcon+' '+L(def.npcRu,def.npcEn);
  const viDesc=document.getElementById('shop-vendor-info-desc');
  if(viDesc)viDesc.textContent=L(def.descRu,def.descEn);
- const tabsEl=document.getElementById('shop-tabs');
- if(tabsEl){
-  tabsEl.innerHTML='';
-  def.tabs.forEach(t=>{
-   const btn=document.createElement('button');
-   btn.className='inv-subtab'+(shopTab===t.id?' active':'');
-   btn.textContent=L(t.ru,t.en);
-   btn.onclick=function(){switchShopTab(t.id)};
-   tabsEl.appendChild(btn);
-  });
- }
+ const pool=getVendorShopOffers(def.id);
+ renderTradeFilterBar({wrap:'shop-filters',category:'shop-tabs',subtype:'shop-subtypes',grade:'shop-grades'},pool,shopFilters,renderShop);
  const grid=document.getElementById('shop-grid');
  if(!grid)return;
  grid.innerHTML='';
- getShopOffers(def.id,shopTab).forEach(offer=>{
+ filterTradeEntries(pool,shopFilters).forEach(offer=>{
   const btn=document.createElement('button');
   btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
   btn.setAttribute('data-offer-id',offer.id);
   btn.setAttribute('data-item-type',getItemTradeType(offer));
+  btn.setAttribute('data-category',getTradeCategory(offer));
+  btn.setAttribute('data-subtype',getTradeSubtype(offer));
   btn.setAttribute('data-grade',getOfferGrade(offer)||'');
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop();if(typeof showItemModal==='function')showItemModal(null,{mode:'shop',offer:offer})};
-  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerDisplayName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
+  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-name">'+offerCellName(offer)+'</span><span class="ci-price">'+offer.price+' '+L('золота','gold')+'</span>';
   grid.appendChild(btn);
  });
- const detail=document.getElementById('shop-detail');
- if(!detail)return;
- const found=typeof findShopOfferById==='function'?findShopOfferById(shopSelectedOffer):SHOP_ITEMS.find(o=>o.id===shopSelectedOffer);
- const offer=found&&getShopOfferVendor(found)===def.id&&getShopOfferTab(found)===shopTab?found:null;
- if(!offer){detail.className='inv-action-panel empty';detail.innerHTML=L('Нажмите на товар.','Tap a product.');return}
- const canBuy=state.credits>=offer.price;
- detail.className='inv-action-panel';
- detail.innerHTML='<div class="item-detail-head">'+iconWithGradeHtml(offer.icon,getOfferGrade(offer),'item-detail-icon')+'<span class="item-detail-title">'+offerDisplayName(offer)+'</span></div>'+
- (offer.type==='item'&&offer.item?itemDescHtml(offer.item):'<div>'+tr(offer.desc||'')+'</div>')+
- '<div>'+L('Цена','Price')+': <strong style="color:var(--accent)">'+offer.price+' '+L('золота','gold')+'</strong></div>'+
- '<div class="inv-action-buttons"><button class="btn" '+(canBuy?'':'disabled')+' onclick="buyShopItem(\''+offer.id+'\')">'+L('Купить','Buy')+'</button></div>';
 }
 function renderMaterialsStrip(elId){
 const el=document.getElementById(elId);
@@ -119,54 +143,27 @@ if(viName)viName.textContent=n.npcIcon+' '+L(n.npcRu,n.npcEn);
 const viDesc=document.getElementById('workshop-vendor-info-desc');
 if(viDesc)viDesc.textContent=L(n.descRu,n.descEn);
 renderMaterialsStrip('workshop-materials');
+const recipes=sortRecipesByTypeAndGrade(Array.isArray(n.recipes)?n.recipes:[]);
+const pool=recipes.map(recipe=>({recipe:recipe,item:getRecipeDisplayItem(recipe)}));
+renderTradeFilterBar({wrap:'workshop-filters',category:'workshop-categories',subtype:'workshop-subtypes',grade:'workshop-grades'},pool,craftFilters,renderWorkshop);
 const grid=document.getElementById('workshop-recipe-grid');
 if(!grid)return;
 grid.innerHTML='';
-const recipes=sortRecipesByTypeAndGrade(Array.isArray(n.recipes)?n.recipes:[]);
-recipes.forEach(recipe=>{
-const item=getRecipeDisplayItem(recipe);
+filterTradeEntries(pool,craftFilters).forEach(entry=>{
+const recipe=entry.recipe;
+const item=entry.item;
 const canCraft=canCraftRecipe(recipe);
 const btn=document.createElement('button');
 btn.className='compact-item'+(craftRecipeSelected===recipe.id?' selected':'');
 btn.setAttribute('data-recipe-id',recipe.id);
 btn.setAttribute('data-item-type',getItemTradeType(item));
+btn.setAttribute('data-category',getTradeCategory(entry));
+btn.setAttribute('data-subtype',getTradeSubtype(entry));
 btn.setAttribute('data-grade',item.grade||'');
 btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop();if(typeof showItemModal==='function')showItemModal(null,{mode:'craft',recipe:recipe})};
-btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-name">'+itemDisplayName(item)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
+btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-name">'+itemCellName(item)+'</span>'+(canCraft?'<span class="ci-badge">✓</span>':'');
 grid.appendChild(btn);
 });
-const detail=document.getElementById('workshop-detail');
-if(!detail)return;
-const r=recipes.find(x=>x.id===craftRecipeSelected);
-if(!r){
-detail.className='inv-action-panel empty';
-detail.innerHTML=recipes.length?L('Нажмите на рецепт.','Tap a recipe.'):'<div>'+L('Рецептов пока нет.','No recipes yet.')+'</div><div style="color:var(--muted);font-size:0.68rem;margin-top:4px">'+L('Ассортимент будет пополняться.','The assortment will be expanded.')+'</div>';
-return;
-}
-const cost=Object.keys(r.cost||{});
-const canCraft=canCraftRecipe(r);
-const costHtml=cost.map(matId=>{
-const need=r.cost[matId];const have=state.materials[matId]||0;const mat=MATERIALS[matId];
-const cls=have>=need?'have-enough':'not-enough';
-const icon=mat?mat.icon:'❔';
-const name=mat?tr(mat.name):matId;
-return '<span class="recipe-cost-item '+cls+'">'+icon+' '+name+': '+have+'/'+need+'</span>';
-}).join('');
-let sourceHtml='';
-if(r.sourceItemId){
-const src=NG_CATALOG[r.sourceItemId];const have=countRecipeSource(r);
-sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon')+' '+itemDisplayName(src):r.sourceItemId)+': '+have+'/1</span>';
-}
-const goldCost=getRecipeGold(r);
-const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
-const resultItem=typeof r.result==='string'?NG_CATALOG[r.result]:r.result;
-const displayItem=getRecipeDisplayItem(r);
-detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head">'+iconWithGradeHtml(displayItem.icon,displayItem.grade,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(displayItem)+'</span></div>'+
-'<div>'+tr(r.desc)+'</div>'+
-'<div style="color:var(--accent)">'+itemDescHtml(resultItem)+'</div>'+
-'<div style="display:flex;gap:3px;flex-wrap:wrap;font-size:0.66rem">'+sourceHtml+costHtml+goldHtml+'</div>'+
-'<div class="inv-action-buttons"><button class="btn" '+(canCraft?'':'disabled')+' onclick="craftRecipe(\''+r.id+'\')">'+L('Создать','Craft')+'</button></div>';
 }
 function renderMine(){
 const info=document.getElementById('mine-skill-info');

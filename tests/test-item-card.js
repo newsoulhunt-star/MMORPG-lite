@@ -35,6 +35,8 @@ function newChar(w){
  assert(css.includes('.modal-backdrop.enchant-modal-backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center')&&/\.modal-window\.enchant-modal-window\{[^}]*width:min\(360px,calc\(100vw - 24px\)\)[^}]*overflow:hidden[^}]*background:rgba\(18,15,12,\.97\)/.test(css),'CSS: модальное окно заточки центрировано в стиле карточки предмета');
  assert(/\.enchant-action-btn\{[^}]*width:100%[^}]*min-height:44px/.test(css)&&css.includes('.enchant-action-btn:disabled{'),'CSS: крупная кнопка заточки 44px с заблокированным состоянием');
  assert(css.includes('.enchant-feedback.success{')&&css.includes('.enchant-feedback.failure{')&&css.includes('.enchant-feedback.destroyed')&&css.includes('@keyframes enchantFailShake')&&css.includes('prefers-reduced-motion:reduce'),'CSS: зелёный/жёлтый/красный отклик и анимации с reduced-motion');
+ assert(css.includes('.modal-backdrop{position:fixed;inset:0;background:var(--l2-overlay)')&&css.includes('width:min(380px,calc(100vw - 24px))')&&css.includes('.modal-actions .btn{color:#f7e8c8;border:1px solid #7a6034')&&css.includes('.modal-actions .btn-secondary{color:#d6cbbb;border:1px solid #574a3b')&&css.includes('.toast{background:var(--l2-bg)')&&css.includes('.modal-window.profession-modal-window{'),'CSS: общие модалки, их кнопки и уведомления переведены в единый L2-стиль');
+ assert(css.includes('@media (max-width:412px){')&&css.includes('.modal-window{width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}')&&css.includes('.modal-window.mayor-scroll-window{width:calc(100vw - 32px);padding:20px 14px 14px}')&&css.includes('.modal-window.mayor-scroll-window::before,.modal-window.mayor-scroll-window::after{left:-8px;right:-8px}')&&css.includes('.filter-chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}'),'CSS: на 360–412px модалки, свиток и фильтры помещаются без горизонтального скролла');
 }
 
 /* 2. Инвентарь, кукла, материалы, расходники, квесты: карточка, действия, тултипы */
@@ -79,7 +81,7 @@ function newChar(w){
  assert(q('.item-card-price').textContent.includes('Цена продажи')&&q('.item-card-price .coin-icon'),'в подвале цена продажи с иконкой монеты');
  let btns=qa('.item-card-btn');
  assert(btns.length===3&&btns[0].textContent==='Надеть'&&btns[1].textContent==='Заточить'&&btns[2].textContent==='Продать'&&!btns[0].disabled&&!btns[1].disabled&&!btns[2].disabled,'кнопки инвентаря: [Надеть], [Заточить] и [Продать]');
- assert($('inv-detail').querySelector('.inv-action-buttons button:not([disabled])'),'старая панель деталей инвентаря остаётся рабочей');
+ assert(!$('inv-detail')&&!$('shop-detail')&&!$('workshop-detail'),'старые нижние панели предпросмотра удалены из разметки');
  // клик по карточке не закрывает, закрытие крестиком и backdrop
  q('.item-card-body').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
  assert($('modal-backdrop').style.display==='flex','клик внутри карточки не закрывает модалку');
@@ -218,7 +220,7 @@ function newChar(w){
  const recipe=ev("getCraftNpcDef(craftNpc).recipes[0]");
  const recipeBtn=w.document.querySelector('.compact-item[data-recipe-id="'+recipe.id+'"]');
  recipeBtn.click();
- assert(q('.item-card-recipe')&&q('.item-card-recipe-costs').textContent.includes('Грубая нить'),'карточка рецепта показывает описание и стоимость материалов');
+ assert(q('.item-card-recipe')&&q('.item-card-recipe-costs').textContent.includes('Грубая нить')&&!q('.item-card-recipe-desc')&&!$('modal-body').textContent.includes('Создание Mid-предмета'),'карточка рецепта показывает стоимость материалов без текстового описания рецепта');
  btns=qa('.item-card-btn');
  assert(btns.length===2&&btns[0].textContent==='Создать'&&btns[0].disabled&&q('.item-card-reason').textContent==='Нужен исходный предмет'&&btns[1].textContent==='Закрыть','нехватка исходника блокирует [Создать] с причиной, есть [Закрыть]');
  q('.item-card-btn[data-card-action="close"]').click();

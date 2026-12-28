@@ -125,7 +125,7 @@ w.eval('renderQuestTracker()');
  assert(ev('state.questTracker.collapsed')===false&&ev('state.questTracker.historyOpen')===false,'validateState нормализует отсутствующее historyOpen');
  const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
  assert(css.includes('#quest-tracker-panel{position:fixed')&&css.includes('overflow-x:hidden')&&css.includes('width:min(270px,calc(100vw - 16px))'),'панель трекера fixed и ограничена шириной — без горизонтального скролла');
- assert(css.includes('.modal-backdrop{position:fixed;inset:0;background:rgba(10,8,6,.82);display:flex;align-items:center;justify-content:center;padding:10px;z-index:200}'),'указ открывается по центру затемнённого backdrop');
+ assert(css.includes('.modal-backdrop{position:fixed;inset:0;background:var(--l2-overlay);display:flex;align-items:center;justify-content:center;padding:12px;z-index:200')&&css.includes('--l2-bg:rgba(18,15,12,.97)')&&css.includes('.modal-window{')&&css.includes('background:var(--l2-bg)'),'указ открывается по центру затемнённого backdrop в едином L2-стиле');
  assert(css.includes('.modal-window.mayor-scroll-window{')&&css.includes('animation:scrollUnroll .45s cubic-bezier(.22,1,.36,1) both')&&css.includes('@keyframes scrollUnroll{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}')&&css.includes('@media (prefers-reduced-motion:reduce){.modal-window.mayor-scroll-window{animation:none}}'),'указу задан плавный reveal 0.45 с и reduced-motion');
  assert(css.includes('.quest-marker-repeat{')&&css.includes('@keyframes questBadgePulse'),'стили объёмных маркеров и пульса заданы');
  assert(errs.length===0,'нет ошибок: '+errs.join('|'));

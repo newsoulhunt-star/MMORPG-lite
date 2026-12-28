@@ -275,8 +275,8 @@ function newChar(w){
  assert(!!shopScrollBtn,'вкладка «Расходники» лавки чудес показывает свитки заточки');
  if(shopScrollBtn){
   shopScrollBtn.click();
-  assert($('shop-detail').textContent.includes('120')&&$('shop-detail').textContent.includes('Свиток заточки брони (NG)'),'детали свитка в лавке показывают цену и описание');
-  $('shop-detail').querySelector('.inv-action-buttons button').click();
+  assert($('modal-body').textContent.includes('120')&&$('modal-body').textContent.includes('Свиток заточки брони (NG)')&&!$('shop-detail'),'карточка свитка в лавке показывает цену и название без нижней панели');
+  $('modal-body').querySelector('.item-card-btn[data-card-action="buy"]').click();
  }
  assert(ev('state.credits')===4880&&ev("(state.inventory.find(it=>it.id==='scroll_ng_armor')||{}).count")===1,'покупка свитка списывает золото и кладёт свиток в стопку');
  ev("buyShopItem('shop_scroll_ng_armor');state.credits=10;buyShopItem('shop_scroll_d_weapon');");
@@ -485,8 +485,8 @@ function newChar(w){
  const goldCell=q('.inv-cell[data-inv-key="u:'+bWUid+'"]');
  assert(!!goldCell&&goldCell.classList.contains('enchanted-gold'),'предмет B +4 в инвентаре подсвечен золотым');
  if(invCell)invCell.click();
+ assert(q('.item-card')&&w.document.querySelectorAll('.item-card-ench-row.future').length===5&&q('.item-card-ench-row.future').textContent.includes('+6')&&$('modal-body').textContent.includes('+5'),'карточка предмета в инвентаре: активный порог +5 и 5 серых будущих порогов +6…+10');
  w.closeModal();
- assert($('inv-detail').querySelectorAll('.enchant-future').length===5&&$('inv-detail').textContent.includes('Порог +5')&&$('inv-detail').textContent.includes('Будущий +6'),'тултип инвентаря: активный порог +5 и 5 серых будущих порогов +6…+10');
  const dollSlot=w.document.querySelector('.equip-slot[data-doll-slot="weapon1"]');
  assert(!!dollSlot&&dollSlot.classList.contains('enchanted-blue')&&dollSlot.textContent.includes('+6'),'надетое D-оружие +6 подсвечено синим и показывает +6');
  const descLines=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'ru')");

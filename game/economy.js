@@ -134,6 +134,7 @@ function getRecipeDisplayItem(recipe){
   nameEn:recipe.nameEn||(res&&res.nameEn)||'',
   icon:(res&&res.icon)||recipe.icon||'',
   grade:getRecipeGrade(recipe),
+  tier:(res&&res.tier)||recipe.tier||((recipe.sourceItemId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[recipe.sourceItemId]&&NG_CATALOG[recipe.sourceItemId].tier)||undefined),
   slot:(res&&res.slot)||recipe.slot,
   armorType:(res&&res.armorType)||recipe.armorType,
   weaponType:(res&&res.weaponType)||recipe.weaponType

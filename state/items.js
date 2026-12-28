@@ -69,6 +69,13 @@ function offerDisplayName(offer){
  const g=getOfferGrade(offer);
  return (g?'['+g+'] ':'')+tr(offer.name||'');
 }
+/* Названия ячеек в сетках торговли/крафта: без префикса [Грейд], он уже на иконке */
+function itemCellName(item){
+ return item?tr(item.name||''):'';
+}
+function offerCellName(offer){
+ return offer?tr(offer.name||''):'';
+}
 function itemGradeBadgeHtml(grade){
  const g=normalizeGrade(grade);
  return g?'<span class="grade-badge grade-'+g.toLowerCase()+'">'+g+'</span>':'';
@@ -111,10 +118,143 @@ function getTradeGradeRank(entry){
  const idx=typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.indexOf(grade):-1;
  return idx>=0?idx:(typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length:99);
 }
+function getTradeTierRank(entry){
+ const item=getTradeSortItem(entry);
+ const tier=item&&item.tier;
+ if(typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(tier)>=0)return CATALOG_TIERS.indexOf(tier);
+ return 0;
+}
 function compareTradeItems(a,b){
  const ta=getTradeTypeRank(a),tb=getTradeTypeRank(b);
  if(ta!==tb)return ta-tb;
- return getTradeGradeRank(a)-getTradeGradeRank(b);
+ const ga=getTradeGradeRank(a),gb=getTradeGradeRank(b);
+ if(ga!==gb)return ga-gb;
+ return getTradeTierRank(a)-getTradeTierRank(b);
+}
+/* ============ ФИЛЬТРЫ ТОРГОВЛИ И КРАФТА: КАТЕГОРИЯ → ПОДТИП → ГРЕЙД ============ */
+const TRADE_CATEGORY_ORDER=['weapon','armor','jewelry','consumables'];
+const TRADE_ARMOR_SUBTYPE_ORDER=['helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders','shield'];
+const TRADE_JEWELRY_SUBTYPE_ORDER=['ring','earring','amulet','bracelet','talisman'];
+const TRADE_CONSUMABLE_SUBTYPE_ORDER=['consumable','scroll'];
+function getTradeCategory(entry){
+ const item=getTradeSortItem(entry);
+ const raw=entry||{};
+ if(raw.type==='scroll'||raw.type==='material')return 'consumables';
+ if(item&&(item.slot==='consumable'||item.slot==='scroll'||item.slot==='crystal'))return 'consumables';
+ if(item&&typeof isShieldItem==='function'&&isShieldItem(item))return 'armor';
+ const t=getItemTradeType(entry);
+ if(t==='weapon')return 'weapon';
+ if(t==='light'||t==='heavy'||t==='robe')return 'armor';
+ if(t==='jewelry')return 'jewelry';
+ if(item&&item.stackable)return 'consumables';
+ return 'other';
+}
+function getTradeSubtype(entry){
+ const item=getTradeSortItem(entry)||{};
+ const cat=getTradeCategory(entry);
+ if(cat==='weapon'){
+  if(typeof getWeaponType==='function')return getWeaponType(item)||'weapon';
+  return 'weapon';
+ }
+ if(cat==='armor'){
+  if(typeof isShieldItem==='function'&&isShieldItem(item))return 'shield';
+  return item.slot||'armor';
+ }
+ if(cat==='jewelry'){
+  const slot=item.slot||'jewelry';
+  if(slot==='ring'||slot==='ring1'||slot==='ring2')return 'ring';
+  if(slot==='earring'||slot==='earring1'||slot==='earring2')return 'earring';
+  if(slot==='amulet')return 'amulet';
+  return slot;
+ }
+ if(cat==='consumables'){
+  if(entry&&entry.type==='scroll')return 'scroll';
+  if(item.slot==='consumable')return 'consumable';
+  if(item.slot==='scroll'||item.slot==='crystal'||item.stackable)return 'scroll';
+  return 'consumable';
+ }
+ return 'other';
+}
+function tradeCategoryLabel(cat){
+ if(cat==='all')return L('Все','All');
+ if(cat==='weapon')return L('Оружие','Weapon');
+ if(cat==='armor')return L('Броня','Armor');
+ if(cat==='jewelry')return L('Бижутерия','Jewelry');
+ if(cat==='consumables')return L('Расходники','Consumables');
+ return L('Прочее','Other');
+}
+function tradeSubtypeLabel(cat,sub){
+ if(sub==='all')return L('Все','All');
+ if(cat==='weapon'){
+  const def=typeof WEAPON_TYPES!=='undefined'?WEAPON_TYPES[sub]:null;
+  return def?L(def.name,def.nameEn):L('Оружие','Weapon');
+ }
+ if(cat==='armor'){
+  const map={
+   helmet:['Шлем','Helmet'],mask:['Маска','Mask'],crown:['Корона','Crown'],armor:['Нагрудник','Chest'],
+   pants:['Штаны','Legs'],gloves:['Перчатки','Gloves'],boots:['Ботинки','Boots'],belt:['Пояс','Belt'],
+   cloak:['Плащ','Cloak'],shoulders:['Наплечники','Shoulders'],shield:['Щит','Shield']
+  };
+  const p=map[sub]||[sub,sub];return L(p[0],p[1]);
+ }
+ if(cat==='jewelry'){
+  if(sub==='ring')return L('Кольца','Rings');
+  if(sub==='earring')return L('Серьги','Earrings');
+  if(sub==='amulet')return L('Ожерелья','Necklaces');
+  if(sub==='bracelet')return L('Браслеты','Bracelets');
+  if(sub==='talisman')return L('Талисманы','Talismans');
+  return sub;
+ }
+ if(cat==='consumables'){
+  if(sub==='scroll')return L('Свитки','Scrolls');
+  if(sub==='consumable')return L('Настойки','Tonics');
+  return L('Прочее','Other');
+ }
+ return sub;
+}
+function sortTradeSubtypes(cat,list){
+ let order=null;
+ if(cat==='weapon'&&typeof WEAPON_TYPES!=='undefined')order=Object.keys(WEAPON_TYPES);
+ else if(cat==='armor')order=TRADE_ARMOR_SUBTYPE_ORDER;
+ else if(cat==='jewelry')order=TRADE_JEWELRY_SUBTYPE_ORDER;
+ else if(cat==='consumables')order=TRADE_CONSUMABLE_SUBTYPE_ORDER;
+ if(!order)return list.slice();
+ const rank=v=>{const i=order.indexOf(v);return i>=0?i:order.length;};
+ return list.slice().sort((a,b)=>rank(a)-rank(b));
+}
+function normalizeTradeFilters(filters,entries){
+ const list=Array.isArray(entries)?entries:[];
+ if(!filters||typeof filters!=='object')filters={category:'all',subtype:'all',grade:'all'};
+ const categories=TRADE_CATEGORY_ORDER.filter(c=>list.some(e=>getTradeCategory(e)===c));
+ if(list.some(e=>getTradeCategory(e)==='other'))categories.push('other');
+ if(!filters.category||filters.category==='all'||categories.indexOf(filters.category)<0)filters.category='all';
+ const subtypeCategory=filters.category!=='all'?filters.category:(categories.length===1?categories[0]:null);
+ let subtypes=[];
+ if(subtypeCategory){
+  const seen={};
+  list.forEach(e=>{
+   if(getTradeCategory(e)!==subtypeCategory)return;
+   const s=getTradeSubtype(e);
+   if(!seen[s]){seen[s]=1;subtypes.push(s);}
+  });
+  subtypes=sortTradeSubtypes(subtypeCategory,subtypes);
+  if(!filters.subtype||filters.subtype==='all'||subtypes.indexOf(filters.subtype)<0)filters.subtype='all';
+ }else filters.subtype='all';
+ const base=list.filter(e=>(filters.category==='all'||getTradeCategory(e)===filters.category)&&(filters.subtype==='all'||getTradeSubtype(e)===filters.subtype));
+ const gradeList=(typeof CATALOG_GRADES!=='undefined'?CATALOG_GRADES:ITEM_GRADES).filter(g=>base.some(e=>getOfferGrade(e)===g));
+ if(!filters.grade||filters.grade==='all'||gradeList.indexOf(filters.grade)<0)filters.grade='all';
+ return {categories,subtypes,subtypeCategory,grades:gradeList};
+}
+function matchesTradeFilters(entry,filters){
+ filters=filters||{};
+ const cat=filters.category||'all',sub=filters.subtype||'all',grade=filters.grade||'all';
+ if(cat!=='all'&&getTradeCategory(entry)!==cat)return false;
+ if(sub!=='all'&&getTradeSubtype(entry)!==sub)return false;
+ if(grade!=='all'&&getOfferGrade(entry)!==grade)return false;
+ return true;
+}
+function filterTradeEntries(entries,filters){
+ return (Array.isArray(entries)?entries:[]).filter(e=>matchesTradeFilters(e,filters));
 }
 /* ============ ЗАТОЧКА: ХЕЛПЕРЫ ПРЕДМЕТОВ ============ */
 let ENCHANT_UID_SEQ=0;

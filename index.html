@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Ашенгард</title>
-<link rel="stylesheet" href="./style.css?v=57">
+<link rel="stylesheet" href="./style.css?v=60">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -380,9 +380,12 @@
 <div class="vendor-info-name" id="shop-vendor-info-name"></div>
 <div class="vendor-info-desc" id="shop-vendor-info-desc"></div>
 </div>
-<div class="inv-subtabs shop-tabs" id="shop-tabs"></div>
+<div class="trade-filters" id="shop-filters">
+<div class="trade-filter-row" id="shop-tabs"></div>
+<div class="trade-filter-row" id="shop-subtypes"></div>
+<div class="trade-filter-row trade-grade-row" id="shop-grades"></div>
+</div>
 <div class="compact-grid" id="shop-grid"></div>
-<div id="shop-detail" class="inv-action-panel empty" style="margin-top:6px">Нажмите на товар.</div>
 </div>
 </div>
 </section>
@@ -447,8 +450,12 @@
 <div class="vendor-info-desc" id="workshop-vendor-info-desc"></div>
 </div>
 <div class="materials-strip" id="workshop-materials"></div>
+<div class="trade-filters" id="workshop-filters">
+<div class="trade-filter-row" id="workshop-categories"></div>
+<div class="trade-filter-row" id="workshop-subtypes"></div>
+<div class="trade-filter-row trade-grade-row" id="workshop-grades"></div>
+</div>
 <div class="compact-grid" id="workshop-recipe-grid"></div>
-<div id="workshop-detail" class="inv-action-panel empty" style="margin-top:6px"></div>
 </div>
 </div>
 </section>
@@ -468,7 +475,6 @@
 <button class="inv-subtab" id="inv-subtab-quests" onclick="switchInvSubTab('quests')">Квесты</button>
 </div>
 <div class="inv-grid-5" id="inv-grid"><div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">Рюкзак пуст.</div></div>
-<div id="inv-detail" class="inv-action-panel empty">Нажмите на предмет.</div>
 </div>
 </div>
 <div id="char-pane-stats" class="char-tab-pane">
@@ -580,11 +586,11 @@
 <script src="./i18n/late.js"></script>
 <script src="./i18n/core.js?v=56"></script>
 <script src="./state/core.js?v=57"></script>
-<script src="./state/items.js"></script>
+<script src="./state/items.js?v=59"></script>
 <script src="./state/validate.js?v=57"></script>
 <script src="./state/derived.js"></script>
 <script src="./state/describe.js?v=46"></script>
-<script src="./state/init.js"></script>
+<script src="./state/init.js?v=59"></script>
 <script src="./sound.js?v=54"></script>
 <script src="./combat/core.js"></script>
 <script src="./combat/abilities.js"></script>
@@ -595,19 +601,19 @@
 <script src="./combat/end.js?v=57"></script>
 <script src="./combat/boss.js"></script>
 <script src="./ui/hud.js?v=51"></script>
-<script src="./ui/inventory.js?v=45"></script>
-<script src="./ui/doll.js"></script>
+<script src="./ui/inventory.js?v=59"></script>
+<script src="./ui/doll.js?v=59"></script>
 <script src="./ui/screens.js?v=57"></script>
-<script src="./ui/trade.js"></script>
+<script src="./ui/trade.js?v=59"></script>
 <script src="./ui/character.js"></script>
 <script src="./ui/enchant.js?v=46"></script>
 <script src="./ui/offline.js?v=57"></script>
 <script src="./game/nav.js?v=57"></script>
 <script src="./game/skills.js"></script>
 <script src="./game/quests.js?v=57"></script>
-<script src="./game/economy.js"></script>
-<script src="./game/actions.js"></script>
-<script src="./game/session.js?v=57"></script>
+<script src="./game/economy.js?v=59"></script>
+<script src="./game/actions.js?v=59"></script>
+<script src="./game/session.js?v=59"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

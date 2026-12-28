@@ -302,13 +302,11 @@ if(mode==='material'){
  }
  const goldCost=getRecipeGold(recipe);
  const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
- const recipeDesc=uiLang==='en'?(recipe.descEn||''):(recipe.desc||recipe.descEn||'');
  let reason='';
  if(recipe.sourceItemId&&countRecipeSource(recipe)<1)reason=L('Нужен исходный предмет','Source item required');
  else if((state.credits||0)<getRecipeGold(recipe))reason=L('Недостаточно золота','Not enough gold');
  else if(!Object.keys(recipe.cost||{}).every(matId=>(state.materials[matId]||0)>=recipe.cost[matId]))reason=L('Недостаточно материалов','Not enough materials');
  let extraHtml='<div class="item-card-section item-card-recipe">';
- if(recipeDesc)extraHtml+='<div class="item-card-recipe-desc">'+escapeItemHtml(recipeDesc)+'</div>';
  extraHtml+='<div class="item-card-recipe-costs">'+sourceHtml+costHtml+goldHtml+'</div></div>';
  data={item:cardItem,grade:cardGrade,extraHtml:extraHtml,priceLabel:L('Цена продажи','Sale price'),priceValue:getItemSellPrice(cardItem),enchant:0,
   buttons:[

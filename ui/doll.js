@@ -56,11 +56,8 @@ const btn=document.getElementById('inv-subtab-'+t);
 if(btn)btn.classList.toggle('active',t===invSubTab);
 });
 const invGrid=document.getElementById('inv-grid');
-const detail=document.getElementById('inv-detail');
-if(!invGrid||!detail)return;
+if(!invGrid)return;
 invGrid.innerHTML='';
-detail.className='inv-action-panel empty';
-detail.textContent=L('Нажмите на предмет.','Tap an item.');
 if(invSubTab==='gear'){
 const groups={};
 state.inventory.forEach(item=>{
@@ -93,60 +90,10 @@ btn.innerHTML=itemIconHtml(item,'')+
 (g.count>1?'<span class="cell-count">'+g.count+'</span>':'');
 invGrid.appendChild(btn);
 });
-if(invSelected&&invSelected.type==='gear'&&groups[invSelected.key]){
-const g=groups[invSelected.key];
-const item=g.item;
-if(isStackDefId(item.id)){
-const def=getStackDef(item.id);
-const count=Math.max(1,Math.floor(Number(item.count)||1));
-const unitPrice=getItemSellPrice(item);
-const desc=def?L(def.desc,def.descEn):'';
-let stackButtons='';
-stackButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\',null,false)">'+COIN_ICON+' '+L('Продать 1','Sell 1')+' ('+unitPrice+' '+L('золота','gold')+')</button>';
-if(count>1)stackButtons+='<button class="btn-secondary" onclick="sellFromInventory(\''+item.id+'\',null,true)">'+COIN_ICON+' '+L('Продать всё','Sell all')+' ('+(unitPrice*count)+' '+L('золота','gold')+')</button>';
-stackButtons+='<button class="btn-danger" onclick="discardFromInventory(\''+item.id+'\',null)">'+L('Выбросить','Discard')+'</button>';
-detail.className='inv-action-panel';
-detail.innerHTML=
-'<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>'+
-'<div style="color:var(--muted);font-size:0.68rem">'+(item.slot==='scroll'?L('Свиток заточки','Enchant scroll'):L('Кристалл','Crystal'))+' • ×'+count+'</div>'+
-'<div>'+desc+'</div>'+
-'<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
-'<div class="inv-action-buttons">'+stackButtons+'</div>';
-return;
-}
-const isConsumable=item.slot==='consumable';
-const isTalisman=item.slot==='talisman';
-const isSocketed=state.braceletSockets.includes(item.id);
-const uidArg=item.uid?"'"+item.uid+"'":'null';
-const callArgs="'"+item.id+"',"+uidArg;
-let actionButtons='';
-if(isConsumable){
-actionButtons+='<button class="btn" onclick="useConsumable('+callArgs+')">'+L('Использовать','Use')+'</button>';
-}else if(isTalisman){
-if(isSocketed)actionButtons+='<button class="btn-secondary" disabled>'+L('В браслете','In bracelet')+'</button>';
-else actionButtons+='<button class="btn" onclick="socketTalismanFromInv('+callArgs+')">'+L('Вставить в браслет','Insert into bracelet')+'</button>';
-}else if(item.slot==='bracelet'){
-actionButtons+='<button class="btn" onclick="equipFromInventory('+callArgs+');showBraceletModal()">'+L('Надеть и открыть','Equip and open')+'</button>';
-}else{
-actionButtons+='<button class="btn" onclick="equipFromInventory('+callArgs+')">'+L('Надеть','Equip')+'</button>';
-}
-actionButtons+='<button class="btn-secondary" onclick="sellFromInventory('+callArgs+',false)">'+COIN_ICON+' '+L('Продать','Sell')+' ('+getItemSellPrice(item)+' '+L('золота','gold')+')</button>';
-actionButtons+='<button class="btn-danger" onclick="discardFromInventory('+callArgs+')">'+L('Выбросить','Discard')+'</button>';
-detail.className='inv-action-panel';
-detail.innerHTML=
-'<div class="item-detail-head">'+itemIconHtml(item,'item-detail-icon')+'<span class="item-detail-title">'+itemDisplayName(item)+'</span></div>'+
-'<div style="color:var(--muted);font-size:0.68rem">'+tr(SLOT_NAMES[item.slot]||item.slot)+(g.count>1?' • ×'+g.count:'')+'</div>'+
-itemDescHtml(item)+
-
-(isSocketed?'<div style="color:#63b3ed;font-size:0.68rem">'+L('Вставлен в браслет','Inserted into bracelet')+'</div>':'')+
-'<div class="inv-action-buttons">'+actionButtons+'</div>';
-}
 } else if(invSubTab==='materials'){
 const matIds=Object.keys(MATERIALS);
 if(matIds.length===0){
 invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Материалов пока нет.','No materials yet.')+'</div>';
-detail.className='inv-action-panel empty';
-detail.textContent=L('Материалов пока нет.','No materials yet.');
 }
 matIds.forEach(matId=>{
 const count=state.materials[matId]||0;
@@ -158,20 +105,6 @@ btn.onclick=function(){invSelected={type:'mat',id:matId};renderInventoryTab();if
 btn.innerHTML='<span>'+mat.icon+'</span>'+(count>0?'<span class="cell-count">'+count+'</span>':'');
 invGrid.appendChild(btn);
 });
-if(invSelected&&invSelected.type==='mat'&&MATERIALS[invSelected.id]){
-const mat=MATERIALS[invSelected.id];
-const count=state.materials[invSelected.id]||0;
-const price=mat.sellPrice||10;
-detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+mat.icon+'</span><span class="item-detail-title">'+tr(mat.name)+'</span></div>'+
-'<div>'+tr(mat.desc)+'</div>'+
-'<div>'+L('В наличии','In stock')+': <strong>'+count+'</strong></div>'+
-'<div class="inv-action-buttons">'+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\',1)">'+COIN_ICON+' '+L('Продать 1','Sell 1')+' ('+price+' '+L('золота','gold')+')</button>':'')+
-(count>0?'<button class="btn-secondary" onclick="sellMaterial(\''+invSelected.id+'\','+count+')">'+COIN_ICON+' '+L('Продать всё','Sell all')+' ('+price*count+' '+L('золота','gold')+')</button>':'')+
-(count>0?'<button class="btn-danger" onclick="discardMaterial(\''+invSelected.id+'\')">'+L('Выбросить всё','Discard all')+'</button>':'')+
-'</div>';
-}
 } else {
 const questItems=[];
 if(state.quests&&state.quests.scroll&&state.quests.scroll.ready){
@@ -187,18 +120,6 @@ btn.onclick=function(){invSelected={type:'quest',id:q.id};renderInventoryTab();i
 btn.innerHTML='<span>'+q.icon+'</span>';
 invGrid.appendChild(btn);
 });
-if(invSelected&&invSelected.type==='quest'){
-const q=questItems.find(x=>x.id===invSelected.id);
-if(q){
-detail.className='inv-action-panel';
-detail.innerHTML='<div class="item-detail-head"><span class="item-detail-icon">'+q.icon+'</span><span class="item-detail-title">'+q.name+'</span></div>'+
-'<div>'+q.desc+'</div>'+
-'<div style="color:var(--muted);font-size:0.68rem">'+L('Квестовый предмет (нельзя продать)','Quest item (cannot be sold)')+'</div>'+
-'<div class="inv-action-buttons">'+
-'<button class="btn-danger" onclick="discardQuestItem(\''+q.id+'\')">'+L('Выбросить','Discard')+'</button>'+
-'</div>';
-}
-}
 }
 if(typeof applyI18n==='function'){const pane=document.getElementById('char-pane-inventory');if(pane)applyI18n(pane)}
 }

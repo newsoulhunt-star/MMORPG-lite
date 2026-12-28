@@ -312,7 +312,7 @@ state=getDefaultState();
 validateState();
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
-invSelected=null;enchantSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';craftNpc='crafter';craftRecipeSelected=null;invSubTab='gear';charTab='inventory';
+invSelected=null;enchantSelected=null;shopSelectedOffer=null;shopVendor='wonder';shopTab='consumables';shopFilters={category:'all',subtype:'all',grade:'all'};craftNpc='crafter';craftRecipeSelected=null;craftFilters={category:'all',subtype:'all',grade:'all'};invSubTab='gear';charTab='inventory';
 characterReturnScreen='city';miningCooldownUntil=0;huntZone='forest';
 creationClass=null;creationRace='human';creationGender='male';creationNick='';creationTempStats=getDefaultBaseStats();creationTempFree=10;loginUser='';
 closeModal();
