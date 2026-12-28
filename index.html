@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Ашенгард</title>
-<link rel="stylesheet" href="./style.css?v=55">
+<link rel="stylesheet" href="./style.css?v=57">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -335,7 +335,7 @@
 </section>
 <section id="screen-tavern" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">🍺 Таверна «Пьяный Вепрь»</span></div>
+<div class="card-header"><span class="card-title">🍺 Таверна «Пепельный Очаг»</span></div>
 <div class="card-body">
 <div class="npc-box" style="margin-bottom:8px">
 <div class="npc-avatar">👩‍⚕️</div>
@@ -560,6 +560,7 @@
 </div>
 <div id="toast-container"></div>
 <button class="hud-btn auth-mute-fab" id="btn-mute-auth" type="button" onclick="toggleMute()" title="Звук">🔊</button>
+<button class="hud-btn auth-fs-fab" id="btn-fullscreen-auth" type="button" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
 <button class="lang-btn lang-fab" id="lang-fab" type="button" onclick="toggleLang()" title="Язык / Language">RU</button>
 <div id="modal-backdrop" class="modal-backdrop" style="display:none">
 <div class="modal-window">
@@ -572,15 +573,15 @@
 <script src="./data.js?v=56"></script>
 <script src="./data/items.js"></script>
 <script src="./data/mobs.js"></script>
-<script src="./data/quests.js"></script>
+<script src="./data/quests.js?v=57"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n/base.js?v=56"></script>
-<script src="./i18n/zones.js"></script>
+<script src="./i18n/base.js?v=57"></script>
+<script src="./i18n/zones.js?v=57"></script>
 <script src="./i18n/late.js"></script>
 <script src="./i18n/core.js?v=56"></script>
-<script src="./state/core.js"></script>
+<script src="./state/core.js?v=57"></script>
 <script src="./state/items.js"></script>
-<script src="./state/validate.js"></script>
+<script src="./state/validate.js?v=57"></script>
 <script src="./state/derived.js"></script>
 <script src="./state/describe.js?v=46"></script>
 <script src="./state/init.js"></script>
@@ -591,22 +592,22 @@
 <script src="./combat/cast.js"></script>
 <script src="./combat/strike.js"></script>
 <script src="./combat/offline.js"></script>
-<script src="./combat/end.js"></script>
+<script src="./combat/end.js?v=57"></script>
 <script src="./combat/boss.js"></script>
 <script src="./ui/hud.js?v=51"></script>
 <script src="./ui/inventory.js?v=45"></script>
 <script src="./ui/doll.js"></script>
-<script src="./ui/screens.js?v=56"></script>
+<script src="./ui/screens.js?v=57"></script>
 <script src="./ui/trade.js"></script>
 <script src="./ui/character.js"></script>
 <script src="./ui/enchant.js?v=46"></script>
-<script src="./ui/offline.js"></script>
-<script src="./game/nav.js?v=56"></script>
+<script src="./ui/offline.js?v=57"></script>
+<script src="./game/nav.js?v=57"></script>
 <script src="./game/skills.js"></script>
-<script src="./game/quests.js"></script>
+<script src="./game/quests.js?v=57"></script>
 <script src="./game/economy.js"></script>
 <script src="./game/actions.js"></script>
-<script src="./game/session.js?v=55"></script>
+<script src="./game/session.js?v=57"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

@@ -133,7 +133,7 @@ function getDefaultBaseStats(){
 function getDefaultState(){
  return {
  version:SAVE_VERSION,created:false,lang:(typeof uiLang!=='undefined'?uiLang:'ru'),
- credits:50,wins:0,fights:0,
+ credits:50,wins:0,fights:0,arenaWins:0,
  nick:'Странник',
  race:'human',gender:'male',
  classId:'warrior',profession:null,profession2:null,level:1,xp:0,
@@ -151,6 +151,7 @@ skillCooldowns:{},
 quests:getDefaultQuests(),
 skillQueue:[null,null,null,null],
 mayorLetterSeen:false,
+royalDecreeSeen:false,
 tavernIntroShown:false,
 questTracker:{collapsed:true,historyOpen:false},
 offlineFarm:{active:false,zoneId:null,templateId:null,lastSeenAt:0,startedAt:0}

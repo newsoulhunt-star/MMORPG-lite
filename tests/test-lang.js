@@ -54,7 +54,7 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
  w.switchTab('tavern');
  assert(!cyr.test($('screen-tavern').textContent),'таверна без русских строк');
- for(const s of ['The Drunken Boar Tavern','Hunter’s First Step','At dawn, enter the Dark Forest and defeat any beast that dares to bar your way.']){
+ for(const s of ['Ashen Hearth Tavern','Volunteer’s First Step','Volunteer, your path begins in the Dark Forest: defeat any three beasts. Set up your skill queue in the 4 auto-battle slots and remember manual defence and the ultimate in combat.']){
   assert($('screen-tavern').textContent.includes(s),'таверна: '+s);
  }
  /* квест ещё не принят: проверим кнопку Accept, затем примем квест */

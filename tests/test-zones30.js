@@ -51,8 +51,8 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  const necro=ev('HUNT_ZONES.ash_graveyard.enemies.find(e=>e.isBoss).mechanic');
  assert(necro.missEffect==='summon'&&necro.minion&&necro.minion.id==='risen_skeleton'&&necro.maxAdds===2&&necro.phase2Pct===0.5&&necro.phase2ExtraCircles===1,'Кладбище: призыв скелетов (до 2) и вторая фаза на 50% HP');
  /* Квесты зон */
- const newQuests=ev('Object.keys(QUESTS).filter(q=>!["story1","story2","story3","story4","story5","story6","scroll"].includes(q))');
- assert(newQuests.length===62&&ev('QUESTS.story4')===undefined,'добавлены 62 зонных квеста (зоны 11–50), story4 удалён');
+ const newQuests=ev('Object.keys(QUESTS).filter(q=>!["story1","story2","story3","story4","story4_enchant","story5","story6","scroll"].includes(q))');
+ assert(newQuests.length===62&&ev('QUESTS.story4')===undefined&&ev('!!QUESTS.story4_enchant'),'добавлены 62 зонных квеста (зоны 11–50), story4 заменён на story4_enchant');
  for(const zid of ZONES){
   const qids=ev(`Object.keys(QUESTS).filter(q=>getQuestZoneId(q)==='${zid}')`);
   assert(qids.length>=5,'зона '+zid+': не менее 5 квестов в группе');
@@ -64,7 +64,7 @@ const ZONES=['gnoll_camp','ruins','swamps','flooded_mines','smugglers_bay','ash_
  }
  assert(ev('QUESTS.ash5.goal.type==="level"&&QUESTS.ash5.goal.level===25&&QUESTS.ash5.minLevel===25&&QUESTS.ash5.after==="story6"&&QUESTS.ash5.unlockProfession2===true'),'ash5 «За порогом второй профессии» — таверн-квест на 25 ур. после story6, открывает 2-ю профессию');
  assert(ev('Object.keys(state.quests).length===Object.keys(QUESTS).length'),'state.quests по умолчанию содержит все новые квесты');
- assert(ev('getTavernQuestIds().sort().join(",")')==='ash5,scroll,story1,story2,story3,story5,story6','в таверне классифицированы сюжетные (без story4), побочный квест и ash5');
+ assert(ev('getTavernQuestIds().sort().join(",")')==='ash5,scroll,story1,story2,story3,story4_enchant,story5,story6','в таверне классифицированы все сюжетные (включая story4_enchant), побочный квест и ash5');
  assert(ev('getZoneQuestIds("forest").length===0&&Object.keys(HUNT_ZONES).filter(z=>z!=="forest").reduce((n,z)=>n+getZoneQuestIds(z).length,0)===61'),'61 зонный квест распределён по 12 зонам 11–50, лесных зонных квестов нет');
  assert(ev('Object.keys(HUNT_ZONES).every(z=>!!HUNT_ZONES[z].npc&&HUNT_ZONES[z].npc.id&&HUNT_ZONES[z].npc.avatar&&HUNT_ZONES[z].npc.nameRu&&HUNT_ZONES[z].npc.nameEn&&HUNT_ZONES[z].npc.roleRu&&HUNT_ZONES[z].npc.roleEn&&HUNT_ZONES[z].npc.descRu&&HUNT_ZONES[z].npc.descEn)'),'у всех 13 зон охоты есть НПС-квестодатель с RU/EN полями');
  /* EN-словарь покрывает все новые имена/квесты */

@@ -12,7 +12,16 @@ if(!RACES[state.race]||!RACES[state.race].playable)state.race='human';
 if(!GENDERS[state.gender])state.gender='male';
 if(!CLASSES[state.classId])state.classId='warrior';
 if(typeof state.level!=='number'||state.level<1||state.level>MAX_LEVEL)state.level=1;
-if(!state.quests||typeof state.quests!=='object')state.quests=getDefaultQuests();
+const hadQuests=!!(state.quests&&typeof state.quests==='object');
+const legacyStoryChain=hadQuests&&!Object.prototype.hasOwnProperty.call(state.quests,'story4_enchant');
+const legacyStoryStatuses={};
+if(legacyStoryChain){
+ ['story1','story2','story3','story5','story6'].forEach(k=>{
+  const st=state.quests[k];
+  legacyStoryStatuses[k]=st&&typeof st==='object'?st.status:undefined;
+ });
+}
+if(!hadQuests)state.quests=getDefaultQuests();
 const dq=getDefaultQuests();
 Object.keys(state.quests).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(QUESTS,k))delete state.quests[k]});
 Object.keys(dq).forEach(k=>{
@@ -46,6 +55,27 @@ Object.keys(dq).forEach(k=>{
  }else{delete st.goalDone;delete st.goalCounts;}
  if(k==='story6'&&st.status==='completed')st.ready=false;
 });
+/* Старые сейвы: сохраняем пройденную сюжетную цепочку и выбранную профессию */
+if(legacyStoryChain){
+ const markCompleted=ids=>{
+  ids.forEach(k=>{
+   if(!state.quests[k]||typeof state.quests[k]!=='object')state.quests[k]={status:'none'};
+   state.quests[k].status='completed';
+   state.quests[k].ready=false;
+  });
+ };
+ if(legacyStoryStatuses.story6==='completed'){
+  markCompleted(['story1','story2','story3','story4_enchant','story5','story6']);
+ }else if(legacyStoryStatuses.story5==='completed'){
+  markCompleted(['story1','story2','story3','story4_enchant','story5']);
+ }else if(legacyStoryStatuses.story3==='completed'){
+  markCompleted(['story1','story2','story3']);
+ }else if(legacyStoryStatuses.story2==='completed'){
+  markCompleted(['story1','story2']);
+ }else if(legacyStoryStatuses.story1==='completed'){
+  markCompleted(['story1']);
+ }
+}
 /* Профессия допустима только на 10+ уровне и после сдачи квеста «Испытание вожака стаи» */
 if(state.profession){
  const prof=PROFESSIONS[state.profession];
@@ -105,6 +135,10 @@ const socketCount=(br&&br.sockets)?br.sockets:0;
 state.braceletSockets=state.braceletSockets.slice(0,socketCount);
 while(state.braceletSockets.length<socketCount)state.braceletSockets.push(null);
 if(typeof state.mayorLetterSeen!=='boolean')state.mayorLetterSeen=false;
+if(typeof state.royalDecreeSeen!=='boolean')state.royalDecreeSeen=!!state.mayorLetterSeen;
+const royalDecreeSeen=!!(state.mayorLetterSeen||state.royalDecreeSeen);
+state.mayorLetterSeen=royalDecreeSeen;
+state.royalDecreeSeen=royalDecreeSeen;
 if(typeof state.tavernIntroShown!=='boolean')state.tavernIntroShown=false;
 if(!state.questTracker||typeof state.questTracker!=='object')state.questTracker={collapsed:true,historyOpen:false};
 if(typeof state.questTracker.collapsed!=='boolean')state.questTracker.collapsed=true;
@@ -189,6 +223,8 @@ if(typeof state.currentHp!=='number'||!isFinite(state.currentHp)||state.currentH
 else if(prevVersion<11)state.currentHp=state.currentHp*5; /* база HP 20 → 100: старые сейвы масштабируются ×5 */
 if(typeof state.wins!=='number')state.wins=0;
 if(typeof state.fights!=='number')state.fights=0;
+if(typeof state.arenaWins!=='number'||!isFinite(state.arenaWins)||state.arenaWins<0)state.arenaWins=0;
+else state.arenaWins=Math.floor(state.arenaWins);
 if(typeof state.created!=='boolean')state.created=false;
 if(typeof state.nick!=='string'||!state.nick)state.nick='Странник';
 state.lang=(typeof uiLang!=='undefined')?uiLang:(state.lang==='en'?'en':'ru');

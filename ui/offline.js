@@ -74,6 +74,7 @@ showModal(L('🏹 Отчёт об офлайн-фарме','🏹 Offline farm re
 {className:'offline-report-window'});
 }
 function renderAll(){
+if(typeof refreshQuestGoalStates==='function')refreshQuestGoalStates();
 renderHeader();
 updateHud();
 renderCity();

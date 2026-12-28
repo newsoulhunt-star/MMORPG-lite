@@ -279,6 +279,7 @@ switchCharTab(charTab);
 showScreen('city');
 renderAll();
 if(offlineReport&&typeof showOfflineFarmReportModal==='function')showOfflineFarmReportModal(offlineReport);
+else if(typeof maybeShowRoyalDecree==='function')maybeShowRoyalDecree();
 }
 }
 function submitLogin(ev){

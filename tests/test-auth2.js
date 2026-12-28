@@ -71,6 +71,13 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(authCss.includes('.splash-bg-img,.splash-moon-glow,.splash-ruin-glow,.splash-sparks span')&&authCss.includes('.splash-rune-layer-outer,.splash-rune-layer-inner')&&authCss.includes('.splash-rune-ornament-halo,.splash-rune-ornament-svg')&&authCss.includes('.splash-rune-btn.burst .splash-rune-orbit-svg')&&authCss.includes('.splash-rune-btn.burst .splash-rune-ornament-svg')&&authCss.includes('.splash-rune-btn.burst .splash-rune-flash')&&authCss.includes('.splash-ready .splash-rune-btn')&&authCss.includes('#screen-login.auth-cinematic .login-card')&&authCss.includes('#screen-splash,.splash-bg,.splash-start-wrap{transition:none}')&&!authCss.includes('.splash-progress-ember'),'prefers-reduced-motion отключает анимации рун, орнамента, печати и переходы сплэша/логина');
  assert(ev('soundMuted')===false && $('btn-mute-auth').textContent==='🔊','sound is on by default on first open');
  {
+  const fsBtn=$('btn-fullscreen-auth');
+  assert(fsBtn&&fsBtn.classList.contains('hud-btn')&&fsBtn.classList.contains('auth-fs-fab')&&fsBtn.textContent==='⛶'&&fsBtn.title==='Полный экран'&&fsBtn.getAttribute('onclick')==='toggleFullscreen()','кнопка полного экрана на экране входа: ⛶, title «Полный экран», вызывает toggleFullscreen()');
+  assert(fsBtn.previousElementSibling===$('btn-mute-auth'),'кнопка полного экрана стоит рядом с кнопкой звука');
+  assert(authCss.includes('.auth-fs-fab{display:none;position:fixed;top:10px;left:44px;z-index:180;box-shadow:0 4px 14px rgba(0,0,0,.5)}')&&authCss.includes('body.in-auth .auth-fs-fab,body.in-creation .auth-fs-fab{display:block}')&&authCss.includes('body.in-auth .auth-mute-fab,body.in-auth .auth-fs-fab,body.in-auth .lang-fab{background:rgba(14,12,10,.78)'),'auth-кнопка полного экрана видна на сплэше/входе/создании в едином стиле с кнопкой звука');
+  assert($('btn-fullscreen')&&$('btn-fullscreen').parentElement.id==='hud-settings'&&$('btn-fullscreen')!==fsBtn,'отдельная HUD-кнопка полного экрана не изменена');
+ }
+ {
   const b=await boot(w=>w.localStorage.setItem('rpg_muted','1'));
   assert(b.w.eval('soundMuted')===false && b.w.localStorage.getItem('rpg_muted')===null,'legacy mute key does not silence first open');
   assert(b.w.localStorage.getItem('old_city_muted')===null,'default stays enabled until user toggles mute');

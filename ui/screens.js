@@ -173,6 +173,18 @@ const totalGold=(q.reward.credits||0)+(q.reward.bonusGold||0);
 if(totalGold)rewardText.push(totalGold+' '+L('золота','gold'));
 if(q.reward.xp)rewardText.push(q.reward.xp+' XP');
 if(q.reward.statPoints)rewardText.push('+'+q.reward.statPoints+' '+L('стат','stats'));
+if(Array.isArray(q.reward.items))q.reward.items.forEach(it=>{
+ if(!it||!it.id)return;
+ const def=typeof getQuestRewardItemDef==='function'?getQuestRewardItemDef(it.id):null;
+ const nm=def?tr(def.name):it.id;
+ rewardText.push(nm+' ×'+(Math.max(1,Math.floor(Number(it.count)||1))));
+});
+if(q.reward.materials&&typeof q.reward.materials==='object')Object.keys(q.reward.materials).forEach(k=>{
+ const qty=Math.max(0,Math.floor(Number(q.reward.materials[k])||0));
+ if(!qty)return;
+ const m=typeof MATERIALS!=='undefined'?MATERIALS[k]:null;
+ rewardText.push((m?tr(m.name):k)+' ×'+qty);
+});
 if(Array.isArray(q.reward.scrolls))q.reward.scrolls.forEach(sc=>{
  if(!sc||!sc.id)return;
  const sd=typeof getStackDef==='function'?getStackDef(sc.id):null;

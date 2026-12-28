@@ -5,6 +5,7 @@ stopCombatTick();
 clearCombatAnimations();
 state.fights++;
 state.wins++;
+if(combat.source==='arena')state.arenaWins=(Number(state.arenaWins)||0)+1;
 const player=combat.allies.find(a=>a.isPlayer);
 if(player)state.currentHp=Math.max(1,player.hp);
 const reward=combat.rewardCredits||0;

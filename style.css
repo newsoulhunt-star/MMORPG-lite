@@ -75,6 +75,8 @@ letter-spacing:.2px;pointer-events:none;line-height:1;
 body.in-auth .lang-fab,body.in-creation .lang-fab{display:block}
 .auth-mute-fab{display:none;position:fixed;top:10px;left:10px;z-index:180;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 body.in-auth .auth-mute-fab,body.in-creation .auth-mute-fab{display:block}
+.auth-fs-fab{display:none;position:fixed;top:10px;left:44px;z-index:180;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+body.in-auth .auth-fs-fab,body.in-creation .auth-fs-fab{display:block}
 .combat-footer .lang-btn{flex:0 0 auto;min-width:38px;font-weight:800}
 .hud-btn{
 background:var(--panel-light);color:var(--text);border:1px solid var(--border);
@@ -256,7 +258,7 @@ body.in-auth .container{max-width:none;width:100vw;height:100dvh;min-height:100d
 #screen-login .login-btn:hover:not(:disabled){background:linear-gradient(180deg,#6d532d 0%,#49361d 48%,#2c1f10 100%);filter:brightness(1.08);box-shadow:0 0 0 1px rgba(19,12,5,.95),0 0 0 2px rgba(212,175,55,.62),0 0 24px rgba(255,208,96,.38),inset 0 1px 0 rgba(255,235,178,.3),inset 0 -1px 0 rgba(0,0,0,.55)}
 #screen-login .login-btn:active{transform:scale(.97)}
 @keyframes loginBtnShine{0%{left:-55%}24%{left:135%}100%{left:135%}}
-body.in-auth .auth-mute-fab,body.in-auth .lang-fab{background:rgba(14,12,10,.78);border-color:rgba(212,175,55,.48);backdrop-filter:blur(4px)}
+body.in-auth .auth-mute-fab,body.in-auth .auth-fs-fab,body.in-auth .lang-fab{background:rgba(14,12,10,.78);border-color:rgba(212,175,55,.48);backdrop-filter:blur(4px)}
 @media (prefers-reduced-motion:reduce){
  .login-bg-img,.login-sword-glow,.login-sparks span,.login-title,.login-subtitle,.login-card,#screen-login.auth-cinematic .login-card,#screen-login .login-btn::after,
  .splash-bg-img,.splash-moon-glow,.splash-ruin-glow,.splash-sparks span,.splash-title,.splash-subtitle,.splash-rune-aura,.splash-rune-layer-glow,.splash-rune-layer-outer,.splash-rune-layer-inner,.splash-rune-ornament-halo,.splash-rune-ornament-svg,.splash-rune-glyph,.splash-rune-glyph-dot,.splash-rune-flash,.splash-start-label,.splash-rune-btn,.splash-ready .splash-rune-btn,.splash-rune-btn.burst .splash-rune-orbit-svg,.splash-rune-btn.burst .splash-rune-ornament-svg,.splash-rune-btn.burst .splash-rune-ornament-halo,.splash-rune-btn.burst .splash-rune-flash,.splash-rune-btn.burst .splash-rune-wave,.splash-rune-btn.burst .splash-rune-wave-2{animation:none}
@@ -705,7 +707,7 @@ repeating-linear-gradient(0deg,rgba(91,60,24,.055) 0 2px,transparent 2px 5px),
 linear-gradient(100deg,#d7b77a 0%,#f1dbab 18%,#e6c98f 48%,#f4e2b8 74%,#cfae72 100%);
 border:2px solid #6b4520;border-radius:3px;
 box-shadow:inset 0 0 26px rgba(96,58,20,.45),inset 0 0 0 2px rgba(255,240,196,.35),0 14px 38px rgba(0,0,0,.78);
-animation:scrollUnroll .28s ease-out;
+animation:scrollUnroll .45s cubic-bezier(.22,1,.36,1) both;
 }
 .modal-window.mayor-scroll-window::before,.modal-window.mayor-scroll-window::after{
 content:'';position:absolute;left:-14px;right:-14px;height:16px;z-index:4;border-radius:9px;
@@ -755,7 +757,7 @@ background:radial-gradient(circle at 35% 30%,#d9574e 0%,#a9231e 52%,#66100e 100%
 border:2px solid #5a1612;box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,210,180,.55);
 text-shadow:0 1px 1px rgba(60,8,5,.8);transform:rotate(-8deg);
 }
-@keyframes scrollUnroll{from{opacity:0;transform:translateY(8px) scaleY(.9)}to{opacity:1;transform:none}}
+@keyframes scrollUnroll{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 .dialogue-scene{padding:2px 2px 4px}
 .dialogue-quote{font-style:italic;line-height:1.5;color:var(--text)}
 .dialogue-speaker{margin-top:6px;text-align:right;color:var(--accent);font-weight:bold}

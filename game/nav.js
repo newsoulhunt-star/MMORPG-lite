@@ -133,22 +133,34 @@ const p=calcDerivedStats(state.baseStats,state.equipped);
 state.currentHp=p.maxHp;
 tempStats={...state.baseStats};
 tempFree=state.freePoints;
-const hadLetter=state.mayorLetterSeen;
+const hadDecree=!!(state.royalDecreeSeen||state.mayorLetterSeen);
 state.mayorLetterSeen=true;
+state.royalDecreeSeen=true;
 saveState();
 showScreen('city');
 renderAll();
-if(!hadLetter){
-const letterHtml='<div class="mayor-letter-body">'+
-'<div class="mayor-letter-flourish" aria-hidden="true">✦ ❖ ✦</div>'+
-'<p class="mayor-letter-salutation">'+L('Страннику, ступившему под сень Ашенгарда!','To the wanderer who has stepped beneath the shade of Ashengard!')+'</p>'+
-'<p class="mayor-letter-drop">'+L('Пусть факелы ратуши озарят твой путь: туман уже лижет древние стены, а город ждёт героя, способного развеять тьму.','May the town hall torches light your path: mist already licks the ancient walls, and the city awaits a hero who can dispel the dark.')+'</p>'+
-'<p>'+L('Не вступай во тьму с пустыми руками. Загляни в таверну «Пьяный Вепрь» — там Магистр Алдрик укажет тебе первую охоту, достойную твоего клинка.','Do not walk into the dark empty-handed. Visit the Drunken Boar Tavern — Magister Aldric there will point you to the first hunt worthy of your blade.')+'</p>'+
-'<p class="mayor-letter-tip">'+L('Совет мэра: первое задание принесёт золото и опыт.','The Mayor’s advice: your first quest will bring gold and experience.')+'</p>'+
-'<div class="mayor-letter-sign"><span>'+L('Мэр Ашенгарда','Mayor of Ashengard')+'</span><span class="mayor-letter-seal" aria-hidden="true">⚜</span></div>'+
-'</div>';
-showModal(L('Письмо мэра','Mayor letter'),letterHtml,
-[{label:L('К таверне','Go to the tavern'),primary:true,onClick:()=>{showScreen('tavern');renderAll();}},
-{label:L('Закрыть','Close'),onClick:()=>{}}],{className:'mayor-scroll-window'});
+if(!hadDecree)showRoyalDecree();
 }
+function showRoyalDecree(){
+const decreeHtml='<div class="mayor-letter-body">'+
+'<div class="mayor-letter-flourish" aria-hidden="true">✦ ⚜ ✦</div>'+
+'<p class="mayor-letter-salutation">'+L('Слушайте, граждане и добровольцы Ашенгарда!','Hear, citizens and volunteers of Ashengard!')+'</p>'+
+'<p class="mayor-letter-drop">'+L('Двести лет Войны Пепла Валендор истекал кровью под натиском легионов Бездны. Король Элрик VII увёл последних героев к вратам проклятого Терминуса — и не вернулся никто. Ныне тьма вновь подступает к стенам Ашенгарда, последнего бастиона королевства.','For two hundred years of the Ash War, Valendor bled under the onslaught of the Abyss legions. King Elric VII led the last heroes to the gates of cursed Terminus — and none returned. Now darkness closes in on the walls of Ashengard, the kingdom’s last bastion.')+'</p>'+
+'<p>'+L('Временный Совет Ашенгарда призывает всех, в ком ещё теплится воля к битве — наёмников, странников, ремесленников и новобранцев — встать на защиту умирающего королевства.','The Provisional Council of Ashengard calls on all in whom the will to fight still burns — mercenaries, wanderers, craftsmen and recruits — to rise in defence of the dying kingdom.')+'</p>'+
+'<p>'+L('Совет клянётся перед богами и памятью павших: тому, кто очистит земли Валендора, сокрушит порождения скверны и дойдёт до Терминуса, по праву достанутся пустующий трон и Корона Пепла.','The Council swears before the gods and the memory of the fallen: whoever purges the lands of Valendor, crushes the spawn of corruption and reaches Terminus shall by right receive the empty throne and the Crown of Ashes.')+'</p>'+
+'<p>'+L('Явитесь в Таверну «Пепельный Очаг» к Магистру Алдрику — он выдаст вам первое боевое поручение.','Report to Magister Aldric at the Ashen Hearth Tavern — he will give you your first combat assignment.')+'</p>'+
+'<div class="mayor-letter-sign"><span>'+L('Временный Совет Ашенгарда','Provisional Council of Ashengard')+'</span><span class="mayor-letter-seal" aria-hidden="true">⚜</span></div>'+
+'</div>';
+showModal(L('ЧРЕЗВЫЧАЙНЫЙ УКАЗ ВРЕМЕННОГО СОВЕТА АШЕНГАРДА','EMERGENCY DECREE OF THE PROVISIONAL COUNCIL OF ASHENGARD'),decreeHtml,
+[{label:L('В Таверну','To the Tavern'),primary:true,onClick:()=>{showScreen('tavern');renderAll();}},
+{label:L('Закрыть','Close'),onClick:()=>{renderAll();}}],{className:'mayor-scroll-window'});
+}
+function maybeShowRoyalDecree(){
+if(!state||!state.created)return false;
+if(state.royalDecreeSeen||state.mayorLetterSeen)return false;
+state.royalDecreeSeen=true;
+state.mayorLetterSeen=true;
+saveState();
+showRoyalDecree();
+return true;
 }

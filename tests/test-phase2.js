@@ -48,12 +48,21 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('FARM_PENALTY_MIN_DIFF')===3&&ev('FARM_ZERO_DIFF')===6,'порог штрафа фарма: 3–5 и 6+');
  assert(ev('Object.keys(MATERIALS).length===5&&ORES.length===0&&Object.keys(SHOP_ITEMS).every(k=>SHOP_ITEMS[k].type!=="material")'),'в MATERIALS 5 материалов улучшения, руда и материальные товары лавки отсутствуют');
  assert(ev('FOREST_ENEMIES.every(e=>Array.isArray(e.drops)&&e.drops.length>0&&!e.trophy)&&HUNT_ZONES.forest.eliteTrophies.length===0'),'у мобов леса есть дропы материалов/предметов (без старого trophy), пул элитных трофеев пуст');
- assert(ev('QUESTS.story1.goal.type')==='kill_any'&&ev('QUESTS.story2.goal.enemyId')==='wolf'&&ev('QUESTS.story3.goal.enemyId')==='bear'&&ev('QUESTS.story4')===undefined&&ev('QUESTS.story5.goal.type')==='level'&&ev('QUESTS.story5.goal.level')===10,'сюжет 1–3: любая охота → волк → медведь; story4 удалён; story5 — 10 ур.');
+ assert(ev('QUESTS.story1.goal.type')==='kill_any'&&ev('QUESTS.story1.goal.zone')==='forest'&&ev('QUESTS.story1.goal.count')===3&&ev('QUESTS.story1.minLevel')===1,'story1 — 3 любых противника в Тёмном лесу с 1 ур.');
+ assert(ev('QUESTS.story1.reward.credits')===100&&ev('QUESTS.story1.reward.xp')===60&&ev('QUESTS.story1.reward.items.length')===1&&ev("QUESTS.story1.reward.items[0].id")==='heal_potion'&&ev('QUESTS.story1.reward.items[0].count')===2,'story1 награда: 100 золота, 60 XP, 2× Настойка лекаря');
+ assert(ev('QUESTS.story2.goal.type')==='all'&&ev('QUESTS.story2.goal.goals.length')===2&&ev('QUESTS.story2.goal.goals[0].type')==='spent_stats'&&ev('QUESTS.story2.goal.goals[0].level')===3&&ev('QUESTS.story2.goal.goals[1].type')==='kill'&&ev('QUESTS.story2.goal.goals[1].enemyId')==='boar'&&ev('QUESTS.story2.goal.goals[1].count')===3,'story2: 3 ур. + распределить очки И 3 Диких Кабана');
+ assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story2.minLevel')===2&&ev('QUESTS.story2.reward.credits')===150&&ev('QUESTS.story2.reward.xp')===120&&ev('QUESTS.story2.reward.statPoints')===1&&ev('QUESTS.story2.reward.materials.mat_ng')===3,'story2: 2 ур. после story1; награда 150 золота, 120 XP, +1 стат, 3× Грубая нить');
+ assert(ev('QUESTS.story3.goal.type')==='all'&&ev('QUESTS.story3.goal.goals[0].type')==='kill'&&ev('QUESTS.story3.goal.goals[0].enemyId')==='wolf'&&ev('QUESTS.story3.goal.goals[0].count')===4&&ev('QUESTS.story3.goal.goals[1].type')==='arena_wins'&&ev('QUESTS.story3.goal.goals[1].count')===1,'story3: 4 Серых Волка И 1 победа на Арене');
+ assert(ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story3.minLevel')===4&&ev('QUESTS.story3.reward.credits')===220&&ev('QUESTS.story3.reward.xp')===250&&ev("QUESTS.story3.reward.scrolls.map(s=>s.id+':'+s.min+'-'+s.max).join(',')")==='scroll_ng_armor:1-1,scroll_ng_weapon:1-1','story3: 4 ур. после story2; награда 220 золота, 250 XP, NG-свитки брони и оружия');
+ assert(ev('QUESTS.story4_enchant.goal.type')==='all'&&ev('QUESTS.story4_enchant.goal.goals[0].type')==='enchant'&&ev('QUESTS.story4_enchant.goal.goals[0].level')===1&&ev('QUESTS.story4_enchant.goal.goals[1].type')==='kill'&&ev('QUESTS.story4_enchant.goal.goals[1].enemyId')==='bear'&&ev('QUESTS.story4_enchant.goal.goals[1].count')===3,'story4_enchant: заточка до +1 И 3 Бурых Медведя');
+ assert(ev('QUESTS.story4_enchant.after')==='story3'&&ev('QUESTS.story4_enchant.minLevel')===6&&ev('QUESTS.story4_enchant.reward.credits')===300&&ev('QUESTS.story4_enchant.reward.xp')===450&&ev('QUESTS.story4_enchant.reward.statPoints')===1&&ev("QUESTS.story4_enchant.reward.scrolls[0].id")==='scroll_ng_weapon'&&ev('QUESTS.story4_enchant.reward.scrolls[0].min')===2&&ev('QUESTS.story4_enchant.reward.scrolls[0].max')===2,'story4_enchant: 6 ур. после story3; награда 300 золота, 450 XP, +1 стат, 2× свиток оружия NG');
+ assert(ev('QUESTS.story5.goal.type')==='all'&&ev('QUESTS.story5.goal.goals[0].type')==='level'&&ev('QUESTS.story5.goal.goals[0].level')===9&&ev('QUESTS.story5.goal.goals[1].type')==='skill_level'&&ev('QUESTS.story5.goal.goals[1].level')===2,'story5: 9 ур. И умение 2 ур.');
+ assert(ev('QUESTS.story5.after')==='story4_enchant'&&ev('QUESTS.story5.minLevel')===8&&ev('QUESTS.story5.reward.credits')===400&&ev('QUESTS.story5.reward.xp')===700&&ev('QUESTS.story5.reward.items[0].id')==='heal_potion'&&ev('QUESTS.story5.reward.items[0].count')===3,'story5: 8 ур. после story4_enchant; награда 400 золота, 700 XP, 3× Настойка лекаря');
  assert(ev('QUESTS.story6.goal.type')==='all'&&ev('QUESTS.story6.goal.goals.length')===2&&ev('QUESTS.story6.goal.goals[0].type')==='kill'&&ev('QUESTS.story6.goal.goals[0].enemyId')==='alpha_wolf'&&ev('QUESTS.story6.goal.goals[1].type')==='level'&&ev('QUESTS.story6.goal.goals[1].level')===10,'story6 требует одновременно убить alpha_wolf и достичь 10 уровня');
- assert(ev('QUESTS.story6.after')==='story3'&&ev('QUESTS.story6.minLevel')===9&&ev('QUESTS.story6.unlockProfession')===true,'story6 «Испытание вожака стаи» доступен с 9 ур. после story3 и открывает профессию');
- assert(ev('QUESTS.story2.after')==='story1'&&ev('QUESTS.story3.after')==='story2'&&ev('QUESTS.story5.after')==='story3','сюжетные квесты выстроены в цепочку');
+ assert(ev('QUESTS.story6.after')==='story5'&&ev('QUESTS.story6.minLevel')===9&&ev('QUESTS.story6.unlockProfession')===true&&ev('QUESTS.story6.reward.credits')===500&&ev('QUESTS.story6.reward.xp')===1000&&ev('QUESTS.story6.reward.statPoints')===1,'story6 «Испытание вожака стаи» доступен с 9 ур. после story5, награда 500 золота, 1000 XP, +1 стат, открывает профессию');
+ assert(ev('QUESTS.story4')===undefined&&ev('QUESTS.story4_enchant')!==undefined&&ev('Object.keys(QUESTS).length')===69,'сюжетная цепочка 1–10: 6 квестов, story4_enchant заменил story4; всего 69 квестов');
  assert(ev('QUESTS.gnoll1.minLevel')===10,'первый квест лагеря гнолов доступен с 10 ур.');
- assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===68'),'побочный квест свитка сохранён, квест материалов удалён; 5 сюжетных + 1 побочный + 62 зонных квеста (всего 68)');
+ assert(ev('!!QUESTS.scroll&&QUESTS.materials===undefined&&Object.keys(QUESTS).length===69'),'побочный квест свитка сохранён, квест материалов удалён; 6 сюжетных + 1 побочный + 62 зонных квеста (всего 69)');
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
  assert(!html.includes('Молодой Дракон')&&!html.includes('young_dragon')&&!html.includes('Драконья чешуя'),'в разметке нет старого дракона');
  assert(html.includes('id="boss-mechanic"'),'в бою есть контейнер кругов босса');
@@ -231,7 +240,7 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  close();
 }
 
-/* 5. Сюжетная цепочка 1–10: квесты, награды, доступ к профессии */
+/* 5. Сюжетная цепочка 1–10: квесты, живые цели, награды, доступ к профессии */
 {
  const {w,errs,close}=mount();const ev=c=>w.eval(c);
  newChar(w,{login:'P2_story',classId:'warrior'});
@@ -241,50 +250,87 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
   cleanup();
   ev(`state.currentHp=999;startCombat('${id}','forest');stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();`);
  };
+ const potions=()=>ev("state.inventory.filter(i=>i&&i.id==='heal_potion').length");
+ const stackCount=id=>{const s=ev('state.inventory').find(i=>i&&i.id===id);return s?(s.count||0):0};
+ w.closeModal();
  w.switchTab('tavern');
  const cards=[...w.document.querySelectorAll('#tavern-quests .quest-card')];
  assert(cards.length===2&&cards[0].getAttribute('data-quest-id')==='story1'&&cards[1].getAttribute('data-quest-id')==='scroll','в таверне только сюжетный story1 и побочный scroll; зонные квесты и цепочки скрыты');
- assert(cards[0].textContent.includes('Первый шаг охотника')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
+ assert(cards[0].textContent.includes('Первый шаг добровольца')&&!cards[0].classList.contains('locked'),'первый сюжетный квест доступен');
  assert(!w.document.querySelector('#tavern-quests [data-quest-id="story2"],#tavern-quests [data-quest-id="gnoll1"]'),'следующий сюжетный и зонный квесты не показываются в таверне');
  w.acceptQuest('story2');
  assert(ev('state.quests.story2.status')==='none','нельзя принять квест 2 до завершения квеста 1');
  w.acceptQuest('story1');
- assert(ev('state.quests.story1.status')==='active','квест 1 принят');
- cleanup();
- ev('state.currentHp=999;startCombat("rat","forest");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
- assert(ev('state.quests.story1.ready')===true,'любой зверь леса засчитывает цель «Первой охоты»');
- const c0=ev('state.credits');
+ assert(ev('state.quests.story1.status')==='active'&&ev('state.quests.story1.killCount')===0,'квест 1 принят');
+ kill('rat');
+ assert(ev('state.quests.story1.ready')===false&&ev('state.quests.story1.killCount')===1,'одного зверя недостаточно для story1');
+ kill('boar');kill('wolf');
+ assert(ev('state.quests.story1.ready')===true&&ev('state.quests.story1.killCount')===3,'три любых зверя леса закрывают story1');
+ const c0=ev('state.credits'),p0=potions();
  w.closeModal();
  w.completeQuest('story1');w.closeModal();
- assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+100&&ev("!('skillPoints' in state)"),'квест 1 сдан: +100 золота (40+60), без очков умений');
- {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];const s2=w.document.querySelector('#tavern-quests [data-quest-id="story2"]');assert(fresh.length===2&&s2&&s2.textContent.includes('Серый Волк')&&!s2.classList.contains('locked')&&!w.document.querySelector('#tavern-quests [data-quest-id="story1"]')&&ev('state.quests.story2.status')==='none','выполненный story1 скрыт из таверны, после него открывается story2');}
+ assert(ev('state.quests.story1.status')==='completed'&&ev('state.credits')===c0+100&&ev("!('skillPoints' in state)"),'квест 1 сдан: +100 золота, без очков умений');
+ assert(potions()===p0+2,'story1 выдаёт 2× Настойка лекаря');
+ ev('state.level=1;saveState();renderAll();');
+ assert(ev('isQuestUnlocked("story2")')===false&&w.getQuestLockReason('story2').includes('2'),'story2 дополнительно требует 2 уровень');
+ ev('state.level=2;state.xp=0;saveState();renderAll();');
+ assert(ev('state.level')===2&&ev('isQuestUnlocked("story2")')===true,'после story1 и 2 ур. открывается story2');
+ {const fresh=[...w.document.querySelectorAll('#tavern-quests .quest-card')];const s2=w.document.querySelector('#tavern-quests [data-quest-id="story2"]');assert(fresh.length===2&&s2&&s2.textContent.includes('Снаряжение и сталь')&&!s2.classList.contains('locked')&&!w.document.querySelector('#tavern-quests [data-quest-id="story1"]')&&ev('state.quests.story2.status')==='none','выполненный story1 скрыт из таверны, после него открывается story2');}
  w.acceptQuest('story2');
- assert(ev('state.quests.story2.status')==='active','квест 2 принят после квеста 1');
- kill('wolf');
- assert(ev('state.quests.story2.ready')===true,'Серый Волк закрывает квест 2');
- w.closeModal();
- const c1=ev('state.credits'),fp1=ev('state.freePoints');
+ assert(ev('state.quests.story2.status')==='active'&&ev('state.quests.story2.goalDone.length')===2,'квест 2 принят');
+ kill('boar');kill('boar');kill('boar');
+ assert(ev('state.quests.story2.goalDone[1]')===true&&ev('state.quests.story2.goalDone[0]')===false&&ev('state.quests.story2.ready')===false,'3 Кабана засчитаны, но без 3 ур. и распределённых очков story2 не готова');
+ ev('addXp(xpNeeded(2)-state.xp);saveState();renderAll();');
+ assert(ev('state.level')===3&&ev('state.freePoints')>0&&ev('state.quests.story2.goalDone[0]')===false,'на 3 ур. со свободными очками цель spent_stats не закрыта');
+ assert(w.getQuestProgressText('story2').includes('3/3')&&w.getQuestProgressText('story2').includes('распределить все очки'),'текст прогресса story2 показывает убийства и очки характеристик');
+ ev('tempStats={...state.baseStats};tempFree=state.freePoints;while(tempFree>0)changeTempStat("str",1);saveStats();');
+ assert(ev('state.freePoints')===0&&ev('state.quests.story2.ready')===true&&w.checkQuestReady('story2')===true,'распределение всех очков через saveStats сразу закрывает story2 без перезагрузки');
+ const c1=ev('state.credits'),fp1=ev('state.freePoints'),p1=potions(),matBefore=ev('state.materials.mat_ng');
  w.completeQuest('story2');w.closeModal();
- assert(ev('state.quests.story2.status')==='completed'&&ev('state.credits')===c1+60&&ev('state.freePoints')===fp1+1,'квест 2 сдан: +60 кр., +1 стат');
+ assert(ev('state.quests.story2.status')==='completed'&&ev('state.credits')===c1+150&&ev('state.freePoints')===fp1+1,'квест 2 сдан: +150 золота, +1 стат');
+ assert(ev('state.materials.mat_ng')===matBefore+3,'story2 выдаёт 3× Грубая нить');
+ ev('state.level=4;state.xp=0;saveState();renderAll();');
+ assert(ev('isQuestUnlocked("story3")')===true,'story3 открывается на 4 ур. после story2');
  w.acceptQuest('story3');
- kill('bear');
- assert(ev('state.quests.story3.ready')===true,'Бурый Медведь закрывает квест 3');
+ kill('wolf');kill('wolf');kill('wolf');kill('wolf');
+ assert(ev('state.quests.story3.goalDone[0]')===true&&ev('state.quests.story3.goalDone[1]')===false&&ev('state.quests.story3.ready')===false,'4 Волка засчитаны, но победы на Арене ещё нет');
+ assert(w.getQuestProgressText('story3').includes('4/4')&&w.getQuestProgressText('story3').includes('0/1'),'прогресс story3 показывает волков 4/4 и Арену 0/1');
+ cleanup();
+ ev('state.currentHp=9999;startCombat("scarecrow","arena");stopCombatTick();combat.enemies[0].hp=0;endCombatVictory();clearRespawnTimer();');
  w.closeModal();
- const c2=ev('state.credits');
+ assert(ev('state.arenaWins')===1&&ev('state.quests.story3.ready')===true&&w.checkQuestReady('story3')===true,'победа на Арене засчитывается и сразу закрывает story3');
+ const c2=ev('state.credits'),armorScroll=stackCount('scroll_ng_armor'),weaponScroll=stackCount('scroll_ng_weapon');
  w.completeQuest('story3');w.closeModal();
- assert(ev('state.quests.story3.status')==='completed'&&ev('state.credits')===c2+150,'квест 3 сдан: +150 золота (90+60)');
- assert(ev('QUESTS.story4')===undefined&&w.document.querySelector('#tavern-quests [data-quest-id="story5"]')!==null,'story4 удалён: после story3 сразу открывается story5');
+ assert(ev('state.quests.story3.status')==='completed'&&ev('state.credits')===c2+220,'квест 3 сдан: +220 золота');
+ assert(stackCount('scroll_ng_armor')===armorScroll+1&&stackCount('scroll_ng_weapon')===weaponScroll+1,'story3 выдаёт свитки заточки брони и оружия NG');
+ ev('state.level=6;state.xp=0;saveState();renderAll();');
+ assert(ev('isQuestUnlocked("story4_enchant")')===true,'story4_enchant открыт на 6 ур. после story3');
+ w.acceptQuest('story4_enchant');
+ kill('bear');kill('bear');kill('bear');
+ assert(ev('state.quests.story4_enchant.goalDone[1]')===true&&ev('state.quests.story4_enchant.goalDone[0]')===false&&ev('state.quests.story4_enchant.ready')===false,'3 Медведя засчитаны, но без заточки story4_enchant не готова');
+ const weaponScrollBefore=stackCount('scroll_ng_weapon');
+ const enchRes=w.enchantItem(ev('state.equipped.weapon1'));
+ assert(enchRes.ok&&enchRes.success&&ev('getEnchantLevel(state.equipped.weapon1)')>=1,'предмет заточен до +1 свитком NG');
+ assert(ev('state.quests.story4_enchant.ready')===true&&w.checkQuestReady('story4_enchant')===true,'заточка через enchantItem сразу закрывает story4_enchant без перезагрузки');
+ assert(stackCount('scroll_ng_weapon')===weaponScrollBefore-1,'свиток заточки потрачен');
+ const c4=ev('state.credits'),fp4=ev('state.freePoints');
+ w.completeQuest('story4_enchant');w.closeModal();
+ assert(ev('state.quests.story4_enchant.status')==='completed'&&ev('state.credits')===c4+300&&ev('state.freePoints')===fp4+1,'story4_enchant сдан: +300 золота, +1 стат');
+ assert(stackCount('scroll_ng_weapon')===weaponScrollBefore-1+2,'story4_enchant выдаёт 2× свиток заточки оружия NG');
+ ev('state.level=8;state.xp=0;saveState();renderAll();');
+ assert(ev('isQuestUnlocked("story5")')===true,'story5 открыт на 8 ур. после story4_enchant');
  w.acceptQuest('story5');
- assert(ev('state.quests.story5.status')==='active'&&w.checkQuestReady('story5')===false,'письмо мастера требует 10 уровень');
- ev('state.level=10;saveState();renderAll();');
- assert(w.checkQuestReady('story5')===true,'на 10 уровне письмо готово к сдаче');
- const c4=ev('state.credits');
- w.completeQuest('story5');w.closeModal();
- assert(ev('state.quests.story5.status')==='completed'&&ev('state.credits')===c4+220,'квест 5 сдан: +220 золота (100+120)');
- assert(ev('isQuestUnlocked("story6")')===true&&ev('isProfessionUnlocked()')===false,'после story5 открыт story6, но профессия ещё закрыта');
- /* story6 доступен с 9 ур., но закрывается только убийством alpha_wolf И 10 ур. */
  ev('state.level=9;state.xp=0;saveState();renderAll();');
- assert(ev('isQuestUnlocked("story6")')===true,'story6 доступен с 9 уровня после story3');
+ assert(ev('state.quests.story5.ready')===false&&w.checkQuestReady('story5')===false,'9 ур. недостаточно без улучшенного умения');
+ assert(w.getQuestProgressText('story5').includes('✓ уровень 9')&&w.getQuestProgressText('story5').includes('• улучшить умение'),'прогресс story5 показывает уровень и умение');
+ ev('state.credits+=200;saveState();');
+ assert(w.unlockOrUpgradeSkill('w_crush')===true&&ev('state.quests.story5.ready')===false,'умение 1 ур. не закрывает story5');
+ assert(w.unlockOrUpgradeSkill('w_crush')===true&&ev('state.skills.w_crush')===2&&ev('state.quests.story5.ready')===true,'улучшение умения до 2 ур. сразу закрывает story5');
+ const c5s=ev('state.credits'),p5=potions();
+ w.completeQuest('story5');w.closeModal();
+ assert(ev('state.quests.story5.status')==='completed'&&ev('state.credits')===c5s+400,'квест 5 сдан: +400 золота');
+ assert(potions()===p5+3,'story5 выдаёт 3× Настойка лекаря');
+ assert(ev('isQuestUnlocked("story6")')===true&&ev('isProfessionUnlocked()')===false,'после story5 открыт story6, но профессия ещё закрыта');
  w.acceptQuest('story6');
  assert(ev('state.quests.story6.status')==='active'&&ev('isProfessionUnlocked()')===false,'story6 принят на 9 ур., профессия закрыта');
  ev('state.bossCooldown={};');
@@ -292,14 +338,14 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('state.quests.story6.goalDone[0]')===true&&ev('state.quests.story6.goalDone[1]')===false&&w.checkQuestReady('story6')===false&&ev('state.level')===9,'убийство alpha_wolf без 10 ур. не закрывает story6');
  assert(ev('isProfessionUnlocked()')===false,'одного убийства alpha_wolf недостаточно для профессии');
  w.closeModal();
- ev('addXp(xpNeeded(9)-state.xp);saveState();renderAll();');
- assert(ev('state.level')===10&&w.checkQuestReady('story6')===true&&ev('state.quests.story6.ready')===true,'на 10 ур. после убийства story6 готов к сдаче');
+ ev('addXp(xpNeeded(9)-state.xp);');
+ assert(ev('state.level')===10&&ev('state.quests.story6.ready')===true&&w.checkQuestReady('story6')===true,'на 10 ур. addXp сразу обновляет готовность story6');
  const c5=ev('state.credits'),fp5=ev('state.freePoints');
  w.completeQuest('story6');
- assert(ev('state.quests.story6.status')==='completed'&&ev('state.credits')===c5+150&&ev('state.freePoints')===fp5+1&&ev('isProfessionUnlocked()')===true,'story6 сдан: +150 золота, +1 стат, профессия открыта');
+ assert(ev('state.quests.story6.status')==='completed'&&ev('state.credits')===c5+500&&ev('state.freePoints')===fp5+1&&ev('isProfessionUnlocked()')===true,'story6 сдан: +500 золота, +1 стат, профессия открыта');
  const storyModal=w.document.getElementById('modal-body');
  assert(w.document.getElementById('modal-backdrop').style.display==='flex'&&w.document.getElementById('modal-title').textContent.includes('Выбор 1-й профессии')&&storyModal.querySelectorAll('.profession-choice').length===3,'сдача story6 сразу открывает модалку выбора профессии с ветками');
- assert(storyModal.textContent.includes('Награда')&&storyModal.textContent.includes('150 золота')&&storyModal.textContent.includes('500 XP')&&storyModal.textContent.includes('Рыцарь')&&storyModal.textContent.includes('Тяжёлая броня и щит: снижает урон и ослабляет врагов.'),'модалка story6 показывает награду и описания веток');
+ assert(storyModal.textContent.includes('Награда')&&storyModal.textContent.includes('500 золота')&&storyModal.textContent.includes('1000 XP')&&storyModal.textContent.includes('Рыцарь')&&storyModal.textContent.includes('Тяжёлая броня и щит: снижает урон и ослабляет врагов.'),'модалка story6 показывает награду и описания веток');
  assert(storyModal.textContent.includes('Щитовой удар')&&storyModal.textContent.includes('Твердыня'),'в модалке видны активка и пассивка ветки');
  w.closeModal();
  assert(ev('state.profession')===null&&ev('isProfessionUnlocked()')===true,'после закрытия модалки профессия ещё не выбрана');
@@ -318,6 +364,41 @@ const near=(a,b,eps)=>Math.abs(a-b)<=(eps==null?0.02:eps);
  assert(ev('state.profession')===null,'validateState сбрасывает профессию без завершённого story6');
  assert(errs.length===0,'нет ошибок в сюжетной цепочке: '+errs.join(' | '));
  close();
+}
+
+/* 5b. Миграция старых сейвов сюжетной цепочки и указа */
+{
+ const legacyBase=extra=>Object.assign({version:10,created:true,classId:'warrior',level:12,xp:0,baseStats:{str:6,agi:4,end:3,int:3,wis:3,spr:3,luk:4},currentHp:5,inventory:[],equipped:{},skills:{},skillQueue:['w_slash',null,null,null],wins:0,fights:0,credits:100},extra||{});
+ const mountLegacy=legacy=>mountGame({beforeParse:w=>w.localStorage.setItem('old_city_rpg_v5',JSON.stringify(legacy))});
+ {
+  const {w,errs,close}=mountLegacy(legacyBase({profession:'knight',quests:{story6:{status:'completed',ready:false}},mayorLetterSeen:true}));
+  const ev=c=>w.eval(c);
+  assert(ev('state.quests.story1.status')==='completed'&&ev('state.quests.story4_enchant.status')==='completed'&&ev('state.quests.story6.status')==='completed','старый завершённый story6 переносит всю новую цепочку в completed');
+  assert(ev('state.profession')==='knight'&&ev('isProfessionUnlocked()')===true,'миграция сохраняет выбранную профессию после завершённой цепочки');
+  assert(ev('state.mayorLetterSeen')===true&&ev('state.royalDecreeSeen')===true,'старый mayorLetterSeen синхронизируется с royalDecreeSeen');
+  assert(ev('state.arenaWins')===0&&ev('Object.keys(QUESTS).length')===69&&ev('Object.keys(state.quests).length')===69,'миграция добавляет arenaWins и все 69 квестов');
+  assert(errs.length===0,'нет ошибок миграции завершённой цепочки: '+errs.join(' | '));
+  close();
+ }
+ {
+  const {w,errs,close}=mountLegacy(legacyBase({quests:{story1:{status:'completed'},story2:{status:'completed'},story3:{status:'completed'},story5:{status:'none'},story6:{status:'none'}}}));
+  const ev=c=>w.eval(c);
+  assert(ev('state.quests.story1.status')==='completed'&&ev('state.quests.story2.status')==='completed'&&ev('state.quests.story3.status')==='completed','старые story1–3 сохраняются как completed');
+  assert(ev('state.quests.story4_enchant.status')==='none'&&ev('state.quests.story5.status')==='none'&&ev('state.quests.story6.status')==='none','новый story4_enchant доступен после story3, story5/6 ещё не выполнены');
+  assert(ev('isQuestUnlocked("story4_enchant")')===true,'после миграции story3 открывает story4_enchant');
+  assert(ev('state.royalDecreeSeen')===false&&ev('state.mayorLetterSeen')===false,'без письма флаги указа остаются false');
+  assert(errs.length===0,'нет ошибок миграции частичной цепочки: '+errs.join(' | '));
+  close();
+ }
+ {
+  const {w,errs,close}=mountLegacy(legacyBase({quests:{story1:{status:'completed'},story2:{status:'completed'},story3:{status:'completed'},story5:{status:'completed'},story6:{status:'active',goalDone:[true,false],goalCounts:[1,0]}},royalDecreeSeen:true}));
+  const ev=c=>w.eval(c);
+  assert(ev('state.quests.story1.status')==='completed'&&ev('state.quests.story5.status')==='completed'&&ev('state.quests.story4_enchant.status')==='completed','старый story5 переносит story1–5 (включая story4_enchant) в completed');
+  assert(ev('state.quests.story6.status')==='active'&&ev('state.quests.story6.goalDone[0]')===true,'старый активный story6 сохраняет прогресс');
+  assert(ev('state.mayorLetterSeen')===true&&ev('state.royalDecreeSeen')===true,'новый royalDecreeSeen синхронизируется с mayorLetterSeen');
+  assert(errs.length===0,'нет ошибок миграции story5/story6: '+errs.join(' | '));
+  close();
+ }
 }
 /* 6. Грейды предметов: уровни доступа NG→S и отображение в иконках/названиях */
 {
