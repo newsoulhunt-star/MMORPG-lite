@@ -22,6 +22,7 @@ assert(/<body[\s\S]*navigator\.serviceWorker\.register\('\.\/sw\.js'\)[\s\S]*<\/
 assert(/\/\^https\?:\$\/\.test\(location\.protocol\)/.test(html),'регистрация SW только по http(s)');
 assert(!game.includes("serviceWorker.register("),'регистрация SW только в index.html, без дубля в game.js');
 assert(html.includes('btn-install-login')&&!html.includes('screen-splash'),'кнопка установки на объединённом экране входа');
+assert(html.includes('class="login-bg-img" src="./login-bg.webp"')&&html.includes('CROWN OF ASHES')&&html.includes('CHRONICLE I: NEW DAWN')&&html.includes('ВОЙТИ В МИР'),'эпичный логин-скрин с login-bg.webp и логотипом Crown of Ashes в index.html');
 assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
 assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
 
@@ -72,7 +73,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v46','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v47','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u.split('?')[0]),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}
@@ -116,6 +117,7 @@ assert(handlers.install&&handlers.activate&&handlers.fetch,'SW зарегист�
  assert(store.has('./')&&store.has('./index.html')&&store.has('./game/pwa.js')&&store.has('./manifest.json'),'install кладёт оболочку в кэш');
  assert(getAppScripts().every(f=>[...store.keys()].some(k=>k.split('?')[0]==='./'+f)),'SW_SHELL содержит все скрипты из index.html');
  assert(store.has('./icon-512.png')&&store.has('./icon-192.png'),'корневые иконки 192/512 в кэше оболочки');
+ assert(store.has('./login-bg.webp')&&fs.existsSync(path.join(dir,'login-bg.webp')),'фон входа login-bg.webp в кэше оболочки');
  handlers.activate({waitUntil:p=>{waitP=p}});
  await waitP;
  // сеть доступна: ответ возвращается и обновляет кэш

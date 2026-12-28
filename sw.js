@@ -1,15 +1,16 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v46';
+const SW_CACHE='old-city-shell-v47';
 const SW_SHELL=[
  './',
  './index.html',
- './style.css?v=45',
+ './style.css?v=47',
+ './login-bg.webp',
  './data.js',
  './data/items.js',
  './data/mobs.js',
  './data/quests.js',
  './data/dialogues.js',
- './i18n/base.js?v=45',
+ './i18n/base.js?v=47',
  './i18n/zones.js',
  './i18n/late.js',
  './i18n/core.js',

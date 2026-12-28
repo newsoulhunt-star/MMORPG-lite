@@ -10,7 +10,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(ev('currentScreen')==='login','init shows combined login screen');
  assert(w.document.body.classList.contains('in-auth'),'in-auth on login');
  assert($('screen-login').classList.contains('active'),'login section active');
- assert(q('#screen-login .login-bg')&&q('#screen-login .login-card'),'animated splash background with login card on top');
+ assert(q('#screen-login .login-bg-img')&&q('#screen-login .login-logo')&&q('#screen-login .login-card'),'fullscreen login art, Crown of Ashes logo and login card on top');
  w.goToLogin();
  assert(ev('currentScreen')==='login' && $('screen-login').classList.contains('active'),'goToLogin shows login');
  $('login-user').value='test_user';$('login-pass').value='anypass';
@@ -102,7 +102,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert(css.includes('.stats-panel-left #stats-rows'),'left stats layout');
  assert(css.includes('.stats-panel-right #derived-stats-list'),'right stats layout');
  assert(css.includes('.derived-row{') && css.includes('line-height:1.22'),'derived row spacing');
- assert(css.includes('.login-bg') && css.includes('.lb-castle') && css.includes('.login-card'),'combined splash/login styles');
+ assert(css.includes('.login-bg-img') && css.includes('.login-logo') && css.includes('.login-card') && css.includes('@keyframes cameraBreath'),'fullscreen login art, logo and scene animation styles');
  log('errors',errs);
  assert(errs.length===0,'no runtime errors');
  process.exit(process.exitCode||0);

@@ -12,32 +12,28 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Старый Город</title>
-<link rel="stylesheet" href="./style.css?v=45">
+<link rel="stylesheet" href="./style.css?v=47">
 </head>
 <body class="in-auth">
 <div class="container">
 <section id="screen-login" class="screen auth-screen">
 <div class="login-bg" aria-hidden="true">
-<div class="lb-stars"></div>
-<div class="lb-moon"></div>
-<div class="lb-fog lb-fog-a"></div>
-<div class="lb-fog lb-fog-b"></div>
-<div class="lb-castle">🏰</div>
-<div class="lb-trees"></div>
-<div class="lb-embers"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-<div class="lb-vignette"></div>
+<img class="login-bg-img" src="./login-bg.webp" alt="">
+<div class="login-sword-glow"></div>
+<div class="login-sparks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="login-vignette"></div>
+</div>
+<div class="login-logo">
+<h1 class="login-title">CROWN OF ASHES</h1>
+<div class="login-subtitle"><span class="login-sub-line" aria-hidden="true"></span><span class="login-sub-text">CHRONICLE I: NEW DAWN</span><span class="login-sub-line" aria-hidden="true"></span></div>
 </div>
 <div class="login-card">
-<div class="login-emblem">🏰</div>
-<div class="login-title">Старый Город</div>
-<div class="login-subtitle">Браузерная РПГ • Вход в игру</div>
-<div class="login-divider"><span>✦</span></div>
 <form id="login-form" class="login-form" onsubmit="submitLogin(event)">
 <label class="login-label" for="login-user">Логин</label>
 <input class="login-input" id="login-user" type="text" autocomplete="username" placeholder="Любой логин" maxlength="32">
 <label class="login-label" for="login-pass">Пароль</label>
 <input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="Любой пароль" maxlength="32">
-<button class="btn login-btn" id="btn-login" type="submit">Войти в игру</button>
+<button class="btn login-btn" id="btn-login" type="submit">ВОЙТИ В МИР</button>
 </form>
 <div class="login-hint">Тестовый режим: подойдёт любой логин и пароль</div>
 <button class="btn-secondary login-install-btn btn-install" id="btn-install-login" type="button" onclick="installPwa()" title="Установить приложение">📲 <span>Установить приложение</span></button>
@@ -359,7 +355,7 @@
 <script src="./data/mobs.js"></script>
 <script src="./data/quests.js"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n/base.js?v=45"></script>
+<script src="./i18n/base.js?v=47"></script>
 <script src="./i18n/zones.js"></script>
 <script src="./i18n/late.js"></script>
 <script src="./i18n/core.js"></script>

@@ -74,7 +74,7 @@ const RU_EN={
 "Настойка лекаря":"Healer's Tonic","Восстанавливает 25 HP.":"Restores 25 HP.","Наёмник":"Mercenary","📜 Шёпот Древнего свитка":"📜 Whisper of the Ancient Scroll","Древний пергамент хранит загадку — одолей любого противника, чтобы приблизиться к её разгадке.":"The ancient parchment keeps a riddle — defeat any enemy to draw closer to its answer.",
 /* статический интерфейс */
 "Старый Город":"Old City","Браузерная РПГ":"Browser RPG",
-"Браузерная РПГ • Вход в игру":"Browser RPG • Sign in","Вход в игру":"Sign in to play","Логин":"Login","Пароль":"Password","Войти в игру":"Sign in","Тестовый режим: подойдёт любой логин и пароль":"Test mode: any login and password will work","Установить приложение":"Install app","Странник":"Wanderer",
+"Браузерная РПГ • Вход в игру":"Browser RPG • Sign in","Вход в игру":"Sign in to play","ВОЙТИ В МИР":"ENTER WORLD","Логин":"Login","Пароль":"Password","Войти в игру":"Sign in","Тестовый режим: подойдёт любой логин и пароль":"Test mode: any login and password will work","Установить приложение":"Install app","Странник":"Wanderer",
 "Создание персонажа":"Character Creation",
 "Класс":"Class","Класс:":"Class:","Характеристики — свободных очков:":"Stats — free points:","Начать приключение":"Start Adventure","Площадь":"Town Square",
 "🍺 Таверна «Пьяный Вепрь»":"🍺 The Drunken Boar Tavern","Знахарка Мирта":"Healer Mirta","Лечит раны бесплатно":"Heals wounds for free","💊 Лечиться бесплатно":"💊 Heal for free","Магистр Алдрик":"Magister Aldric","Хранитель библиотеки":"Library Keeper","Готово!":"Ready!","Сдать":"Turn in","Завершено.":"Completed.","В процессе":"In progress",

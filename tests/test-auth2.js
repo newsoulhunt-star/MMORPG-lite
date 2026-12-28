@@ -13,7 +13,19 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(!$('screen-splash'),'separate splash screen removed');
  const bg=w.document.querySelector('#screen-login .login-bg');
  const card=w.document.querySelector('#screen-login .login-card');
- assert(bg&&card&&bg.querySelector('.lb-castle')&&bg.querySelector('.lb-embers'),'animated splash background is inside login');
+ const bgImg=w.document.querySelector('#screen-login .login-bg-img');
+ const logo=w.document.querySelector('#screen-login .login-logo');
+ const title=w.document.querySelector('#screen-login .login-title');
+ const subtitle=w.document.querySelector('#screen-login .login-subtitle');
+ const sparks=w.document.querySelectorAll('#screen-login .login-sparks span');
+ assert(bg&&card&&bgImg&&bgImg.getAttribute('src')==='./login-bg.webp'&&bg.querySelector('.login-sword-glow')&&bg.querySelector('.login-vignette'),'полноэкранный фон login-bg.webp со свечением меча и виньеткой');
+ assert(logo&&title&&title.textContent==='CROWN OF ASHES'&&subtitle&&subtitle.textContent.includes('CHRONICLE I: NEW DAWN'),'логотип CROWN OF ASHES и подзаголовок CHRONICLE I: NEW DAWN');
+ assert(sparks.length>=8&&sparks.length<=12,'8–12 парящих золотых искр');
+ assert($('btn-login')&&$('btn-login').textContent==='ВОЙТИ В МИР','главная кнопка входа ВОЙТИ В МИР');
+ const authCss=fs.readFileSync(path.join(dir,'style.css'),'utf8');
+ assert(authCss.includes('width:100vw;height:100dvh')&&authCss.includes('object-fit:cover;object-position:center 35%')&&authCss.includes('prefers-reduced-motion:reduce'),'CSS логина: 100vw×100dvh, кадрирование center 35%, reduced-motion');
+ assert(authCss.includes('background:radial-gradient(ellipse at center,rgba(10,8,6,.78) 0%,rgba(10,8,6,.35) 55%,transparent 80%)')&&authCss.includes('linear-gradient(180deg,#fff3c4 0%,#e5b84b 48%,#9e6f1e 100%)')&&authCss.includes('-webkit-background-clip:text'),'CSS логотипа: тёмная дымка и металлический золотой градиент');
+ assert(authCss.includes('@keyframes cameraBreath')&&authCss.includes('@keyframes swordGlow')&&authCss.includes('@keyframes sparkRise')&&authCss.includes('@keyframes logoReveal')&&authCss.includes('@keyframes logoGlow'),'CSS анимации сцены и логотипа');
  assert(ev('soundMuted')===false && $('btn-mute-auth').textContent==='🔊','sound is on by default on first open');
  {
   const b=await boot(w=>w.localStorage.setItem('rpg_muted','1'));
