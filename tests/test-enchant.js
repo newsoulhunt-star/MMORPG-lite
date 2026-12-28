@@ -321,77 +321,196 @@ function newChar(w){
  assert(offHtml.includes('Свиток заточки')&&offHtml.includes('×'),'отчёт офлайн-фарма показывает добытые свитки заточки');
  assert(ev("(function(){const old=uiLang;uiLang='en';const h=buildOfflineFarmReportHtml(window.__offReport);uiLang=old;return h})()").includes('Enchant')&&!cyr.test(ev("(function(){const old=uiLang;uiLang='en';const h=buildOfflineFarmReportHtml(window.__offReport);uiLang=old;return h})()")),'EN-отчёт офлайн-фарма показывает свитки без кириллицы');
 
- /* 8. Вкладка заточки, предпросмотр, предупреждения, подсветка, подсказки RU/EN */
+ /* 8. Модальное окно заточки: 3 вкладки, открытие из карточки/со свитка, серийная заточка, RU/EN */
+ const q=s=>w.document.querySelector(s);
+ const qa=s=>[...w.document.querySelectorAll(s)];
  ev(`__newState();
  state.equipped=getDefaultEquipped();state.inventory=[];
  window.__dW=__mkItem('ng_4',4);state.equipped.weapon1=window.__dW;
+ window.__dInv=__mkItem('ng_4',4);state.inventory.push(window.__dInv);
+ window.__dMax=__mkItem('ng_4',10);state.inventory.push(window.__dMax);
+ window.__ngW=__mkItem(__findItem('NG','weapon1'),3);state.inventory.push(window.__ngW);
  window.__bW=__mkItem('ng_10',4);state.inventory.push(window.__bW);
+ window.__bDestroy=__mkItem('ng_10',4);state.inventory.push(window.__bDestroy);
  window.__bChest=__mkItem(__findItem('B','armor'),3);state.equipped.armor=window.__bChest;
  window.__bHelm=__mkItem(__findItem('B','helmet'),3);state.inventory.push(window.__bHelm);
  window.__aRing=__mkItem(__findItem('A','ring'),4);state.inventory.push(window.__aRing);
- window.__dInv=__mkItem('ng_4',4);state.inventory.push(window.__dInv);
  addStackToInventory('scroll_d_weapon',3);
  addStackToInventory('scroll_b_weapon',1);
  addStackToInventory('scroll_b_armor',1);
  `);
- const dW=ev('window.__dW'),bW=ev('window.__bW'),bChest=ev('window.__bChest'),bHelm=ev('window.__bHelm'),aRing=ev('window.__aRing'),dInv=ev('window.__dInv');
+ const dWUid=ev('window.__dW.uid'),dInvUid=ev('window.__dInv.uid'),dMaxUid=ev('window.__dMax.uid'),ngWUid=ev('window.__ngW.uid'),bWUid=ev('window.__bW.uid'),bDestroyUid=ev('window.__bDestroy.uid'),bHelmUid=ev('window.__bHelm.uid'),aRingUid=ev('window.__aRing.uid');
  w.openCharacter();
- assert($('char-tab-btn-enchant')&&$('char-tab-btn-enchant').textContent.includes('Заточка')&&$('char-pane-enchant'),'в окне персонажа есть вкладка «Заточка»');
- $('char-tab-btn-enchant').click();
- assert($('char-pane-enchant').classList.contains('active')&&$('char-tab-btn-enchant').classList.contains('active'),'клик по вкладке открывает панель заточки');
- assert(w.document.querySelectorAll('#enchant-list .enchant-item').length===6,'в списке заточки вся заточаемая экипировка (надетая и в сумке)');
- const selectEnch=uid=>{
-  const b=w.document.querySelector('.enchant-item[data-enchant-key="'+uid+'"]');
-  if(b)b.click();
-  return b;
- };
- let btn=selectEnch(dW.uid);
- const detail=$('enchant-detail');
- assert(!!btn&&detail.textContent.includes('+4')&&detail.textContent.includes('+5')&&detail.textContent.includes('70%'),'выбор D-оружия +4 показывает текущий +4 → +5 и шанс 70%');
- assert(detail.querySelector('.enchant-chance').classList.contains('risky')===false&&detail.querySelector('.enchant-safe')&&!detail.querySelector('.enchant-danger'),'безопасная заточка D: зелёное уведомление без красного предупреждения');
- assert(detail.textContent.includes('Свиток заточки оружия (D)')&&detail.textContent.includes('в наличии: 3')&&detail.textContent.includes('Прирост +5')&&detail.textContent.includes('Ф. атака: +4')&&detail.textContent.includes('Пороговый бонус +5'),'детали показывают нужный свиток, наличие, прирост статов и пороговый бонус следующего уровня');
- let actionBtn=detail.querySelector('.inv-action-buttons button');
- assert(actionBtn&&actionBtn.disabled===false,'кнопка заточки активна при наличии свитка');
+ assert(!$('char-tab-btn-enchant')&&!$('char-pane-enchant')&&qa('.char-tabs .char-tab').length===3,'в окне персонажа осталось 3 вкладки без вкладки «Заточка»');
+ assert(['inventory','stats','skills'].every(t=>$('char-tab-btn-'+t)),'вкладки Инвентарь/Характеристики/Умения на месте');
+ assert(ev("switchCharTab('enchant');charTab")==='inventory','switchCharTab("enchant") безопасно возвращает на инвентарь');
+ w.switchCharTab('inventory');
+
+ // 8.1 Способ А: из карточки надетого предмета, авто-подбор свитка, предпросмотр, серийная заточка
+ w.document.querySelector('.equip-slot[data-doll-slot="weapon1"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.item-card')&&qa('.item-card-btn').some(b=>b.textContent==='Заточить'),'карточка надетого D-оружия имеет кнопку [Заточить]');
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.modal-window').classList.contains('enchant-modal-window')&&q('#modal-body .enchant-modal-card'),'[Заточить] открывает модальное окно заточки в стиле карточки предмета');
+ let body=$('modal-body');
+ assert(body.textContent.includes('+4')&&body.textContent.includes('Кованый Кинжал')&&q('.enchant-grade-badge').textContent==='[D]'&&q('.enchant-item-location').textContent==='Надето','шапка окна: +4 название, отдельный бейдж [D], метка «Надето»');
+ assert(q('.enchant-level-row').textContent.includes('Заточка: +4 -> +5')&&q('.enchant-level-row').textContent.includes('из +10')&&q('.enchant-chance-row').textContent.includes('Шанс успеха: 70%'),'прогресс «Заточка: +4 -> +5 (из +10)» и шанс 70%');
+ assert(q('.enchant-stat-line')&&q('.enchant-stat-line').textContent==='Ф. атака: 45 -> 49 (+4)','точный предпросмотр базового стата: Ф. атака: 45 -> 49 (+4)');
+ assert(q('.enchant-new-bonus')&&q('.enchant-new-bonus').textContent==='Новый бонус +5: Ф. атака: +2%, М. атака: +2%','пороговый бонус следующего уровня выделен строкой «Новый бонус +5»');
+ assert(q('.enchant-safe')&&!q('.enchant-danger')&&!q('.enchant-chance.risky'),'D-оружие +4: зелёная плашка безопасной заточки без красного предупреждения');
+ assert(q('.enchant-scroll-row').textContent.includes('Свиток заточки оружия (D)')&&q('.enchant-have').textContent.includes('в наличии: 3')&&q('.enchant-have').classList.contains('ok'),'строка свитка показывает нужный свиток и остаток «в наличии: 3»');
+ let actionBtn=q('.enchant-action-btn');
+ assert(actionBtn.textContent==='Заточить (+4 -> +5)'&&!actionBtn.disabled,'крупная кнопка «Заточить (+4 -> +5)» активна при наличии свитка');
  setRandom(0);
  actionBtn.click();
- assert(ev('window.__dW.enchant')===5&&ev('getEnchantScrollCount(window.__dW)')===2,'клик «Заточить» на вкладке успешно заточил D-оружие до +5 и списал свиток');
- assert($('enchant-detail').querySelector('.enchant-lvl').textContent==='+5'&&$('enchant-detail').querySelector('.inv-action-buttons button').textContent.includes('+5')&&$('enchant-detail').querySelector('.inv-action-buttons button').textContent.includes('+6'),'после успеха панель обновилась на +5 → +6');
- selectEnch(bW.uid);
- assert($('enchant-detail').querySelector('.enchant-chance').textContent==='70%'&&$('enchant-detail').querySelector('.enchant-chance').classList.contains('risky'),'B-оружие +4: шанс 70% выделен как рискованный');
- const bWDetail=$('enchant-detail');
- assert(bWDetail.querySelector('.enchant-danger')&&bWDetail.textContent.includes('предмет разрушится')&&bWDetail.textContent.includes('Кристалл: грейд B')&&bWDetail.textContent.includes('×6'),'B-оружие: красное предупреждение о разрушении и Кристалл B ×6');
- selectEnch(bChest.uid);
- assert($('enchant-detail').querySelector('.enchant-chance').textContent==='100%'&&$('enchant-detail').querySelector('.enchant-safe')&&!$('enchant-detail').querySelector('.enchant-danger')&&$('enchant-detail').textContent.includes('Гарантированная попытка'),'B-полный доспех +3→+4: 100% и зелёная гарантия без предупреждения о разрушении');
- selectEnch(bHelm.uid);
- assert($('enchant-detail').querySelector('.enchant-chance').textContent==='65%'&&$('enchant-detail').querySelector('.enchant-danger')&&$('enchant-detail').textContent.includes('×5'),'B-шлем +3→+4: 65% и предупреждение о разрушении (×5 кристаллов)');
- selectEnch(aRing.uid);
- assert($('enchant-detail').querySelector('.enchant-chance').textContent==='55%'&&$('enchant-detail').querySelector('.enchant-have').classList.contains('lack')&&$('enchant-detail').querySelector('.inv-action-buttons button').disabled===true,'A-кольцо без свитка: 55%, нехватка свитка и заблокированная кнопка');
- // Подсказка предмета в инвентаре: активные бонусы + серый предпросмотр будущих порогов
- $('char-tab-btn-inventory').click();
- assert($('char-pane-inventory').classList.contains('active'),'возврат на вкладку инвентаря');
- const invCell=w.document.querySelector('.inv-cell[data-inv-key="u:'+dInv.uid+'"]');
- assert(!!invCell&&invCell.classList.contains('enchanted-blue'),'предмет D +4 в инвентаре подсвечен синим');
- const goldCell=w.document.querySelector('.inv-cell[data-inv-key="u:'+bW.uid+'"]');
+ assert($('modal-backdrop').style.display==='flex'&&q('.enchant-modal-card'),'после успеха окно заточки остаётся открытым');
+ assert(q('.enchant-feedback.success').textContent.includes('Успех! Заточка +5')&&ev('window.__dW.enchant')===5&&ev('getEnchantScrollCount(window.__dW)')===2,'успех: зелёный отклик, предмет +5, списан 1 свиток');
+ assert(q('.enchant-item-title').textContent.includes('+5')&&q('.enchant-level-row').textContent.includes('Заточка: +5 -> +6')&&q('.enchant-new-bonus').textContent.includes('Новый бонус +6:')&&q('.enchant-stat-line').textContent==='Ф. атака: 49 -> 53 (+4)','после успеха окно сразу показывает +5 -> +6, новый бонус +6 и предпросмотр 49 -> 53');
+ assert(q('.enchant-have').textContent.includes('в наличии: 2')&&q('.enchant-action-btn').textContent==='Заточить (+5 -> +6)'&&!q('.enchant-action-btn').disabled,'остаток свитков и кнопка обновились на «Заточить (+5 -> +6)»');
+ setRandom(0.99);
+ q('.enchant-action-btn').click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.enchant-feedback.failure').textContent.includes('Неудача')&&ev('window.__dW.enchant')===5&&ev('getEnchantScrollCount(window.__dW)')===1&&q('.enchant-level-row').textContent.includes('Заточка: +5 -> +6')&&!q('.enchant-action-btn').disabled,'безопасная неудача: окно открыто, отклик, предмет +5 и 1 свиток, кнопка активна');
+ setRandom(0);
+ q('.enchant-action-btn').click();
+ assert(ev('window.__dW.enchant')===6&&ev('getEnchantScrollCount(window.__dW)')===0&&q('.enchant-have').textContent.includes('в наличии: 0')&&q('.enchant-have').classList.contains('lack')&&q('.enchant-action-btn').disabled,'после серийной заточки до +6 свитки кончились: кнопка +6 -> +7 заблокирована');
+ q('.enchant-modal-close').click();
+ assert($('modal-backdrop').style.display==='none'&&$('modal-backdrop').className==='modal-backdrop'&&q('.modal-window').className==='modal-window','крестик ✕ закрывает окно заточки и сбрасывает классы');
+
+ // 8.2 Способ Б: из свитка в инвентаре, переключатель подходящих предметов, закрытие фоном/Escape
+ ev("addStackToInventory('scroll_d_weapon',2)");
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ let scrollCell=q('.inv-cell[data-inv-key="s:scroll_d_weapon"]');
+ assert(!!scrollCell,'ячейка стопки свитка D-оружия в инвентаре');
+ scrollCell.click();
+ assert($('modal-backdrop').classList.contains('item-card-backdrop')&&q('.item-card-btn[data-card-action="use_stack"]').textContent==='Использовать','карточка свитка предлагает [Использовать]');
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.enchant-switcher'),'[Использовать] у свитка открывает окно заточки с переключателем предметов');
+ assert(qa('.enchant-switch-item').length===2,'в переключателе все подходящие D-предметы с enchant < 10: надетый и в инвентаре, без +10');
+ assert(q('.enchant-switcher-title').textContent==='Подходящие предметы'&&q('.enchant-switch-item.selected').getAttribute('data-enchant-key')===dWUid&&q('.enchant-item-location').textContent==='Надето'&&q('.enchant-level-row').textContent.includes('Заточка: +6 -> +7')&&q('.enchant-scroll-row').textContent.includes('в наличии: 2'),'окно со свитка выбрало первый подходящий предмет (+6 надетый) и показывает остаток свитка');
+ let invSwitch=q('.enchant-switch-item[data-enchant-key="'+dInvUid+'"]');
+ assert(!!invSwitch,'в переключателе есть D-оружие из инвентаря');
+ invSwitch.click();
+ assert(q('.enchant-switch-item[data-enchant-key="'+dInvUid+'"]').classList.contains('selected')&&$('modal-body').textContent.includes('В инвентаре')&&q('.enchant-item-title').textContent.includes('+4')&&q('.enchant-level-row').textContent.includes('Заточка: +4 -> +5'),'клик по предмету в переключателе меняет выбранный предмет и метку на «В инвентаре»');
+ setRandom(0);
+ q('.enchant-action-btn').click();
+ assert($('modal-backdrop').style.display==='flex'&&ev('window.__dInv.enchant')===5&&q('.enchant-feedback.success')&&q('.enchant-switch-item[data-enchant-key="'+dInvUid+'"] .enchant-switch-lvl').textContent==='+5','серийная заточка из окна свитка обновляет предмет в переключателе и остаётся открытой');
+ assert(q('.enchant-switch-item[data-enchant-key="'+dInvUid+'"]').classList.contains('selected')&&q('.enchant-item-title').textContent.includes('+5')&&q('.enchant-level-row').textContent.includes('Заточка: +5 -> +6')&&q('.enchant-have').textContent.includes('в наличии: 1'),'выбранный предмет из инвентаря остаётся выбранным после успеха, остаток свитка 1');
+ $('modal-backdrop').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+ assert($('modal-backdrop').style.display==='none','клик по фону закрывает окно заточки');
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="s:scroll_d_weapon"]').click();
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ assert($('modal-backdrop').style.display==='flex','окно заточки открывается повторно');
+ w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ assert($('modal-backdrop').style.display==='none','Escape закрывает окно заточки');
+
+ // 8.3 Свиток без подходящих предметов
+ ev("addStackToInventory('scroll_c_weapon',1)");
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="s:scroll_c_weapon"]').click();
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ assert($('modal-backdrop').style.display==='flex'&&qa('.enchant-switch-item').length===0&&$('modal-body').textContent.includes('Нет подходящей экипировки для этого свитка.')&&q('.enchant-action-btn').disabled&&q('.enchant-scroll-row').textContent.includes('в наличии: 1'),'свиток без подходящих предметов показывает понятное сообщение, остаток и блокирует кнопку');
+ q('.enchant-modal-close').click();
+
+ // 8.4 Карточка из инвентаря: [Заточить], максимум +10, предупреждения B/A, полный доспех, NG без порога
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+dInvUid+'"]').click();
+ let cardBtns=qa('.item-card-btn');
+ assert(cardBtns.length===3&&cardBtns[0].textContent==='Надеть'&&cardBtns[1].textContent==='Заточить'&&cardBtns[2].textContent==='Продать'&&!cardBtns[1].disabled,'карточка D-оружия в инвентаре: [Надеть], [Заточить], [Продать]');
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert($('modal-backdrop').classList.contains('enchant-modal-backdrop')&&!q('.enchant-switcher')&&q('.enchant-item-location').textContent==='В инвентаре'&&q('.enchant-scroll-row').textContent.includes('Свиток заточки оружия (D)'),'[Заточить] из инвентаря открывает окно для конкретного предмета и сам подбирает свиток');
+ q('.enchant-modal-close').click();
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+dMaxUid+'"]').click();
+ const maxEnchBtn=q('.item-card-btn[data-card-action="enchant"]');
+ assert(maxEnchBtn&&maxEnchBtn.disabled&&q('.item-card-reason').textContent.includes('Достигнут максимум +10'),'у предмета +10 кнопка [Заточить] заблокирована с причиной');
+ q('.item-card-close').click();
+ ev("openEnchantModalForItem(window.__dMax)");
+ assert($('modal-backdrop').style.display==='flex'&&q('.enchant-action-btn').disabled&&q('.enchant-action-btn').textContent.includes('+10')&&$('modal-body').textContent.includes('Достигнут максимум +10'),'в окне заточки предмет +10: сообщение о максимуме и заблокированная кнопка');
+ q('.enchant-modal-close').click();
+ // B-полный доспех +3→+4: 100% и зелёная гарантия
+ w.document.querySelector('.equip-slot[data-doll-slot="armor"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(q('.enchant-chance').textContent==='100%'&&q('.enchant-safe')&&!q('.enchant-danger')&&$('modal-body').textContent.includes('Гарантированная попытка')&&!q('.enchant-action-btn').disabled,'B-полный доспех +3→+4: 100%, зелёная гарантия и активная кнопка');
+ assert(q('.enchant-stat-line').textContent==='Ф. защита: 124 -> 127 (+3)'&&q('.enchant-new-bonus').textContent.includes('Новый бонус +4: HP: +60'),'B-полный доспех: точный предпросмотр Ф. защиты 124 -> 127 (+3) и новый бонус +4');
+ q('.enchant-modal-close').click();
+ // B-шлем +3→+4: риск 65%, разрушение и Кристалл B ×5
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+bHelmUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(q('.enchant-chance').textContent==='65%'&&q('.enchant-chance').classList.contains('risky')&&q('.enchant-danger')&&!q('.enchant-safe'),'B-шлем +3→+4: шанс 65%, красная рискованная плашка');
+ assert(q('.enchant-danger').textContent.includes('предмет разрушится')&&q('.enchant-danger').textContent.includes('Кристалл: грейд B')&&q('.enchant-danger').textContent.includes('×5'),'красная плашка указывает разрушение и Кристалл B ×5');
+ assert(q('.enchant-stat-line').textContent==='Ф. защита: 49 -> 52 (+3)'&&q('.enchant-new-bonus').textContent.includes('Новый бонус +4: HP: +60'),'B-шлем: точный предпросмотр Ф. защиты 49 -> 52 (+3) и бонус +4');
+ q('.enchant-modal-close').click();
+ // A-кольцо без свитка: 55%, нехватка и Кристалл A ×6
+ q('.inv-cell[data-inv-key="u:'+aRingUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(q('.enchant-chance').textContent==='55%'&&q('.enchant-have').classList.contains('lack')&&q('.enchant-have').textContent.includes('в наличии: 0')&&q('.enchant-action-btn').disabled,'A-кольцо без свитка: 55%, нехватка свитка и заблокированная кнопка');
+ assert(q('.enchant-danger').textContent.includes('Кристалл: грейд A')&&q('.enchant-danger').textContent.includes('×6')&&q('.enchant-stat-line').textContent==='М. защита: 53 -> 56 (+3)'&&q('.enchant-new-bonus').textContent.includes('Новый бонус +5:'),'A-кольцо: риск с Кристаллом A ×6, предпросмотр М. защиты 53 -> 56 (+3) и новый бонус +5');
+ q('.enchant-modal-close').click();
+ // NG-оружие +3→+4: безопасно и без строки нового бонуса
+ q('.inv-cell[data-inv-key="u:'+ngWUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(!q('.enchant-new-bonus')&&!q('.enchant-danger')&&q('.enchant-safe')&&q('.enchant-chance').textContent==='70%','NG-оружие +3→+4: безопасно 70% и без строки нового бонуса (у NG нет порогов)');
+ q('.enchant-modal-close').click();
+ // B-оружие +4→+5: риск 70%, Кристалл B ×6
+ q('.inv-cell[data-inv-key="u:'+bWUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(q('.enchant-chance').textContent==='70%'&&q('.enchant-chance').classList.contains('risky')&&q('.enchant-danger').textContent.includes('Кристалл: грейд B')&&q('.enchant-danger').textContent.includes('×6'),'B-оружие +4→+5: 70%, риск и Кристалл B ×6');
+ q('.enchant-modal-close').click();
+ // Разрушение при рискованной заточке: окно остаётся открытым, красный отклик, предмет исчезает, кристалл B ×6
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+bDestroyUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ setRandom(0.99);
+ q('.enchant-action-btn').click();
+ assert($('modal-backdrop').style.display==='flex'&&q('.enchant-modal-card')&&q('.enchant-feedback.destroyed')&&q('.enchant-feedback.destroyed').textContent.includes('Неудача! Предмет разрушен')&&q('.enchant-feedback.destroyed').textContent.includes('Кристалл: грейд B')&&q('.enchant-feedback.destroyed').textContent.includes('×6'),'разрушение в окне: окно открыто, красный отклик с Кристаллом B ×6');
+ assert($('modal-body').textContent.includes('Предмет разрушен.')&&q('.enchant-action-btn').disabled&&!ev("state.inventory.some(i=>i.uid==='"+bDestroyUid+"')")&&ev("(function(){const c=state.inventory.find(i=>i.id==='crystal_b');return c?c.count:0})()")===6,'после разрушения предмет удалён из инвентаря, начислен кристалл B ×6, кнопка заблокирована');
+ q('.enchant-modal-close').click();
+
+ // 8.5 Подсветка, тултипы и строки заточки (RU/EN)
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ const invCell=q('.inv-cell[data-inv-key="u:'+dInvUid+'"]');
+ assert(!!invCell&&invCell.classList.contains('enchanted-blue'),'предмет D +5 в инвентаре подсвечен синим');
+ const goldCell=q('.inv-cell[data-inv-key="u:'+bWUid+'"]');
  assert(!!goldCell&&goldCell.classList.contains('enchanted-gold'),'предмет B +4 в инвентаре подсвечен золотым');
- if(invCell){invCell.click();}
- assert($('inv-detail').querySelectorAll('.enchant-future').length===6&&$('inv-detail').textContent.includes('Порог +4')&&$('inv-detail').textContent.includes('Будущий +5'),'тултип инвентаря: активный порог +4 и 6 серых будущих порогов +5…+10');
+ if(invCell)invCell.click();
+ w.closeModal();
+ assert($('inv-detail').querySelectorAll('.enchant-future').length===5&&$('inv-detail').textContent.includes('Порог +5')&&$('inv-detail').textContent.includes('Будущий +6'),'тултип инвентаря: активный порог +5 и 5 серых будущих порогов +6…+10');
  const dollSlot=w.document.querySelector('.equip-slot[data-doll-slot="weapon1"]');
- assert(!!dollSlot&&dollSlot.classList.contains('enchanted-blue')&&dollSlot.textContent.includes('+5'),'надетое D-оружие +5 подсвечено синим и показывает +5');
+ assert(!!dollSlot&&dollSlot.classList.contains('enchanted-blue')&&dollSlot.textContent.includes('+6'),'надетое D-оружие +6 подсвечено синим и показывает +6');
  const descLines=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'ru')");
  assert(descLines.some(x=>!x.future&&x.text.includes('Заточка: +4 / +10'))&&descLines.some(x=>!x.future&&x.text.includes('Бонус заточки: Ф. атака: +10'))&&descLines.filter(x=>x.future).length===6&&descLines.some(x=>x.future&&x.text.includes('Будущий +10')),'describeEnchantLines RU: активные строки и будущие +5…+10');
  const enDesc=ev("describeEnchantLines({id:'x',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'en')");
  assert(enDesc.every(x=>!cyr.test(x.text))&&enDesc.some(x=>!x.future&&x.text.includes('Enchant: +4 / +10'))&&enDesc.some(x=>!x.future&&x.text.includes('Threshold +4'))&&enDesc.some(x=>x.future&&x.text.includes('Future +5'))&&enDesc.filter(x=>x.future).length===6,'describeEnchantLines EN без кириллицы, с Threshold/Future строками');
  const htmlDesc=ev("itemDescHtml({id:'x',name:'Тест',nameEn:'Test',slot:'weapon1',weaponType:'dagger',grade:'D',pAtk:35,enchant:4},'en')");
  assert(htmlDesc.includes('class="enchant-future"')&&!cyr.test(htmlDesc)&&htmlDesc.includes('Threshold +4')&&htmlDesc.includes('Future +5'),'itemDescHtml EN: активные строки без класса, будущие — .enchant-future, без кириллицы');
- // EN-интерфейс вкладки заточки
+
+ // 8.6 EN-локализация модального окна заточки
  ev("setLang('en')");
- $('char-tab-btn-enchant').click();
- const enPane=$('char-pane-enchant');
- assert($('char-tab-btn-enchant').textContent.includes('Enchant')&&!cyr.test(enPane.textContent),'EN: вкладка и панель заточки без кириллицы ('+enPane.textContent.slice(0,100)+')');
- ev("enchantSelected=window.__dW.uid;renderEnchantTab();");
- assert($('enchant-detail').textContent.includes('Success chance')&&$('enchant-detail').textContent.includes('65%')&&$('enchant-detail').textContent.includes('Safe enchant')&&$('enchant-detail').textContent.includes('Gain +6')&&!cyr.test($('enchant-detail').textContent),'EN: детали безопасной заточки D +5 (+6) переведены без кириллицы');
- ev("enchantSelected=window.__bW.uid;renderEnchantTab();");
- assert($('enchant-detail').textContent.includes('Risky enchant')&&$('enchant-detail').textContent.includes('Crystal: B-Grade')&&$('enchant-detail').textContent.includes('×6')&&!cyr.test($('enchant-detail').textContent),'EN: рискованное предупреждение и кристалл B переведены без кириллицы');
+ w.openCharacter();w.switchCharTab('inventory');
+ w.document.querySelector('.equip-slot[data-doll-slot="weapon1"]').click();
+ assert(q('.item-card-btn[data-card-action="enchant"]').textContent==='Enchant','EN-карточка предмета: кнопка Enchant');
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ let enBody=$('modal-body');
+ assert($('modal-backdrop').style.display==='flex'&&!cyr.test(enBody.textContent),'EN: окно заточки без кириллицы');
+ const enAttrs=qa('#modal-body [title],#modal-body [aria-label]').map(el=>el.getAttribute('title')+'|'+el.getAttribute('aria-label')).join('|');
+ assert(!cyr.test(enAttrs),'EN: title/aria-label окна заточки без кириллицы');
+ assert(enBody.textContent.includes('Equipped')&&enBody.textContent.includes('Enchant: +6 -> +7')&&enBody.textContent.includes('Success chance: 60%')&&enBody.textContent.includes('Safe enchant')&&enBody.textContent.includes('in stock: 1')&&enBody.textContent.includes('New bonus +7:')&&enBody.textContent.includes('Enchant (+6 -> +7)'),'EN-подписи окна: Equipped, Enchant +6 -> +7, 60%, Safe enchant, in stock: 1, New bonus +7');
+ q('.enchant-modal-close').click();
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="u:'+bHelmUid+'"]').click();
+ q('.item-card-btn[data-card-action="enchant"]').click();
+ assert(!cyr.test($('modal-body').textContent)&&$('modal-body').textContent.includes('Risky enchant')&&$('modal-body').textContent.includes('Crystal: B-Grade')&&$('modal-body').textContent.includes('×5')&&$('modal-body').textContent.includes('Success chance: 65%'),'EN: рискованное предупреждение и Кристалл B ×5 без кириллицы');
+ q('.enchant-modal-close').click();
+ ev("addStackToInventory('scroll_d_weapon',1)");
+ w.openCharacter();w.switchCharTab('inventory');w.switchInvSubTab('gear');
+ q('.inv-cell[data-inv-key="s:scroll_d_weapon"]').click();
+ assert(q('.item-card-btn[data-card-action="use_stack"]').textContent==='Use','EN-карточка свитка: кнопка Use');
+ q('.item-card-btn[data-card-action="use_stack"]').click();
+ assert(!cyr.test($('modal-body').textContent)&&$('modal-body').textContent.includes('Suitable items')&&$('modal-body').textContent.includes('Equipped')&&$('modal-body').textContent.includes('in stock: 2'),'EN: окно свитка с переключателем «Suitable items» без кириллицы');
+ q('.enchant-switch-item[data-enchant-key="'+dInvUid+'"]').click();
+ assert(!cyr.test($('modal-body').textContent)&&$('modal-body').textContent.includes('In inventory')&&$('modal-body').textContent.includes('Enchant: +5 -> +6'),'EN: выбранный предмет из инвентаря показывает «In inventory» без кириллицы');
+ q('.enchant-modal-close').click();
  w.setLang('ru');
 
  assert(errs.length===0,'нет JS-ошибок ('+errs.join(' | ')+')');

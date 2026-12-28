@@ -31,6 +31,10 @@ function newChar(w){
  const btn=(css.match(/\.item-card-btn\{[^}]*\}/)||[''])[0];
  assert(btn.includes('flex:1 1 0')&&btn.includes('min-height:36px'),'CSS: кнопки подвала равной ширины и min-height 36px');
  assert(css.includes('.item-card{')&&css.includes('overflow-wrap:anywhere')&&css.includes('.item-card-close{'),'CSS: карточка переносит длинный текст и имеет кнопку закрытия');
+ assert(/\.char-tabs\{[^}]*grid-template-columns:repeat\(3,1fr\)/.test(css),'CSS: в окне персонажа три равные вкладки');
+ assert(css.includes('.modal-backdrop.enchant-modal-backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center')&&/\.modal-window\.enchant-modal-window\{[^}]*width:min\(360px,calc\(100vw - 24px\)\)[^}]*overflow:hidden[^}]*background:rgba\(18,15,12,\.97\)/.test(css),'CSS: модальное окно заточки центрировано в стиле карточки предмета');
+ assert(/\.enchant-action-btn\{[^}]*width:100%[^}]*min-height:44px/.test(css)&&css.includes('.enchant-action-btn:disabled{'),'CSS: крупная кнопка заточки 44px с заблокированным состоянием');
+ assert(css.includes('.enchant-feedback.success{')&&css.includes('.enchant-feedback.failure{')&&css.includes('.enchant-feedback.destroyed')&&css.includes('@keyframes enchantFailShake')&&css.includes('prefers-reduced-motion:reduce'),'CSS: зелёный/жёлтый/красный отклик и анимации с reduced-motion');
 }
 
 /* 2. Инвентарь, кукла, материалы, расходники, квесты: карточка, действия, тултипы */
@@ -74,7 +78,7 @@ function newChar(w){
  assert(!q('.item-card-set'),'у кинжала нет секции сета');
  assert(q('.item-card-price').textContent.includes('Цена продажи')&&q('.item-card-price .coin-icon'),'в подвале цена продажи с иконкой монеты');
  let btns=qa('.item-card-btn');
- assert(btns.length===2&&btns[0].textContent==='Надеть'&&btns[1].textContent==='Продать'&&!btns[0].disabled&&!btns[1].disabled,'кнопки инвентаря: [Надеть] и [Продать]');
+ assert(btns.length===3&&btns[0].textContent==='Надеть'&&btns[1].textContent==='Заточить'&&btns[2].textContent==='Продать'&&!btns[0].disabled&&!btns[1].disabled&&!btns[2].disabled,'кнопки инвентаря: [Надеть], [Заточить] и [Продать]');
  assert($('inv-detail').querySelector('.inv-action-buttons button:not([disabled])'),'старая панель деталей инвентаря остаётся рабочей');
  // клик по карточке не закрывает, закрытие крестиком и backdrop
  q('.item-card-body').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
@@ -110,7 +114,9 @@ function newChar(w){
  btns=qa('.item-card-btn');
  assert($('modal-backdrop').style.display==='flex'&&btns.length===2&&btns[0].textContent==='Снять'&&btns[1].textContent==='Заточить','клик по слоту куклы открывает карточку с [Снять] и [Заточить]');
  q('.item-card-btn[data-card-action="enchant"]').click();
- assert($('modal-backdrop').style.display==='none'&&ev('charTab')==='enchant'&&ev('enchantSelected')==='eq_h','[Заточить] переключает на вкладку заточки и выбирает предмет');
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&$('modal-backdrop').querySelector('.modal-window').classList.contains('enchant-modal-window')&&ev('enchantSelected')==='eq_h'&&q('.enchant-item-location').textContent==='Надето'&&q('.enchant-scroll-row').textContent.includes('в наличии: 0')&&q('.enchant-action-btn').disabled,'[Заточить] открывает модальное окно заточки для выбранного предмета и блокирует кнопку без свитка');
+ q('.enchant-modal-close').click();
+ assert($('modal-backdrop').style.display==='none','крестик закрывает окно заточки');
  ev("switchCharTab('inventory');renderAll();");
  w.document.querySelector('.equip-slot[data-doll-slot="helmet"]').click();
  q('.item-card-btn[data-card-action="unequip"]').click();
@@ -137,7 +143,8 @@ function newChar(w){
  btns=qa('.item-card-btn');
  assert(btns.length===2&&btns[0].textContent==='Использовать'&&q('.item-card-desc').textContent.includes('В наличии: 3'),'у стопки свитков [Использовать] и [Продать], показано количество');
  q('.item-card-btn[data-card-action="use_stack"]').click();
- assert($('modal-backdrop').style.display==='none'&&ev('charTab')==='enchant','[Использовать] у свитка переносит на вкладку заточки');
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.enchant-scroll-row').textContent.includes('в наличии: 3')&&$('modal-body').textContent.includes('Нет подходящей экипировки для этого свитка.')&&q('.enchant-action-btn').disabled,'[Использовать] у свитка открывает окно заточки с сообщением, если подходящих предметов нет');
+ w.closeModal();
  ev("state.quests.scroll.ready=true;renderAll();");
  w.openCharacter();w.switchInvSubTab('quests');
  const qCell=q('#inv-grid .inv-cell');

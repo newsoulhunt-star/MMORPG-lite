@@ -122,6 +122,15 @@ const RU_EN={
 "Квестовый предмет":"Quest item","Свиток заточки":"Enchant scroll","Кристалл":"Crystal","Макс. HP":"Max HP",
 "Ф. атака":"P. Attack","М. атака":"M. Attack","Создать":"Craft","Купить":"Buy","Заточить":"Enchant",
 "Этот предмет нельзя заточить":"This item cannot be enchanted","Талисманы":"Talismans",
-"Свитки и кристаллы используются во вкладке «Заточка»":"Scrolls and crystals are used in the Enchant tab",
+"Свитки и кристаллы используются в окне заточки":"Scrolls and crystals are used in the enchant window",
+"В инвентаре":"In inventory","надето":"equipped","в наличии":"in stock","Подходящие предметы":"Suitable items",
+"Нужен свиток:":"Required scroll:","Заточка:":"Enchant:","Достигнут максимум +10":"Maximum +10 reached","Достигнут максимум +10.":"Maximum +10 reached.",
+"Предмет разрушен.":"The item was destroyed.","Предмет недоступен.":"The item is unavailable.","Нет подходящей экипировки для этого свитка.":"No suitable equipment for this scroll.",
+"Безопасная заточка: при неудаче сгорит только свиток, предмет и текущий уровень сохранятся.":"Safe enchant: on failure only the scroll burns; the item and its current level are kept.",
+"Гарантированная попытка: успех 100%, предмет не может сломаться.":"Guaranteed attempt: 100% success, the item cannot break.",
+"Опасная заточка: при неудаче предмет разрушится":"Risky enchant: on failure the item will be destroyed",
+"Первые +3 гарантированы. С +4 неудачная попытка разрушает предмет.":"First +3 are guaranteed. From +4 a failed attempt destroys the item.",
+"Заточка невозможна":"Enchantment unavailable","Нужен свиток заточки":"Enchant scroll required","Выберите предмет для заточки":"Select an item to enchant",
+"Успех! Заточка +":"Success! Enchant +","Неудача! Предмет разрушен":"Failure! Item destroyed","Неудача: свиток сгорел, предмет сохранён (+":"Failure: scroll burned, item kept (+",
 "Талисман уже в браслете":"Talisman is already in the bracelet","Нельзя надеть: грейд":"Cannot equip: grade","Нельзя вставить: грейд":"Cannot insert: grade"
 };

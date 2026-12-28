@@ -72,7 +72,7 @@ function equipFromInventory(itemId,uid){
 const idx=findInventoryIndex(itemId,uid);
 if(idx<0)return;
 const item=state.inventory[idx];
-if(isStackDefId(item.id)){showToast(L('Свитки и кристаллы используются во вкладке «Заточка»','Scrolls and crystals are used in the Enchant tab'));return}
+if(isStackDefId(item.id)){showToast(L('Свитки и кристаллы используются в окне заточки','Scrolls and crystals are used in the enchant window'));return}
 if(isItemGradeLocked(item,state.level)){
  const grade=getItemGrade(item);const req=GRADE_LEVELS[grade]||0;
  showToast(L('Нельзя надеть: грейд '+grade+' требует '+req+' ур.','Cannot equip: grade '+grade+' requires Lv. '+req),'error');
@@ -319,7 +319,8 @@ if(mode==='material'){
 } else if(mode==='equipped'){
  const slot=opts.slot;
  if(!cardItem)return;
- const canEnchant=typeof isEquipmentItem==='function'&&isEquipmentItem(cardItem)&&typeof isEnchantableGrade==='function'&&isEnchantableGrade(cardItem);
+ const enchantReason=typeof getEnchantUnavailableReason==='function'?getEnchantUnavailableReason(cardItem):'';
+ const canEnchant=!enchantReason;
  let extraHtml='';
  if(slot==='bracelet'&&cardItem.sockets){
   const sockets=state.braceletSockets||[];
@@ -329,14 +330,10 @@ if(mode==='material'){
  data={item:cardItem,priceLabel:L('Цена продажи','Sale price'),priceValue:getItemSellPrice(cardItem),extraHtml:extraHtml,
   buttons:[
    {action:'unequip',label:L('Снять','Unequip'),primary:true},
-   {action:'enchant',label:L('Заточить','Enchant'),disabled:!canEnchant,reason:canEnchant?'':L('Этот предмет нельзя заточить','This item cannot be enchanted')}
+   {action:'enchant',label:L('Заточить','Enchant'),disabled:!canEnchant,reason:enchantReason}
   ]};
  handlers.unequip=()=>{if(slot)unequipItem(slot)};
- handlers.enchant=()=>{
-  enchantSelected=cardItem.uid||cardItem.id;
-  if(typeof switchCharTab==='function')switchCharTab('enchant');
-  else if(typeof renderEnchantTab==='function')renderEnchantTab();
- };
+ handlers.enchant=()=>{if(typeof openEnchantModalForItem==='function')openEnchantModalForItem(cardItem)};
  handlers.sockets=()=>{if(typeof showBraceletModal==='function')showBraceletModal()};
 } else {
  if(!cardItem)return;
@@ -376,7 +373,9 @@ if(mode==='material'){
   }
  } else if((typeof isEquipmentItem==='function'&&isEquipmentItem(cardItem))||cardItem.slot==='bracelet'){
   const reason=getEquipDisabledReason(cardItem);
+  const enchantReason=typeof getEnchantUnavailableReason==='function'?getEnchantUnavailableReason(cardItem):'';
   buttons.push({action:'equip',label:L('Надеть','Equip'),primary:true,disabled:!!reason,reason:reason});
+  buttons.push({action:'enchant',label:L('Заточить','Enchant'),disabled:!!enchantReason,reason:enchantReason});
   buttons.push({action:'sell',label:L('Продать','Sell')});
  } else {
   buttons.push({action:'sell',label:L('Продать','Sell'),primary:true});
@@ -386,10 +385,8 @@ if(mode==='material'){
  handlers.equip=()=>equipFromInventory(itemId,uid);
  handlers.sell=()=>sellFromInventory(itemId,uid,false);
  handlers.use=()=>useConsumable(itemId,uid);
- handlers.use_stack=()=>{
-  if(typeof switchCharTab==='function')switchCharTab('enchant');
-  showToast(L('Свитки и кристаллы используются во вкладке «Заточка»','Scrolls and crystals are used in the Enchant tab'));
- };
+ handlers.enchant=()=>{if(typeof openEnchantModalForItem==='function')openEnchantModalForItem(cardItem)};
+ handlers.use_stack=()=>{if(typeof openEnchantModalForScroll==='function')openEnchantModalForScroll(itemId)};
  handlers.talisman=()=>socketTalismanFromInv(itemId,uid);
 }
 const html=buildItemCardHtml(data);

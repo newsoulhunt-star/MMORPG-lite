@@ -59,14 +59,14 @@ showScreen(target);
 renderAll();
 }
 function switchCharTab(tab){
+if(tab!=='inventory'&&tab!=='stats'&&tab!=='skills')tab='inventory';
 charTab=tab;
-['inventory','stats','skills','enchant'].forEach(t=>{
+['inventory','stats','skills'].forEach(t=>{
 const pane=document.getElementById('char-pane-'+t);
 if(pane)pane.classList.toggle('active',t===tab);
 const btn=document.getElementById('char-tab-btn-'+t);
 if(btn)btn.classList.toggle('active',t===tab);
 });
-if(tab==='enchant'&&typeof renderEnchantTab==='function')renderEnchantTab();
 }
 function toggleVendorInfo(id){
 const el=document.getElementById('vendor-info-'+id);
