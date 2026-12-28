@@ -52,7 +52,7 @@ function applyI18n(root){
 function refreshLangUI(){
  if(typeof document==='undefined')return;
  document.documentElement.lang=uiLang;
- document.title=uiLang==='en'?'Browser RPG — Old City':'Браузерная РПГ — Старый Город';
+ document.title=uiLang==='en'?'Browser RPG — '+CITIES.ashengard.nameEn:'Браузерная РПГ — '+CITIES.ashengard.name;
  if(typeof refreshSplashText==='function')refreshSplashText();
  const label=uiLang==='en'?'EN':'RU';
  document.querySelectorAll('.lang-btn').forEach(b=>{

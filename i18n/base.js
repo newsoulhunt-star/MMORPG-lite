@@ -73,7 +73,7 @@ const RU_EN={
 /* лавка, квесты, наёмник */
 "Настойка лекаря":"Healer's Tonic","Восстанавливает 25 HP.":"Restores 25 HP.","Наёмник":"Mercenary","📜 Шёпот Древнего свитка":"📜 Whisper of the Ancient Scroll","Древний пергамент хранит загадку — одолей любого противника, чтобы приблизиться к её разгадке.":"The ancient parchment keeps a riddle — defeat any enemy to draw closer to its answer.",
 /* статический интерфейс */
-"Старый Город":"Old City","Браузерная РПГ":"Browser RPG",
+"Ашенгард":"Ashengard","Столица Валендора":"Capital of Valendor","Браузерная РПГ":"Browser RPG",
 "Браузерная РПГ • Вход в игру":"Browser RPG • Sign in","Вход в игру":"Sign in to play","ВОЙТИ В МИР":"ENTER WORLD","НАЖМИТЕ, ЧТОБЫ НАЧАТЬ":"TAP TO START","TAP TO START":"TAP TO START","Загрузка мира":"Loading world","Загрузка мира...":"Loading world...","Нажмите, чтобы начать":"Tap to start","Начать":"Start","Логин":"Login","Пароль":"Password","Войти в игру":"Sign in","Установить приложение":"Install app","Странник":"Wanderer",
 "Создание персонажа":"Character Creation",
 "Класс":"Class","Класс:":"Class:","Характеристики — свободных очков:":"Stats — free points:","Начать приключение":"Start Adventure","Площадь":"Town Square",
@@ -94,7 +94,9 @@ const RU_EN={
 /* задачи 1: письмо мэра, таверна, трекер квестов */
 "Письмо мэра":"Mayor letter",
 "Уважаемый странник!":"Dear wanderer!",
-"Мы знаем, что ты пришёл в Старый Город.":"We know you have arrived in the Old City.",
+"Мы знаем, что ты пришёл в Ашенгард.":"We know you have arrived in Ashengard.",
+"Страннику, ступившему под сень Ашенгарда!":"To the wanderer who has stepped beneath the shade of Ashengard!","Мэр Ашенгарда":"Mayor of Ashengard",
+"Королевство Валендор":"Kingdom of Valendor","Король Элрик VII":"King Elric VII","Терминус":"Terminus","Временный Совет Ашенгарда":"Provisional Council of Ashengard","Корона Пепла":"Crown of Ashes","Война Пепла":"Ash War",
 "Совет: загляни в таверну — за первое задание дают награду и опыт.":"Tip: visit the tavern — the first quest gives a reward and XP.",
 "Перейти к таверне":"Go to the tavern",
 "Сюжетный диалог":"Story dialog",

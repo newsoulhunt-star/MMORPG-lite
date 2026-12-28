@@ -137,7 +137,7 @@ b.className='npc-quest-badge quest-marker quest-marker-'+m.tone+(m.repeat?' ques
 }
 function showTavernIntroDialog(){
 const body='<div class="dialogue-scene">'+
-'<div class="dialogue-quote">«'+L('Приветствую, странник. Старый Город давно не видел столь смелого взгляда. Тёмный лес уже пробудился — прими первое испытание, и пусть твой клинок не дрогнет.','Greetings, wanderer. The Old City has not seen such a bold gaze in many a year. The Dark Forest has already stirred — take up the first trial, and may your blade hold true.')+'»</div>'+
+'<div class="dialogue-quote">«'+L('Приветствую, странник. Ашенгард давно не видел столь смелого взгляда. Тёмный лес уже пробудился — прими первое испытание, и пусть твой клинок не дрогнет.','Greetings, wanderer. Ashengard has not seen such a bold gaze in many a year. The Dark Forest has already stirred — take up the first trial, and may your blade hold true.')+'»</div>'+
 '<div class="dialogue-speaker">— '+L('Магистр Алдрик','Magister Aldric')+'</div>'+
 '</div>';
 showModal(L('Разговор у очага','Fireside Talk'),body,

@@ -119,6 +119,10 @@ if(lv<getSlotUnlockLevel(slot))return false;
 if(slot==='shoulders'&&!prof)return false;
 return true;
 }
+const CITIES={
+ ashengard:{id:'ashengard',name:'Ашенгард',nameEn:'Ashengard',title:'Столица королевства Валендор',titleEn:'Capital of the Kingdom of Valendor',capital:true}
+};
+const CAPITAL_CITY='ashengard';
 const CITY_LOCATIONS=[
 {id:'hunt',short:'Охотничьи угодья',name:'🏹 Охотничьи угодья',icon:'🏹',x:50,y:12,target:'hunt'},
 {id:'tavern',short:'Таверна',name:'🍺 Таверна',icon:'🍺',x:22,y:30,target:'tavern'},

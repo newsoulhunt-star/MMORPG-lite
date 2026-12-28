@@ -2,7 +2,7 @@
   "name": "old-city-rpg",
   "version": "0.1.0",
   "private": true,
-  "description": "Старый Город — браузерная RPG/MMORPG-lite",
+  "description": "Ашенгард — браузерная RPG/MMORPG-lite",
   "scripts": {
     "test": "node tests/run-all.js",
     "check": "node tests/check-syntax.js",

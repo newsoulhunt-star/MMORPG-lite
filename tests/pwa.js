@@ -24,6 +24,7 @@ assert(!game.includes("serviceWorker.register("),'регистрация SW то
 assert(html.includes('btn-install-login')&&html.includes('id="screen-splash"'),'кнопка установки на экране входа и сплэш-прелоадер');
 assert(html.includes('class="splash-bg-img" src="./splash-bg.webp"')&&html.includes('id="btn-splash-start"')&&html.includes('splash-rune-ornament-svg')&&!html.includes('splash-progress-bar'),'сплэш: фон splash-bg.webp, рунная печать с орнаментом без прогресс-бара');
 assert(html.includes('class="login-bg-img" src="./login-bg.webp"')&&html.includes('CROWN OF ASHES')&&html.includes('CHRONICLE I: NEW DAWN')&&html.includes('ВОЙТИ В МИР'),'эпичный логин-скрин с login-bg.webp и логотипом Crown of Ashes в index.html');
+assert(html.includes('<title>Браузерная РПГ — Ашенгард</title>')&&html.includes('content="Ашенгард"')&&!html.includes('Старый Город')&&!html.includes('Old City'),'index.html: заголовки и meta столицы Ашенгард без старого названия');
 assert(game.includes("addEventListener('beforeinstallprompt'")&&game.includes('function installPwa()'),'обработчик beforeinstallprompt и installPwa');
 assert(game.includes("matchMedia('(display-mode: standalone)')"),'проверка standalone-режима');
 
@@ -32,7 +33,7 @@ const manifest=JSON.parse(read('manifest.json'));
 assert(manifest.start_url==='./index.html'&&manifest.scope==='./','start_url=./index.html и scope=./');
 assert(manifest.display==='standalone','display standalone');
 assert(manifest.theme_color==='#161412'&&manifest.background_color==='#161412','цвета манифеста');
-assert(manifest.name&&manifest.short_name,'имя и короткое имя заданы');
+assert(manifest.name&&manifest.short_name&&manifest.name.includes('Ашенгард')&&manifest.short_name==='Ашенгард'&&!JSON.stringify(manifest).includes('Старый Город')&&!JSON.stringify(manifest).includes('Old City'),'имя и короткое имя заданы: Ашенгард');
 assert(Array.isArray(manifest.icons)&&manifest.icons.length>=2,'иконки в манифесте');
 for(const size of [192,512]){
  const icon=manifest.icons.find(i=>i.sizes===size+'x'+size);
@@ -74,7 +75,7 @@ const handlers={};
 const store=new Map();
 function keyOf(req){return typeof req==='string'?req:req.url}
 const fakeCaches={
- async open(name){assert(name==='old-city-shell-v55','имя кэша оболочки');return {
+ async open(name){assert(name==='old-city-shell-v56','имя кэша оболочки');return {
   async addAll(list){for(const u of list){assert(u==='./'||u.startsWith('./'),'путь оболочки начинается с ./: '+u);assert(exists(u.split('?')[0]),'файл оболочки существует: '+u);store.set(keyOf(u),{url:keyOf(u),body:u})}},
   async put(req,res){store.set(keyOf(req),res)},
   async match(req){return store.get(keyOf(req))}

@@ -141,11 +141,11 @@ renderAll();
 if(!hadLetter){
 const letterHtml='<div class="mayor-letter-body">'+
 '<div class="mayor-letter-flourish" aria-hidden="true">✦ ❖ ✦</div>'+
-'<p class="mayor-letter-salutation">'+L('Страннику, ступившему под сень Старого Города!','To the wanderer who has stepped beneath the shade of the Old City!')+'</p>'+
+'<p class="mayor-letter-salutation">'+L('Страннику, ступившему под сень Ашенгарда!','To the wanderer who has stepped beneath the shade of Ashengard!')+'</p>'+
 '<p class="mayor-letter-drop">'+L('Пусть факелы ратуши озарят твой путь: туман уже лижет древние стены, а город ждёт героя, способного развеять тьму.','May the town hall torches light your path: mist already licks the ancient walls, and the city awaits a hero who can dispel the dark.')+'</p>'+
 '<p>'+L('Не вступай во тьму с пустыми руками. Загляни в таверну «Пьяный Вепрь» — там Магистр Алдрик укажет тебе первую охоту, достойную твоего клинка.','Do not walk into the dark empty-handed. Visit the Drunken Boar Tavern — Magister Aldric there will point you to the first hunt worthy of your blade.')+'</p>'+
 '<p class="mayor-letter-tip">'+L('Совет мэра: первое задание принесёт золото и опыт.','The Mayor’s advice: your first quest will bring gold and experience.')+'</p>'+
-'<div class="mayor-letter-sign"><span>'+L('Мэр Старого Города','Mayor of the Old City')+'</span><span class="mayor-letter-seal" aria-hidden="true">⚜</span></div>'+
+'<div class="mayor-letter-sign"><span>'+L('Мэр Ашенгарда','Mayor of Ashengard')+'</span><span class="mayor-letter-seal" aria-hidden="true">⚜</span></div>'+
 '</div>';
 showModal(L('Письмо мэра','Mayor letter'),letterHtml,
 [{label:L('К таверне','Go to the tavern'),primary:true,onClick:()=>{showScreen('tavern');renderAll();}},
