@@ -1,6 +1,6 @@
 /* Грейды предметов: NG без ограничений по уровню, D/C/B/A/S — с 10/25/40/50/60 ур. */
 const ITEM_GRADES=['NG','D','C','B','A','S'];
-const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60};
+const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60,MYSTIC:0};
 /* Каталог NG–A: 15 кинжалов, 15 кожаных сетов по 5 частей, 15 наборов бижутерии по 3 предмета и 15 луков.
    ID присваиваются последовательно ng_1…ng_150 (луки добавлены в конец ng_136…ng_150), иконки — по типу слота/оружия. */
 const ITEM_ICONS={dagger:'🗡',bow:'🏹',helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',ring:'💍',earring:'💎',amulet:'📿'};
@@ -212,3 +212,132 @@ const ENCHANT_SHOP_OFFERS=[];
   });
  });
 });
+
+/* ============ АШЕНГАРД: МИСТИЧЕСКИЕ ПРЕДМЕТЫ (27 шт., заточка +0…+10) ============ */
+/* Грейд MYSTIC вне шкалы NG–A: уровни доступа задаются item.reqLevel, заточка — свитком scroll_mystic. */
+const MYSTIC_SOCKET_COUNTS=[2,2,3,3,4,4,5,5,6,6,7];
+const MYSTIC_CONTAINER_KIND={brooch:'gem',bracelet:'talisman',bracelet1:'talisman',bracelet2:'agathion'};
+const MYSTIC_ITEMS=[];
+const MYSTIC_CATALOG={};
+const MYSTIC_TABLES={};
+function defineMysticItem(def,rows){
+ const base=Object.assign({},rows[0]);
+ const item={id:def.id,name:def.name,nameEn:def.nameEn,icon:def.icon,slot:def.slot,grade:'MYSTIC',reqLevel:def.reqLevel||45,desc:def.desc||'',descEn:def.descEn||''};
+ Object.assign(item,base);
+ if(def.armorType)item.armorType=def.armorType;
+ MYSTIC_ITEMS.push(item);MYSTIC_CATALOG[item.id]=item;MYSTIC_TABLES[item.id]=rows;
+ return item;
+}
+defineMysticItem({id:'brooch_ashengard',name:'Брошь Ашенгарда',nameEn:'Brooch of Ashengard',icon:'🧿',slot:'brooch',reqLevel:45,desc:'Контейнер для камней Ашенгарда: до 7 ячеек.',descEn:'Ashengard gem container: up to 7 slots.'},[
+ {pDef:10,mDef:10},{pDef:15,mDef:15},{pDef:22,mDef:22},{pDef:30,mDef:30},{pDef:40,mDef:40,hp:80},{pDef:52,mDef:52,hp:140},{pDef:66,mDef:66,hp:220},{pDef:82,mDef:82,hp:320,critChancePct:0.01},{pDef:100,mDef:100,hp:450,critChancePct:0.02},{pDef:120,mDef:120,hp:600,critChancePct:0.03,dmgTakenReduction:0.01},{pDef:145,mDef:145,hp:800,critChancePct:0.05,dmgTakenReduction:0.02}]);
+defineMysticItem({id:'bracelet_talisman',name:'Браслет Талисманов',nameEn:'Talisman Bracelet',icon:'📿',slot:'bracelet',reqLevel:45,desc:'Контейнер для талисманов: до 7 ячеек.',descEn:'Talisman container: up to 7 slots.'},[
+ {mDef:8},{mDef:12,hp:30},{mDef:18,hp:60},{mDef:25,hp:100},{mDef:34,hp:150,debuffResist:0.02},{mDef:45,hp:210,debuffResist:0.04},{mDef:58,hp:280,debuffResist:0.06},{mDef:72,hp:360,debuffResist:0.08,str:1,int:1},{mDef:88,hp:450,debuffResist:0.10,str:1,int:1,end:1},{mDef:106,hp:560,debuffResist:0.12,str:2,int:2,end:1},{mDef:125,hp:700,debuffResist:0.15,str:2,int:2,end:2}]);
+defineMysticItem({id:'bracelet_agathion',name:'Браслет Агатионов',nameEn:'Agathion Bracelet',icon:'🪬',slot:'bracelet2',reqLevel:45,desc:'Контейнер для агатионов: до 7 ячеек.',descEn:'Agathion container: up to 7 slots.'},[
+ {pDef:8,mDef:8},{pDef:12,mDef:12},{pDef:18,mDef:18},{pDef:25,mDef:25},{pDef:34,mDef:34},{pDef:45,mDef:45},{pDef:58,mDef:58,atkSpdPct:0.01,castSpdPct:0.01},{pDef:72,mDef:72,atkSpdPct:0.02,castSpdPct:0.02,agi:1,wis:1},{pDef:88,mDef:88,atkSpdPct:0.03,castSpdPct:0.03,agi:1,wis:1,spr:1},{pDef:106,mDef:106,atkSpdPct:0.04,castSpdPct:0.04,agi:2,wis:2,spr:1},{pDef:125,mDef:125,atkSpdPct:0.05,castSpdPct:0.05,agi:2,wis:2,spr:2}]);
+defineMysticItem({id:'pendant_dragon',name:'Подвеска Дракона',nameEn:'Pendant of Dragon',icon:'🐉',slot:'pendant',reqLevel:20,desc:'Драконья подвеска: опыт, защита и сила крита.',descEn:'Dragon pendant: experience, defense and crit power.'},[
+ {mDef:15,bonusXp:0.05},{mDef:22,bonusXp:0.10},{mDef:30,bonusXp:0.15},{mDef:40,bonusXp:0.20},{mDef:52,bonusXp:0.25,pAtkPct:0.01,mAtkPct:0.01},{mDef:66,bonusXp:0.30,pAtkPct:0.02,mAtkPct:0.02},{mDef:82,bonusXp:0.35,pAtkPct:0.03,mAtkPct:0.03},{mDef:100,bonusXp:0.40,pAtkPct:0.05,mAtkPct:0.05,critPowerPct:0.05},{mDef:120,bonusXp:0.45,dmgTakenReduction:0.01,pAtkPct:0.07,mAtkPct:0.07,critPowerPct:0.07},{mDef:142,bonusXp:0.50,dmgTakenReduction:0.02,pAtkPct:0.10,mAtkPct:0.10,critPowerPct:0.10},{mDef:165,bonusXp:0.60,dmgTakenReduction:0.03,pAtkPct:0.15,mAtkPct:0.15,critPowerPct:0.15,hp:500}]);
+defineMysticItem({id:'belt_guardian',name:'Пояс Стража',nameEn:"Guardian's Belt",icon:'🎗',slot:'belt',reqLevel:10,desc:'Пояс стража: выживаемость, зелья и лечение.',descEn:"Guardian's belt: survivability, potions and healing."},[
+ {pDef:12,mDef:8,hp:40},{pDef:16,mDef:11,hp:65,healingEff:0.02},{pDef:21,mDef:15,hp:95,healingEff:0.04},{pDef:27,mDef:20,hp:130,healingEff:0.06},{pDef:35,mDef:26,hp:180,healingEff:0.09,dmgTakenReduction:0.01,str:1,int:1},{pDef:44,mDef:33,hp:240,potionHealFlat:40,healingEff:0.12,dmgTakenReduction:0.02,str:1,int:1,agi:1,wis:1},{pDef:55,mDef:41,hp:310,potionHealFlat:50,healingEff:0.15,dmgTakenReduction:0.03,allStats:1},{pDef:68,mDef:50,hp:400,potionHealFlat:60,healingEff:0.18,dmgTakenReduction:0.04,allStats:2},{pDef:82,mDef:60,hp:500,potionHealFlat:80,healingEff:0.22,dmgTakenReduction:0.05,allStats:3},{pDef:98,mDef:72,hp:620,potionHealFlat:100,healingEff:0.26,dmgTakenReduction:0.06,allStats:4},{pDef:115,mDef:85,hp:760,potionHealFlat:120,healingEff:0.30,dmgTakenReduction:0.08,allStats:5}]);
+defineMysticItem({id:'mask_piercing',name:'Маска Пробивания',nameEn:'Piercing Mask',icon:'🎭',slot:'mask',reqLevel:25,desc:'Маска пробивания: атака и пробивание.',descEn:'Piercing mask: attack and penetration.'},[
+ {pDef:10,mDef:10,pAtk:5,mAtk:5,pPen:1,mPen:1},{pDef:14,mDef:14,pAtk:10,mAtk:10,pPen:2,mPen:2},{pDef:19,mDef:19,pAtk:15,mAtk:15,pPen:3,mPen:3},{pDef:25,mDef:25,pAtk:20,mAtk:20,pPen:4,mPen:4},{pDef:32,mDef:32,pAtk:28,mAtk:28,pPen:5,mPen:5},{pDef:40,mDef:40,pAtk:38,mAtk:38,pPen:6,mPen:6,critChancePct:0.01},{pDef:49,mDef:49,pAtk:50,mAtk:50,pPen:6,mPen:6,critChancePct:0.02},{pDef:59,mDef:59,pAtk:64,mAtk:64,pPen:7,mPen:7,critChancePct:0.03},{pDef:70,mDef:70,pAtk:80,mAtk:80,pPen:8,mPen:8,critChancePct:0.04},{pDef:82,mDef:82,pAtk:98,mAtk:98,pPen:10,mPen:10,critChancePct:0.05},{pDef:95,mDef:95,pAtk:120,mAtk:120,pPen:15,mPen:15,critChancePct:0.07}]);
+defineMysticItem({id:'cloak_ashengard',name:'Плащ Ашенгарда',nameEn:'Cloak of Ashengard',icon:'🧥',slot:'cloak',reqLevel:30,desc:'Плащ Ашенгарда: защита, опыт и крит.',descEn:'Cloak of Ashengard: defense, XP and crit.'},[
+ {pDef:18,mDef:18,bonusXp:0.04},{pDef:24,mDef:24,bonusXp:0.06},{pDef:31,mDef:31,bonusXp:0.08},{pDef:39,mDef:39,bonusXp:0.10},{pDef:49,mDef:49,bonusXp:0.13,critPowerPct:0.03,debuffResist:0.02},{pDef:60,mDef:60,bonusXp:0.16,critPowerPct:0.05,debuffResist:0.04},{pDef:73,mDef:73,bonusXp:0.19,critPowerPct:0.07,debuffResist:0.06},{pDef:88,mDef:88,bonusXp:0.22,critPowerPct:0.10,debuffResist:0.08,hp:250},{pDef:105,mDef:105,bonusXp:0.25,critPowerPct:0.13,debuffResist:0.10,hp:400},{pDef:124,mDef:124,bonusXp:0.28,critPowerPct:0.16,debuffResist:0.12,hp:580},{pDef:145,mDef:145,bonusXp:0.32,critPowerPct:0.20,debuffResist:0.15,hp:800}]);
+defineMysticItem({id:'crown_hero',name:'Венец Героя',nameEn:"Hero's Circlet",icon:'👑',slot:'crown',reqLevel:45,desc:'Венец героя: крит и мощность умений.',descEn:"Hero's circlet: crit and skill power."},[
+ {pDef:16,mDef:16,hp:100,critPowerPct:0.04},{pDef:22,mDef:22,hp:140,critPowerPct:0.06},{pDef:29,mDef:29,hp:190,critPowerPct:0.08},{pDef:37,mDef:37,hp:250,critPowerPct:0.10},{pDef:47,mDef:47,hp:330,critPowerPct:0.13,physSkillPower:0.02,magSkillPower:0.02},{pDef:58,mDef:58,hp:420,critPowerPct:0.16,physSkillPower:0.04,magSkillPower:0.04,pAtkPct:0.02,mAtkPct:0.02},{pDef:71,mDef:71,hp:520,critPowerPct:0.19,physSkillPower:0.06,magSkillPower:0.06,pAtkPct:0.04,mAtkPct:0.04},{pDef:86,mDef:86,hp:640,critPowerPct:0.22,physSkillPower:0.08,magSkillPower:0.08,pAtkPct:0.06,mAtkPct:0.06},{pDef:103,mDef:103,hp:780,critPowerPct:0.26,physSkillPower:0.10,magSkillPower:0.10,pAtkPct:0.08,mAtkPct:0.08},{pDef:122,mDef:122,hp:940,critPowerPct:0.30,physSkillPower:0.12,magSkillPower:0.12,pAtkPct:0.10,mAtkPct:0.10},{pDef:145,mDef:145,hp:1150,critPowerPct:0.35,physSkillPower:0.15,magSkillPower:0.15,pAtkPct:0.15,mAtkPct:0.15}]);
+defineMysticItem({id:'gem_ruby',name:'Рубин',nameEn:'Ruby',icon:'♦️',slot:'gem',reqLevel:45,desc:'Камень для Брони Ашенгарда: физ. атака и мощность физ. умений.',descEn:'Ashengard brooch gem: P. attack and physical skill power.'},[
+ {pAtk:4,physSkillPower:0.01},{pAtk:8,physSkillPower:0.02},{pAtk:13,physSkillPower:0.03},{pAtk:19,physSkillPower:0.04},{pAtk:26,physSkillPower:0.055},{pAtk:35,physSkillPower:0.07},{pAtk:46,physSkillPower:0.085},{pAtk:59,physSkillPower:0.10},{pAtk:74,physSkillPower:0.12,pAtkPct:0.02},{pAtk:92,physSkillPower:0.14,pAtkPct:0.04},{pAtk:115,physSkillPower:0.16,pAtkPct:0.06}]);
+defineMysticItem({id:'gem_sapphire',name:'Сапфир',nameEn:'Sapphire',icon:'🔷',slot:'gem',reqLevel:45,desc:'Камень для Брони Ашенгарда: маг. атака и мощность маг. умений.',descEn:'Ashengard brooch gem: M. attack and magic skill power.'},[
+ {mAtk:4,magSkillPower:0.01},{mAtk:8,magSkillPower:0.02},{mAtk:13,magSkillPower:0.03},{mAtk:19,magSkillPower:0.04},{mAtk:26,magSkillPower:0.055},{mAtk:35,magSkillPower:0.07},{mAtk:46,magSkillPower:0.085},{mAtk:59,magSkillPower:0.10},{mAtk:74,magSkillPower:0.12,mAtkPct:0.02},{mAtk:92,magSkillPower:0.14,mAtkPct:0.04},{mAtk:115,magSkillPower:0.16,mAtkPct:0.06}]);
+defineMysticItem({id:'gem_onyx',name:'Оникс',nameEn:'Onyx',icon:'⚫',slot:'gem',reqLevel:45,desc:'Камень для Брони Ашенгарда: скорость и двойная атака.',descEn:'Ashengard brooch gem: speed and double attack.'},[
+ {atkSpdPct:0.01,castSpdPct:0.01},{atkSpdPct:0.02,castSpdPct:0.02},{atkSpdPct:0.03,castSpdPct:0.03},{atkSpdPct:0.04,castSpdPct:0.04},{atkSpdPct:0.05,castSpdPct:0.05,doubleAttackChance:0.01},{atkSpdPct:0.06,castSpdPct:0.06,doubleAttackChance:0.02},{atkSpdPct:0.07,castSpdPct:0.07,doubleAttackChance:0.03},{atkSpdPct:0.08,castSpdPct:0.08,doubleAttackChance:0.04},{atkSpdPct:0.09,castSpdPct:0.09,doubleAttackChance:0.06},{atkSpdPct:0.10,castSpdPct:0.10,doubleAttackChance:0.08},{atkSpdPct:0.12,castSpdPct:0.12,critRating:220,doubleAttackChance:0.10}]);
+defineMysticItem({id:'gem_zircon',name:'Циркон',nameEn:'Zircon',icon:'🔶',slot:'gem',reqLevel:45,desc:'Камень для Броши Ашенгарда: сила и рейтинг крита.',descEn:'Ashengard brooch gem: crit power and crit rating.'},[
+ {critPowerPct:0.02},{critPowerPct:0.04},{critPowerPct:0.06},{critPowerPct:0.08},{critPowerPct:0.10,critRating:15},{critPowerPct:0.12,critRating:25},{critPowerPct:0.14,critRating:40},{critPowerPct:0.17,critRating:55},{critPowerPct:0.20,critRating:75},{critPowerPct:0.25,critRating:95},{critPowerPct:0.30,critRating:120}]);
+defineMysticItem({id:'gem_spinel',name:'Шпинель',nameEn:'Spinel',icon:'🔸',slot:'gem',reqLevel:45,desc:'Камень для Броши Ашенгарда: характеристики и сопр. криту.',descEn:'Ashengard brooch gem: stats and crit resist.'},[
+ {critResist:1,hp:30},{critResist:2,hp:60},{critResist:3,hp:100},{critResist:4,hp:150,str:1,int:1},{critResist:5,hp:210,str:1,int:1,agi:1,wis:1},{critResist:6,hp:280,allStats:1},{critResist:7,hp:360,allStats:2},{critResist:8,hp:450,allStats:3},{critResist:10,hp:550,allStats:4},{critResist:12,hp:670,allStats:5},{critResist:15,hp:800,allStats:6}]);
+defineMysticItem({id:'gem_opal',name:'Опал',nameEn:'Opal',icon:'💠',slot:'gem',reqLevel:45,desc:'Камень для Броши Ашенгарда: сопр. дебаффам и перезарядка.',descEn:'Ashengard brooch gem: debuff resist and cooldown.'},[
+ {debuffResist:0.02,cdReductionPct:0.01},{debuffResist:0.04,cdReductionPct:0.02},{debuffResist:0.06,cdReductionPct:0.03},{debuffResist:0.08,cdReductionPct:0.04},{debuffResist:0.10,cdReductionPct:0.05},{debuffResist:0.12,cdReductionPct:0.06},{debuffResist:0.14,cdReductionPct:0.07},{debuffResist:0.16,cdReductionPct:0.08},{debuffResist:0.18,cdReductionPct:0.10},{debuffResist:0.21,cdReductionPct:0.12},{debuffResist:0.25,cdReductionPct:0.15}]);
+defineMysticItem({id:'gem_beryl',name:'Берилл',nameEn:'Beryl',icon:'🟢',slot:'gem',reqLevel:45,desc:'Камень для Броши Ашенгарда: защита и снижение урона.',descEn:'Ashengard brooch gem: defense and damage reduction.'},[
+ {pDef:8,mDef:8},{pDef:15,mDef:15},{pDef:24,mDef:24},{pDef:35,mDef:35},{pDef:48,mDef:48,dmgTakenReduction:0.01},{pDef:63,mDef:63,dmgTakenReduction:0.02},{pDef:80,mDef:80,dmgTakenReduction:0.03},{pDef:100,mDef:100,dmgTakenReduction:0.04},{pDef:122,mDef:122,dmgTakenReduction:0.06},{pDef:146,mDef:146,dmgTakenReduction:0.08},{pDef:175,mDef:175,dmgTakenReduction:0.10}]);
+defineMysticItem({id:'talisman_valendor',name:'Талисман Валендора',nameEn:'Talisman of Valendor',icon:'🔮',slot:'talisman',reqLevel:45,desc:'Талисман Валендора: опыт и универсальные статы.',descEn:'Talisman of Valendor: XP and universal stats.'},[
+ {bonusXp:0.05,hp:30},{bonusXp:0.10,hp:60,pAtk:3,mAtk:3},{bonusXp:0.15,hp:100,pAtk:6,mAtk:6},{bonusXp:0.20,hp:150,pAtk:10,mAtk:10},{bonusXp:0.25,hp:210,pAtk:15,mAtk:15,atkSpdPct:0.01,castSpdPct:0.01},{bonusXp:0.30,hp:280,pAtk:22,mAtk:22,atkSpdPct:0.02,castSpdPct:0.02},{bonusXp:0.35,hp:360,pAtk:30,mAtk:30,atkSpdPct:0.03,castSpdPct:0.03},{bonusXp:0.40,hp:450,pAtk:40,mAtk:40,atkSpdPct:0.04,castSpdPct:0.04,allStats:1},{bonusXp:0.45,hp:560,pAtk:52,mAtk:52,atkSpdPct:0.05,castSpdPct:0.05,allStats:2},{bonusXp:0.50,hp:680,pAtk:66,mAtk:66,atkSpdPct:0.06,castSpdPct:0.06,allStats:3},{bonusXp:0.70,hp:820,pAtk:85,mAtk:85,atkSpdPct:0.08,castSpdPct:0.08,allStats:4}]);
+defineMysticItem({id:'talisman_authority',name:'Талисман Властителя',nameEn:'Talisman of Authority',icon:'👑',slot:'talisman',reqLevel:45,desc:'Талисман Властителя: чистый DPS.',descEn:'Talisman of Authority: pure DPS.'},[
+ {pAtk:5,mAtk:5},{pAtk:10,mAtk:10,critPowerPct:0.01},{pAtk:16,mAtk:16,critPowerPct:0.02},{pAtk:23,mAtk:23,critPowerPct:0.03},{pAtk:32,mAtk:32,critPowerPct:0.045,physSkillPower:0.01,magSkillPower:0.01},{pAtk:42,mAtk:42,critPowerPct:0.06,physSkillPower:0.02,magSkillPower:0.02},{pAtk:54,mAtk:54,critPowerPct:0.08,physSkillPower:0.03,magSkillPower:0.03},{pAtk:68,mAtk:68,critPowerPct:0.10,physSkillPower:0.045,magSkillPower:0.045},{pAtk:84,mAtk:84,critPowerPct:0.12,physSkillPower:0.06,magSkillPower:0.06},{pAtk:102,mAtk:102,critPowerPct:0.15,physSkillPower:0.08,magSkillPower:0.08},{pAtk:125,mAtk:125,critPowerPct:0.18,physSkillPower:0.10,magSkillPower:0.10}]);
+defineMysticItem({id:'talisman_eva',name:'Талисман Евы',nameEn:'Talisman of Eva',icon:'🕊',slot:'talisman',reqLevel:45,desc:'Талисман Евы: защита и регенерация.',descEn:'Talisman of Eva: defense and regeneration.'},[
+ {mDef:8,hpRegenFlat:1},{mDef:14,hpRegenFlat:2},{mDef:22,hpRegenFlat:3},{mDef:32,hpRegenFlat:4},{mDef:44,hpRegenFlat:5,critResist:2},{mDef:58,hpRegenFlat:6,critResist:4},{mDef:74,hpRegenFlat:7,critResist:6},{mDef:92,hpRegenFlat:8,critResist:8,healingEff:0.03},{mDef:112,hpRegenFlat:10,critResist:10,healingEff:0.05},{mDef:135,hpRegenFlat:15,critResist:12,healingEff:0.07},{mDef:160,hpRegenFlat:25,critResist:15,healingEff:0.10}]);
+defineMysticItem({id:'talisman_speed',name:'Талисман Скорости',nameEn:'Talisman of Speed',icon:'💨',slot:'talisman',reqLevel:45,desc:'Талисман Скорости: темп и крит.',descEn:'Talisman of Speed: tempo and crit.'},[
+ {atkSpdPct:0.01,castSpdPct:0.01},{atkSpdPct:0.015,castSpdPct:0.015},{atkSpdPct:0.02,castSpdPct:0.02},{atkSpdPct:0.03,castSpdPct:0.03},{atkSpdPct:0.04,castSpdPct:0.04,critRating:15},{atkSpdPct:0.05,castSpdPct:0.05,critRating:25},{atkSpdPct:0.06,castSpdPct:0.06,critRating:40},{atkSpdPct:0.07,castSpdPct:0.07,critRating:55,cdReductionPct:0.02},{atkSpdPct:0.08,castSpdPct:0.08,critRating:75,cdReductionPct:0.03},{atkSpdPct:0.10,castSpdPct:0.10,critRating:95,cdReductionPct:0.04},{atkSpdPct:0.12,castSpdPct:0.12,critRating:120,cdReductionPct:0.06}]);
+defineMysticItem({id:'talisman_abyss',name:'Талисман Владыки Бездны',nameEn:'Talisman of the Abyss Lord',icon:'🕳',slot:'talisman',reqLevel:45,desc:'Эндгейм-талисман Владыки Бездны.',descEn:'Endgame talisman of the Abyss Lord.'},[
+ {pAtk:8,mAtk:8,critPowerPct:0.02},{pAtk:15,mAtk:15,critPowerPct:0.04},{pAtk:24,mAtk:24,critPowerPct:0.06},{pAtk:35,mAtk:35,critPowerPct:0.08},{pAtk:48,mAtk:48,critPowerPct:0.10,dmgTakenReduction:0.01,physSkillPower:0.01,magSkillPower:0.01,cdReductionPct:0.01},{pAtk:63,mAtk:63,critPowerPct:0.12,dmgTakenReduction:0.02,physSkillPower:0.02,magSkillPower:0.02,cdReductionPct:0.02},{pAtk:80,mAtk:80,critPowerPct:0.14,dmgTakenReduction:0.03,physSkillPower:0.03,magSkillPower:0.03,cdReductionPct:0.03},{pAtk:100,mAtk:100,critPowerPct:0.17,dmgTakenReduction:0.04,physSkillPower:0.04,magSkillPower:0.04,cdReductionPct:0.04},{pAtk:122,mAtk:122,critPowerPct:0.20,dmgTakenReduction:0.05,physSkillPower:0.05,magSkillPower:0.05,cdReductionPct:0.05},{pAtk:146,mAtk:146,critPowerPct:0.25,dmgTakenReduction:0.07,physSkillPower:0.07,magSkillPower:0.07,cdReductionPct:0.07},{pAtk:175,mAtk:175,critPowerPct:0.30,dmgTakenReduction:0.10,physSkillPower:0.10,magSkillPower:0.10,cdReductionPct:0.10}]);
+defineMysticItem({id:'talisman_terminus',name:'Талисман Терминуса',nameEn:'Talisman of Terminus',icon:'⚜️',slot:'talisman',reqLevel:45,desc:'Эндгейм-талисман Терминуса.',descEn:'Endgame talisman of Terminus.'},[
+ {pDef:10,mDef:10,hp:60},{pDef:18,mDef:18,hp:110},{pDef:28,mDef:28,hp:170},{pDef:40,mDef:40,hp:240},{pDef:54,mDef:54,hp:320,pAtkPct:0.02,mAtkPct:0.02},{pDef:70,mDef:70,hp:420,pAtkPct:0.03,mAtkPct:0.03},{pDef:88,mDef:88,hp:540,pAtkPct:0.04,mAtkPct:0.04,dmgTakenReduction:0.01},{pDef:108,mDef:108,hp:680,pAtkPct:0.05,mAtkPct:0.05,dmgTakenReduction:0.02},{pDef:130,mDef:130,hp:840,pAtkPct:0.065,mAtkPct:0.065,dmgTakenReduction:0.03},{pDef:154,mDef:154,hp:1020,pAtkPct:0.08,mAtkPct:0.08,dmgTakenReduction:0.04},{pDef:180,mDef:180,hp:1250,pAtkPct:0.10,mAtkPct:0.10,dmgTakenReduction:0.05}]);
+defineMysticItem({id:'agathion_ignis',name:'Агатион Игнис',nameEn:'Agathion Ignis',icon:'🔥',slot:'agathion',reqLevel:45,desc:'Агатион Игнис: физ. атака и сила крита.',descEn:'Agathion Ignis: P. attack and crit power.'},[
+ {pAtk:4},{pAtk:9,critPowerPct:0.01},{pAtk:15,critPowerPct:0.02},{pAtk:22,critPowerPct:0.03},{pAtk:30,critPowerPct:0.045},{pAtk:40,critPowerPct:0.06},{pAtk:52,critPowerPct:0.075},{pAtk:66,critPowerPct:0.09,pAtkPct:0.02},{pAtk:82,critPowerPct:0.11,pAtkPct:0.03},{pAtk:100,critPowerPct:0.13,pAtkPct:0.04},{pAtk:120,critPowerPct:0.16,pAtkPct:0.06}]);
+defineMysticItem({id:'agathion_nebula',name:'Агатион Небула',nameEn:'Agathion Nebula',icon:'🌌',slot:'agathion',reqLevel:45,desc:'Агатион Небула: маг. атака и перезарядка умений.',descEn:'Agathion Nebula: M. attack and cooldown.'},[
+ {mAtk:4},{mAtk:9,cdReductionPct:0.005},{mAtk:15,cdReductionPct:0.01},{mAtk:22,cdReductionPct:0.015},{mAtk:30,cdReductionPct:0.02,magSkillPower:0.015},{mAtk:40,cdReductionPct:0.025,magSkillPower:0.03},{mAtk:52,cdReductionPct:0.03,magSkillPower:0.045},{mAtk:66,cdReductionPct:0.04,magSkillPower:0.06,mAtkPct:0.02},{mAtk:82,cdReductionPct:0.05,magSkillPower:0.08,mAtkPct:0.03},{mAtk:100,cdReductionPct:0.06,magSkillPower:0.10,mAtkPct:0.04},{mAtk:120,cdReductionPct:0.08,magSkillPower:0.12,mAtkPct:0.06}]);
+defineMysticItem({id:'agathion_procella',name:'Агатион Прочелла',nameEn:'Agathion Procella',icon:'🌪',slot:'agathion',reqLevel:45,desc:'Агатион Прочелла: скорость и рейтинг крита.',descEn:'Agathion Procella: speed and crit rating.'},[
+ {atkSpdPct:0.01,castSpdPct:0.01},{atkSpdPct:0.015,castSpdPct:0.015},{atkSpdPct:0.02,castSpdPct:0.02},{atkSpdPct:0.025,castSpdPct:0.025,critRating:10},{atkSpdPct:0.03,castSpdPct:0.03,critRating:20},{atkSpdPct:0.04,castSpdPct:0.04,critRating:30},{atkSpdPct:0.05,castSpdPct:0.05,critRating:45},{atkSpdPct:0.06,castSpdPct:0.06,critRating:60},{atkSpdPct:0.07,castSpdPct:0.07,critRating:80},{atkSpdPct:0.085,castSpdPct:0.085,critRating:100},{atkSpdPct:0.10,castSpdPct:0.10,critRating:125}]);
+defineMysticItem({id:'agathion_petram',name:'Агатион Петрам',nameEn:'Agathion Petram',icon:'🪨',slot:'agathion',reqLevel:45,desc:'Агатион Петрам: защита и снижение урона.',descEn:'Agathion Petram: defense and damage reduction.'},[
+ {pDef:6,mDef:6},{pDef:12,mDef:12},{pDef:19,mDef:19},{pDef:28,mDef:28},{pDef:38,mDef:38,dmgTakenReduction:0.005},{pDef:50,mDef:50,dmgTakenReduction:0.01},{pDef:64,mDef:64,dmgTakenReduction:0.015},{pDef:80,mDef:80,dmgTakenReduction:0.02},{pDef:98,mDef:98,dmgTakenReduction:0.03},{pDef:118,mDef:118,dmgTakenReduction:0.04},{pDef:140,mDef:140,dmgTakenReduction:0.05}]);
+defineMysticItem({id:'agathion_joy',name:'Агатион Радости',nameEn:'Agathion of Joy',icon:'😊',slot:'agathion',reqLevel:45,desc:'Агатион Радости: HP, лечение, вампиризм и опыт.',descEn:'Agathion of Joy: HP, healing, lifesteal and XP.'},[
+ {hp:40,bonusXp:0.02},{hp:80,bonusXp:0.03},{hp:130,bonusXp:0.04},{hp:190,bonusXp:0.06,healingEff:0.02},{hp:260,bonusXp:0.08,healingEff:0.04},{hp:340,bonusXp:0.10,healingEff:0.06},{hp:430,bonusXp:0.12,healingEff:0.08,lifesteal:0.005},{hp:530,bonusXp:0.15,healingEff:0.10,lifesteal:0.01},{hp:650,bonusXp:0.18,healingEff:0.12,lifesteal:0.015},{hp:780,bonusXp:0.21,healingEff:0.15,lifesteal:0.02},{hp:950,bonusXp:0.25,healingEff:0.18,lifesteal:0.03}]);
+defineMysticItem({id:'agathion_dragon_egg',name:'Агатион Яйцо Дракона',nameEn:'Dragon Egg Agathion',icon:'🥚',slot:'agathion',reqLevel:45,desc:'Эндгейм-агатион: универсальные атака, защита и HP.',descEn:'Endgame agathion: universal attack, defense and HP.'},[
+ {pAtk:6,mAtk:6,pDef:6,mDef:6,hp:50},{pAtk:12,mAtk:12,pDef:12,mDef:12,hp:100},{pAtk:19,mAtk:19,pDef:19,mDef:19,hp:160},{pAtk:28,mAtk:28,pDef:28,mDef:28,hp:230},{pAtk:38,mAtk:38,pDef:38,mDef:38,hp:310,critResist:2},{pAtk:50,mAtk:50,pDef:50,mDef:50,hp:400,critResist:4},{pAtk:64,mAtk:64,pDef:64,mDef:64,hp:510,critResist:6,critPowerPct:0.02},{pAtk:80,mAtk:80,pDef:80,mDef:80,hp:640,critResist:8,critPowerPct:0.04},{pAtk:98,mAtk:98,pDef:98,mDef:98,hp:790,critResist:10,critPowerPct:0.06},{pAtk:118,mAtk:118,pDef:118,mDef:118,hp:960,critResist:12,critPowerPct:0.08},{pAtk:145,mAtk:145,pDef:145,mDef:145,hp:1150,critResist:15,critPowerPct:0.10}]);
+function isMysticItem(item){return !!(item&&typeof item==='object'&&item.slot!=='scroll'&&(item.grade==='MYSTIC'||MYSTIC_CATALOG[String(item.baseId||item.id||'').replace(/_exc$/,'')]))}
+function isMysticContainerSlot(slot){return slot==='brooch'||slot==='bracelet'||slot==='bracelet1'||slot==='bracelet2'}
+function getMysticTableRows(item){
+ if(!item||typeof item!=='object')return null;
+ const id=String(item.baseId||item.id||'').replace(/_exc$/,'');
+ return MYSTIC_TABLES[id]||null;
+}
+function getContainerSocketCapacity(item){
+ if(!item||typeof item!=='object')return 0;
+ if(!isMysticContainerSlot(item.slot))return 0;
+ const rows=getMysticTableRows(item);
+ if(rows)return MYSTIC_SOCKET_COUNTS[Math.max(0,Math.min(10,Math.floor(Number(item.enchant)||0)))]||2;
+ return Math.max(0,Math.floor(Number(item.sockets)||0));
+}
+function getSocketArrayKey(slot){
+ if(slot==='brooch')return 'broochSockets';
+ if(slot==='bracelet2')return 'bracelet2Sockets';
+ if(slot==='bracelet'||slot==='bracelet1')return 'braceletSockets';
+ return null;
+}
+defineMysticItem({id:'scroll_mystic',name:'Мистический свиток модификации',nameEn:'Mystic Enchant Scroll',icon:'🌟',slot:'scroll',reqLevel:1,desc:'',descEn:''},[{}]);
+/* scroll_mystic — отдельный свиток заточки (не предмет-экипировка) */
+MYSTIC_ITEMS.pop();delete MYSTIC_CATALOG.scroll_mystic;delete MYSTIC_TABLES.scroll_mystic;
+ENCHANT_SCROLLS.scroll_mystic={id:'scroll_mystic',grade:'MYSTIC',scrollType:'mystic',icon:'🌟',name:'Мистический свиток модификации',nameEn:'Mystic Enchant Scroll',desc:'Затачивает мистические предметы Ашенгарда до +10. При неудаче свиток сгорает, предмет сохраняется.',descEn:'Enchants Ashengard mystic items up to +10. On failure the scroll burns and the item is kept.',sellPrice:8000,slot:'scroll',stackable:true};
+ENCHANT_SHOP_OFFERS.push({id:'shop_scroll_mystic',name:ENCHANT_SCROLLS.scroll_mystic.name,nameEn:ENCHANT_SCROLLS.scroll_mystic.nameEn,icon:ENCHANT_SCROLLS.scroll_mystic.icon,grade:'MYSTIC',price:25000,type:'scroll',scrollId:'scroll_mystic',vendor:'wonder',tab:'consumables',desc:ENCHANT_SCROLLS.scroll_mystic.desc,descEn:ENCHANT_SCROLLS.scroll_mystic.descEn});
+const MYSTIC_SHOP_ITEMS=[];
+function addMysticShopOffer(itemId,price,vendor,tab){
+ const it=MYSTIC_CATALOG[itemId];if(!it)return;
+ MYSTIC_SHOP_ITEMS.push({id:'mystic_buy_'+itemId,name:it.name,nameEn:it.nameEn,icon:it.icon,grade:it.grade,price:price,type:'item',item:it,vendor:vendor,tab:tab});
+}
+addMysticShopOffer('brooch_ashengard',60000,'wonder','jewelry');
+addMysticShopOffer('bracelet_talisman',60000,'wonder','jewelry');
+addMysticShopOffer('bracelet_agathion',60000,'wonder','jewelry');
+['gem_ruby','gem_sapphire','gem_onyx','gem_zircon','gem_spinel','gem_opal','gem_beryl'].forEach(id=>addMysticShopOffer(id,12000,'wonder','jewelry'));
+['talisman_valendor','talisman_authority','talisman_eva','talisman_speed','talisman_abyss','talisman_terminus'].forEach(id=>addMysticShopOffer(id,35000,'wonder','jewelry'));
+['agathion_ignis','agathion_nebula','agathion_procella','agathion_petram','agathion_joy','agathion_dragon_egg'].forEach(id=>addMysticShopOffer(id,35000,'wonder','jewelry'));
+addMysticShopOffer('belt_guardian',4000,'armor','belt');
+addMysticShopOffer('mask_piercing',12000,'armor','helmet');
+addMysticShopOffer('cloak_ashengard',25000,'armor','cloak');
+addMysticShopOffer('crown_hero',60000,'armor','helmet');
+const MYSTIC_RECIPES=[];
+(function(){
+ const add=(id,npc,mat,qty,gold)=>{
+  const it=MYSTIC_CATALOG[id];if(!it)return;
+  const cost={};cost[mat]=qty;
+  MYSTIC_RECIPES.push({id:'mystic_craft_'+id,name:it.name,nameEn:it.nameEn,icon:it.icon,desc:'Создание мистического предмета Ашенгарда: редкие материалы и золото.',descEn:'Craft an Ashengard mystic item: rare materials and gold.',npc:npc,result:it,cost:cost,gold:gold});
+ };
+ add('brooch_ashengard','jeweler','mat_a',5,60000);
+ add('bracelet_talisman','jeweler','mat_a',5,60000);
+ add('bracelet_agathion','jeweler','mat_a',5,60000);
+ add('pendant_dragon','jeweler','mat_b',4,25000);
+ ['gem_ruby','gem_sapphire','gem_onyx','gem_zircon','gem_spinel','gem_opal','gem_beryl'].forEach(id=>add(id,'jeweler','mat_a',2,15000));
+ ['talisman_valendor','talisman_authority','talisman_eva','talisman_speed','talisman_abyss','talisman_terminus'].forEach(id=>add(id,'jeweler','mat_a',3,35000));
+ ['agathion_ignis','agathion_nebula','agathion_procella','agathion_petram','agathion_joy','agathion_dragon_egg'].forEach(id=>add(id,'jeweler','mat_a',3,35000));
+ add('belt_guardian','crafter','mat_d',3,6000);
+ add('mask_piercing','crafter','mat_c',3,15000);
+ add('cloak_ashengard','crafter','mat_b',3,30000);
+ add('crown_hero','crafter','mat_a',4,60000);
+})();

@@ -1,7 +1,7 @@
 /* game/actions.js — витрины, зоны охоты, очередь умений, таланты и автозелья. */
 function isJewelryShopItem(it){
  if(!it||typeof it!=='object')return false;
- return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','bracelet2','pendant','brooch','talisman'].indexOf(it.slot)>=0;
+ return ['amulet','earring','earring1','earring2','ring','ring1','ring2','bracelet','bracelet1','bracelet2','pendant','brooch','talisman','gem','agathion'].indexOf(it.slot)>=0;
 }
 function isShieldShopItem(it){
  if(!it||typeof it!=='object')return false;
@@ -48,7 +48,7 @@ function sortShopOffersByTypeAndGrade(offers){
   .map(x=>x.offer);
 }
 function getVendorShopOffers(vendorId){
- const all=SHOP_ITEMS.concat(typeof ENCHANT_SHOP_OFFERS!=='undefined'?ENCHANT_SHOP_OFFERS:[]);
+ const all=SHOP_ITEMS.concat(typeof ENCHANT_SHOP_OFFERS!=='undefined'?ENCHANT_SHOP_OFFERS:[],typeof MYSTIC_SHOP_ITEMS!=='undefined'?MYSTIC_SHOP_ITEMS:[]);
  return sortShopOffersByTypeAndGrade(all.filter(o=>getShopOfferVendor(o)===vendorId));
 }
 function getShopOffers(vendorId,tabId){

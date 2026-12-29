@@ -22,6 +22,7 @@ const tests = [
   'test-zones50.js',
   'test-combat-layout.js',
   'test-enchant.js',
+  'test-mystic.js',
   'test-item-card.js',
   'test-modal-reset.js',
   'hud-nick.js',

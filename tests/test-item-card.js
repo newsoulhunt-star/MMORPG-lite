@@ -421,21 +421,21 @@ function newChar(w){
  const brooch=q('.equip-slot[data-doll-slot="brooch"]');
  assert(brooch.classList.contains('toggle-active')&&qa('.equip-slot.toggle-active').length===1,'по умолчанию активен переключатель Брошка');
  let minis=qa('.equip-mini-slot');
- assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='stone'&&m.classList.contains('locked')),'ряд 3 по умолчанию: 6 заблокированных слотов под Камни');
+ assert(minis.length===7&&minis.every(m=>m.getAttribute('data-mini-kind')==='gem'&&m.classList.contains('locked')),'ряд 3 по умолчанию: 7 заблокированных слотов под Камни');
  q('.equip-slot[data-doll-slot="bracelet"]').click();
  assert(q('.equip-slot[data-doll-slot="bracelet"]').classList.contains('toggle-active'),'клик по Браслету 1 переключает активную вкладку');
  minis=qa('.equip-mini-slot');
- assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='talisman'),'Браслет 1 показывает 6 слотов под Талисманы');
+ assert(minis.length===7&&minis.every(m=>m.getAttribute('data-mini-kind')==='talisman'),'Браслет 1 показывает 7 слотов под Талисманы');
  q('.equip-slot[data-doll-slot="bracelet2"]').click();
  assert(q('.equip-slot[data-doll-slot="bracelet2"]').classList.contains('toggle-active'),'клик по Браслету 2 переключает активную вкладку');
  minis=qa('.equip-mini-slot');
- assert(minis.length===6&&minis.every(m=>m.getAttribute('data-mini-kind')==='agathion'),'Браслет 2 показывает 6 слотов под Агатионы');
+ assert(minis.length===7&&minis.every(m=>m.getAttribute('data-mini-kind')==='agathion'),'Браслет 2 показывает 7 слотов под Агатионы');
  // На высоком уровне браслет с талисманом виден в мини-слотах, а повторный клик открывает карточку
  ev("state.level=50;state.profession='knight';validateState();");
  ev("(function(){const br=normalizeItem({id:'t_br_doll',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'NG',mDef:5,sockets:1});br.uid='u_br_doll';state.equipped.bracelet=br;state.braceletSockets=['talisman_doll'];state.inventory.push({id:'talisman_doll',name:'Талисман',nameEn:'Talisman',icon:'🔮',slot:'talisman',grade:'NG',mDef:1});})();saveState();renderAll();");
  q('.equip-slot[data-doll-slot="bracelet"]').click();
  minis=qa('.equip-mini-slot');
- assert(minis.length===6&&minis[0].classList.contains('filled')&&minis[0].getAttribute('data-mini-kind')==='talisman'&&minis[0].textContent.includes('🔮'),'в активном Браслете 1 мини-слот показывает вставленный талисман');
+ assert(minis.length===7&&minis[0].classList.contains('filled')&&minis[0].getAttribute('data-mini-kind')==='talisman'&&minis[0].textContent.includes('🔮'),'в активном Браслете 1 мини-слот показывает вставленный талисман');
  q('.equip-slot[data-doll-slot="bracelet"]').click();
  assert($('modal-backdrop').style.display==='flex'&&q('#modal-body .item-card'),'повторный клик по активному Браслету 1 открывает карточку предмета');
  w.closeModal();

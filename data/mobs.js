@@ -306,6 +306,7 @@ function buildEnemyScrollDrops(zoneGrade,enemy){
  if(!enemy)return list;
  const g=(enemy.bossGrade||zoneGrade),lower=g.toLowerCase();
  if(enemy.isBoss){
+  if((enemy.level||0)>=20)list.push({scrollId:'scroll_mystic',chance:0.35,min:1,max:2});
   list.push({scrollId:'scroll_'+lower+'_armor',chance:1,min:3,max:10,guaranteed:true});
   list.push({scrollId:'scroll_'+lower+'_weapon',chance:1,min:3,max:10,guaranteed:true});
   if(g==='C'){
@@ -341,6 +342,19 @@ Object.keys(HUNT_ZONES).forEach(zid=>{
   if(e.isBoss){
    const top=(BOSS_TOP_DROPS[e.id]||[]).map(x=>({itemId:x[0],chance:x[1]}));
    e.drops=buildBossDrops(dg,top);
+   const mysticMap={
+    swamp_mother:[['pendant_dragon',0.06]],
+    mountain_spirit:[['pendant_dragon',0.08],['mask_piercing',0.04]],
+    captain_deadeye:[['mask_piercing',0.06],['gem_ruby',0.05],['gem_sapphire',0.05]],
+    first_necromancer:[['cloak_ashengard',0.04],['gem_zircon',0.05],['gem_spinel',0.05]],
+    flame_dragon:[['talisman_valendor',0.04],['talisman_authority',0.04],['gem_onyx',0.05]],
+    high_priest:[['talisman_eva',0.04],['talisman_speed',0.04],['gem_opal',0.05]],
+    frost_king:[['crown_hero',0.04],['agathion_ignis',0.04],['gem_beryl',0.05]],
+    abyss_lord:[['talisman_abyss',0.05],['agathion_nebula',0.05],['agathion_procella',0.05],['agathion_petram',0.05]],
+    sky_keeper:[['talisman_terminus',0.05],['agathion_joy',0.05],['agathion_dragon_egg',0.04]],
+    ancient_guardian:[['talisman_terminus',0.08],['talisman_abyss',0.08],['agathion_dragon_egg',0.08],['crown_hero',0.08],['cloak_ashengard',0.08]]
+   };
+   (mysticMap[e.id]||[]).forEach(x=>e.drops.push({itemId:x[0],chance:x[1],min:1,max:1}));
   }else{
    const top=(MOB_TOP_DROPS[e.id]||[]).map(id=>({itemId:id,chance:GRADE_DROP_CHANCE[NG_CATALOG[id].grade]}));
    e.drops=buildRegularDrops(dg,top);

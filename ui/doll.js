@@ -18,42 +18,44 @@ const m=DOLL_SLOT_LABELS[slot];
 return m?L(m[0],m[1]):tr(SLOT_NAMES[slot]||slot);
 }
 function renderDollMiniSlots(){
-const kind=dollToggleTab==='bracelet'?'talisman':(dollToggleTab==='bracelet2'?'agathion':'stone');
+const slot=dollToggleTab;
+const kind=(typeof MYSTIC_CONTAINER_KIND!=='undefined'&&MYSTIC_CONTAINER_KIND[slot])||(slot==='bracelet'?'talisman':(slot==='bracelet2'?'agathion':'gem'));
+const container=state.equipped&&state.equipped[slot];
+const capacity=container&&typeof getContainerSocketCapacity==='function'?getContainerSocketCapacity(container):0;
+const sockets=typeof getContainerSocketArray==='function'?getContainerSocketArray(slot,false):[];
+const unlocked=isSlotUnlocked(slot,state.level,state.profession);
+const kindRu=kind==='gem'?'Камень':(kind==='talisman'?'Талисман':'Агатион');
+const kindEn=kind==='gem'?'Gem':(kind==='talisman'?'Talisman':'Agathion');
 let html='';
-for(let i=0;i<6;i++){
+for(let i=0;i<7;i++){
  const idx=i+1;
- if(kind==='talisman'){
-  const br=state.equipped&&state.equipped.bracelet;
-  const sockets=Array.isArray(state.braceletSockets)?state.braceletSockets:[];
-  const tid=sockets[i];
-  const t=tid?state.inventory.find(it=>it&&it.id===tid):null;
-  if(t){
-   const elvl=getEnchantLevel(t);
-   html+='<div class="equip-mini-slot filled'+(t.quality==='exceptional'?' exceptional':'')+'" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Талисман','Talisman')+' '+idx+'">'+itemIconHtml(t,'mini-icon',{enchant:elvl})+'</div>';
-  } else if(br&&i<(br.sockets||0)){
-   html+='<div class="equip-mini-slot talisman-empty" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Гнездо талисмана','Talisman socket')+'">+</div>';
-  } else {
-   const hint=br?L('Нужен браслет с гнёздами','A bracelet with sockets is required'):L('Нужен браслет','A bracelet is required');
-   html+='<div class="equip-mini-slot locked" data-mini-slot="talisman'+idx+'" data-mini-kind="talisman" onclick="dollMiniSlotClick(\'talisman\','+i+')" title="'+L('Талисман','Talisman')+' '+idx+' — '+hint+'">🔒</div>';
-  }
+ const open=unlocked&&container&&i<capacity;
+ const entry=sockets[i]||null;
+ const t=entry?findSocketItem(entry):null;
+ const dataAttrs=' data-mini-slot="'+kind+idx+'" data-mini-kind="'+kind+'" data-mini-index="'+i+'"';
+ if(open&&t){
+  const elvl=getEnchantLevel(t);
+  html+='<div class="equip-mini-slot filled'+(t.quality==='exceptional'?' exceptional':'')+'"'+dataAttrs+' onclick="dollMiniSlotClick(\''+kind+'\','+i+')" title="'+L(kindRu,kindEn)+' '+idx+'">'+itemIconHtml(t,'mini-icon',{enchant:elvl})+'</div>';
+ } else if(open){
+  html+='<div class="equip-mini-slot '+(kind==='talisman'?'talisman-empty':'')+'"'+dataAttrs+' onclick="dollMiniSlotClick(\''+kind+'\','+i+')" title="'+L(kindRu+' '+idx+' — пусто',kindEn+' '+idx+' — empty')+'">+</div>';
  } else {
-  const ru=kind==='stone'?('Камень '+idx+' — слот пока недоступен'):('Агатион '+idx+' — слот пока недоступен');
-  const en=kind==='stone'?('Stone '+idx+' — slot is not available yet'):('Agathion '+idx+' — slot is not available yet');
-  html+='<div class="equip-mini-slot locked" data-mini-slot="'+kind+idx+'" data-mini-kind="'+kind+'" onclick="dollMiniSlotClick(\''+kind+'\','+i+')" title="'+L(ru,en)+'">🔒</div>';
+  let hint;
+  if(!unlocked)hint=L('Откроется на '+getSlotUnlockLevel(slot)+' уровне','Unlocks at level '+getSlotUnlockLevel(slot));
+  else if(!container)hint=L('Нужен предмет в слоте '+dollSlotLabel(slot),'Equip a '+dollSlotLabel(slot).toLowerCase()+' first');
+  else hint=L('Предел ячеек: '+capacity,'Cell limit: '+capacity);
+  html+='<div class="equip-mini-slot locked"'+dataAttrs+' onclick="dollMiniSlotClick(\''+kind+'\','+i+')" title="'+L(kindRu,kindEn)+' '+idx+' — '+hint+'">🔒</div>';
  }
 }
 return html;
 }
 function dollMiniSlotClick(kind,index){
-if(kind==='talisman'){
- if(!isSlotUnlocked('bracelet',state.level,state.profession)){slotUnlockedOrToast('bracelet');return}
- const br=state.equipped&&state.equipped.bracelet;
- if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
- if(typeof showBraceletModal==='function')showBraceletModal();
- return;
-}
-if(kind==='agathion')showToast(L('Слот агатиона пока недоступен','Agathion slot is not available yet'));
-else showToast(L('Слот камня пока недоступен','Stone slot is not available yet'));
+const slot=kind==='gem'||kind==='stone'?'brooch':(kind==='agathion'?'bracelet2':'bracelet');
+if(!isSlotUnlocked(slot,state.level,state.profession)){slotUnlockedOrToast(slot);return}
+const container=state.equipped&&state.equipped[slot];
+if(!container){showToast(L('Нужен подходящий контейнер','A matching container is required'),'error');return}
+const capacity=typeof getContainerSocketCapacity==='function'?getContainerSocketCapacity(container):0;
+if(index>=capacity){showToast(L('Предел ячеек: ','Cell limit: ')+capacity,'error');return}
+if(typeof showSocketModal==='function')showSocketModal(slot);
 }
 function renderDoll(){
 const area=document.getElementById('doll-area');
@@ -127,7 +129,7 @@ btn.className='inv-cell'+(invSelected&&invSelected.type==='gear'&&invSelected.ke
 btn.setAttribute('data-inv-key',key);
 if(item.quality==='exceptional')btn.classList.add('exceptional');
 if(stack)btn.classList.add('stack-item');
-if(state.braceletSockets.includes(item.id))btn.classList.add('socketed');
+if(typeof isItemSocketed==='function'?isItemSocketed(item):(state.braceletSockets||[]).includes(item.id))btn.classList.add('socketed');
 if(!stack&&elvl>=4)btn.classList.add('enchanted',isEnchantRiskyGrade(getItemGrade(item))?'enchanted-gold':'enchanted-blue');
 btn.onclick=function(){invSelected={type:'gear',key:key,id:item.id,uid:item.uid||null};renderInventoryTab();if(typeof showItemModal==='function')showItemModal(item,{mode:'inventory',count:g.count})};
 btn.innerHTML=itemIconHtml(item,'inv-icon',{enchant:elvl,count:stack?g.count:0})+
@@ -168,21 +170,34 @@ invGrid.appendChild(btn);
 if(typeof applyI18n==='function'){const pane=document.getElementById('char-pane-inventory');if(pane)applyI18n(pane)}
 }
 function socketTalismanFromInv(itemId,uid){
-const br=state.equipped.bracelet;
-if(!br||!br.sockets){showToast(L('Нет браслета','No bracelet'),'error');return}
-if(state.braceletSockets.includes(itemId)){showToast(L('Уже вставлен','Already inserted'));return}
-const talisman=state.inventory.find(it=>it&&(uid?it.uid===uid:it.id===itemId));
-if(talisman&&isItemGradeLocked(talisman,state.level)){
- const grade=getItemGrade(talisman);const req=GRADE_LEVELS[grade]||0;
- showToast(L('Нельзя вставить: грейд '+grade+' требует '+req+' ур.','Cannot insert: grade '+grade+' requires Lv. '+req),'error');
- return;
+const item=state.inventory.find(it=>it&&(uid?it.uid===uid:it.id===itemId));
+if(!item)return;
+insertItemIntoContainer(item);
 }
-const idx=state.braceletSockets.indexOf(null);
-if(idx<0){showToast(L('Браслет полон','Bracelet is full'),'error');return}
-state.braceletSockets[idx]=itemId;
-saveState();
-renderAll();
-showToast(L('Талисман вставлен','Talisman inserted'),'success');
+function insertItemIntoContainer(item){
+if(!item)return {ok:false};
+const slot=getContainerSlotForItem(item);
+if(!slot){showToast(L('Этот предмет не вставляется в контейнер','This item cannot be inserted into a container'),'error');return {ok:false}};
+const container=state.equipped&&state.equipped[slot];
+const capacity=container?getContainerSocketCapacity(container):0;
+if(!container||capacity<=0){showToast(L('Нужен подходящий контейнер','A matching container is required'),'error');return {ok:false}};
+if(!isSlotUnlocked(slot,state.level,state.profession)){slotUnlockedOrToast(slot);return {ok:false}};
+const arr=getContainerSocketArray(slot,true);
+if(isItemSocketed(item)){showToast(L('Уже вставлен','Already inserted'));return {ok:false}}
+if(isItemGradeLocked(item,state.level)){
+ const req=typeof itemCardReqLevel==='function'?itemCardReqLevel(item):((GRADE_LEVELS[getItemGrade(item)]||0)||1);
+ showToast(L('Нельзя вставить: требуется '+req+' ур.','Cannot insert: requires Lv. '+req),'error');return {ok:false};
+}
+let idx=-1;for(let i=0;i<capacity;i++){if(!arr[i]){idx=i;break}}
+if(idx<0){showToast(L('Все ячейки заняты','All cells are occupied'),'error');return {ok:false}}
+while(arr.length<capacity)arr.push(null);;
+arr[idx]=item.uid||item.id;
+if(slot==='bracelet')state.bracelet1Sockets=state.braceletSockets.slice();
+saveState();renderAll();
+const kind=getContainerSlotForItem(item);
+const label=kind==='gem'?L('Камень вставлен','Gem inserted'):(kind==='agathion'?L('Агатион вставлен','Agathion inserted'):L('Талисман вставлен','Talisman inserted'));
+showToast(label,'success');
+return {ok:true,index:idx};
 }
 function sellMaterial(matId,count){
 const mat=MATERIALS[matId];

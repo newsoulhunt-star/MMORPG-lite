@@ -1,10 +1,13 @@
 /* i18n/core.js — динамические переводы данных, EN_RU, L/tr/applyI18n и setLang. */
 if(typeof NG_ITEMS!=='undefined')NG_ITEMS.forEach(it=>{if(it.name&&it.nameEn)RU_EN[it.name]=it.nameEn});
+if(typeof MYSTIC_ITEMS!=='undefined')MYSTIC_ITEMS.forEach(it=>{if(it.name&&it.nameEn)RU_EN[it.name]=it.nameEn;if(it.desc&&it.descEn)RU_EN[it.desc]=it.descEn});
+if(typeof MYSTIC_RECIPES!=='undefined')MYSTIC_RECIPES.forEach(r=>{if(r&&r.name&&r.nameEn)RU_EN[r.name]=r.nameEn;if(r&&r.desc&&r.descEn)RU_EN[r.desc]=r.descEn});
 if(typeof ENCHANT_SCROLLS!=='undefined')Object.keys(ENCHANT_SCROLLS).forEach(k=>{const d=ENCHANT_SCROLLS[k];if(d&&d.name&&d.nameEn)RU_EN[d.name]=d.nameEn;if(d&&d.desc&&d.descEn)RU_EN[d.desc]=d.descEn});
 if(typeof ENCHANT_CRYSTALS!=='undefined')Object.keys(ENCHANT_CRYSTALS).forEach(k=>{const d=ENCHANT_CRYSTALS[k];if(d&&d.name&&d.nameEn)RU_EN[d.name]=d.nameEn;if(d&&d.desc&&d.descEn)RU_EN[d.desc]=d.descEn});
 if(typeof SETS!=='undefined')Object.keys(SETS).forEach(id=>{const set=SETS[id];if(set&&set.name&&set.nameEn)RU_EN[set.name]=set.nameEn});
 if(typeof MATERIALS!=='undefined')Object.keys(MATERIALS).forEach(k=>{const m=MATERIALS[k];if(m&&m.name&&m.nameEn)RU_EN[m.name]=m.nameEn;if(m&&m.desc&&m.descEn)RU_EN[m.desc]=m.descEn});
 if(typeof CRAFTER_RECIPES!=='undefined')CRAFTER_RECIPES.concat(JEWELER_RECIPES,ALCHEMIST_RECIPES).forEach(r=>{if(r&&r.name&&r.nameEn)RU_EN[r.name]=r.nameEn;if(r&&r.desc&&r.descEn)RU_EN[r.desc]=r.descEn});
+if(typeof MYSTIC_SHOP_ITEMS!=='undefined')MYSTIC_SHOP_ITEMS.forEach(o=>{if(o&&o.name&&o.nameEn)RU_EN[o.name]=o.nameEn});
 if(typeof PLANNED_ZONES!=='undefined')PLANNED_ZONES.forEach(z=>{if(z.nameRu&&z.nameEn)RU_EN[z.nameRu]=z.nameEn;if(z.boss&&z.boss.nameRu&&z.boss.nameEn)RU_EN[z.boss.nameRu]=z.boss.nameEn});
 const EN_RU={};
 Object.keys(RU_EN).forEach(k=>{const v=RU_EN[k];if(!(v in EN_RU))EN_RU[v]=k});

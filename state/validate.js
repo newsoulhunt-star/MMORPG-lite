@@ -121,19 +121,26 @@ ALL_SLOTS.forEach(s=>{
  }
 });
 /* Слишком высокий грейд или закрытый слот: предмет снимается в инвентарь */
+if(Array.isArray(state.bracelet1Sockets)&&state.bracelet1Sockets.some(Boolean)&&(!Array.isArray(state.braceletSockets)||!state.braceletSockets.some(Boolean)))state.braceletSockets=state.bracelet1Sockets.slice();
 ALL_SLOTS.forEach(s=>{
  const it=state.equipped[s];
  if(it&&(isItemGradeLocked(it,state.level)||!isSlotUnlocked(s,state.level,state.profession))){
   state.inventory.push(it);
   state.equipped[s]=null;
-  if(s==='bracelet')state.braceletSockets=[];
+  if(isMysticContainerSlot(s)){const k=getSocketArrayKey(s);if(k)state[k]=[];}
  }
 });
+['brooch','bracelet','bracelet2'].forEach(sl=>{
+ const k=getSocketArrayKey(sl);
+ if(!k)return;
+ if(!Array.isArray(state[k]))state[k]=[];
+ const it=state.equipped[sl==='bracelet'?'bracelet':sl];
+ const socketCount=it?getContainerSocketCapacity(it):0;
+ state[k]=state[k].slice(0,socketCount);
+ while(state[k].length<socketCount)state[k].push(null);
+});
 if(!Array.isArray(state.braceletSockets))state.braceletSockets=[];
-const br=state.equipped.bracelet;
-const socketCount=(br&&br.sockets)?br.sockets:0;
-state.braceletSockets=state.braceletSockets.slice(0,socketCount);
-while(state.braceletSockets.length<socketCount)state.braceletSockets.push(null);
+state.bracelet1Sockets=state.braceletSockets.slice();
 if(typeof state.mayorLetterSeen!=='boolean')state.mayorLetterSeen=false;
 if(typeof state.royalDecreeSeen!=='boolean')state.royalDecreeSeen=!!state.mayorLetterSeen;
 const royalDecreeSeen=!!(state.mayorLetterSeen||state.royalDecreeSeen);

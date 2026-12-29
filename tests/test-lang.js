@@ -114,7 +114,7 @@ const cyr=/[А-Яа-яЁё]/;
  w.closeCharacter();
  w.enterCityLocation('craft');
  assert(!cyr.test($('screen-craft').textContent) && $('screen-craft').textContent.includes('Craft Quarter') && $('screen-craft').textContent.includes('Crafter') && $('screen-craft').textContent.includes('Alchemist') && $('screen-craft').textContent.includes('Jeweler'),'ремесленный квартал переведён');
- for(const [npcId,npcName,recipeCount] of [['crafter','Master Garrett',35],['alchemist','Alchemist Vesta',0],['jeweler','Jeweler Lyra',15]]){
+ for(const [npcId,npcName,recipeCount] of [['crafter','Master Garrett',39],['alchemist','Alchemist Vesta',0],['jeweler','Jeweler Lyra',38]]){
   w.openCraftNpc(npcId);
   assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('workshop-recipe-grid').children.length===recipeCount && $('workshop-materials').querySelectorAll('.mat-chip').length===5 && $('workshop-materials').textContent.includes('Rough Thread'),'ремесленник переведён: '+npcId);
   assert(!$('workshop-detail')&&!cyr.test($('screen-workshop').textContent),'мастерская без нижней панели и кириллицы: '+npcId);

@@ -216,6 +216,7 @@ function getQuestRewardItemDef(id){
   if(offer)return offer.item;
  }
  if(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])return NG_CATALOG[id];
+ if(typeof MYSTIC_CATALOG!=='undefined'&&MYSTIC_CATALOG[id])return MYSTIC_CATALOG[id];
  return null;
 }
 function grantQuestRewardItems(list){

@@ -150,7 +150,7 @@ if(viName)viName.textContent=n.npcIcon+' '+L(n.npcRu,n.npcEn);
 const viDesc=document.getElementById('workshop-vendor-info-desc');
 if(viDesc)viDesc.textContent=L(n.descRu,n.descEn);
 renderMaterialsStrip('workshop-materials');
-const recipes=sortRecipesByTypeAndGrade(Array.isArray(n.recipes)?n.recipes:[]);
+const recipes=sortRecipesByTypeAndGrade(typeof getCraftNpcRecipes==='function'?getCraftNpcRecipes(craftNpc):(Array.isArray(n.recipes)?n.recipes:[]));
 const pool=recipes.map(recipe=>({recipe:recipe,item:getRecipeDisplayItem(recipe)}));
 renderTradeFilterBar({wrap:'workshop-filters',category:'workshop-categories',subtype:'workshop-subtypes',grade:'workshop-grades'},pool,craftFilters,renderWorkshop);
 const grid=document.getElementById('workshop-recipe-grid');

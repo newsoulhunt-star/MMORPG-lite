@@ -141,7 +141,7 @@ function getDefaultState(){
  autoPotion:{enabled:false,threshold:35},
  baseStats:getDefaultBaseStats(),freePoints:10,currentHp:BASE_PARAMS.maxHp,
 equipped:getDefaultEquipped(),
-braceletSockets:[],
+braceletSockets:[],bracelet1Sockets:[],broochSockets:[],bracelet2Sockets:[],
 inventory:JSON.parse(JSON.stringify(STARTER_ITEMS)),
 materials:(()=>{const m={};Object.keys(MATERIALS).forEach(k=>{m[k]=0});return m})(),
 skills:getDefaultSkills(),

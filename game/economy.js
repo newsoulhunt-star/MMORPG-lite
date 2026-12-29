@@ -9,7 +9,7 @@ renderAll();
 showToast(L('Вылечено ','Healed ')+missing+' HP '+L('бесплатно','for free'),'success');
 }
 function findShopOfferById(id){
- return SHOP_ITEMS.find(x=>x.id===id)||((typeof ENCHANT_SHOP_OFFERS!=='undefined')?ENCHANT_SHOP_OFFERS.find(x=>x.id===id):null);
+ return SHOP_ITEMS.find(x=>x.id===id)||((typeof ENCHANT_SHOP_OFFERS!=='undefined')?ENCHANT_SHOP_OFFERS.find(x=>x.id===id):null)||((typeof MYSTIC_SHOP_ITEMS!=='undefined')?MYSTIC_SHOP_ITEMS.find(x=>x.id===id):null);
 }
 function buyShopItem(id){
 const offer=findShopOfferById(id);
@@ -32,7 +32,7 @@ function removeEquipmentFromOwner(item){
  for(const sl of ALL_SLOTS){
   if(state.equipped[sl]===item){
    state.equipped[sl]=null;
-   if(sl==='bracelet')state.braceletSockets=[];
+   if(typeof isMysticContainerSlot==='function'&&isMysticContainerSlot(sl)){const k=getSocketArrayKey(sl);if(k)state[k]=[];if(sl==='bracelet')state.bracelet1Sockets=[];}
    return sl;
   }
  }
@@ -103,9 +103,14 @@ if(leveled)showToast(L('Навык добычи: ур. ','Mining skill: Lv. ')+s
 else showToast(L('Добыто: ','Mined: ')+tr(ore.name),'success');
 setTimeout(()=>{if(currentScreen==='mine')renderMine()},850);
 }
+function getCraftNpcRecipes(npcId){
+ const npc=CRAFT_NPCS[npcId];const base=npc&&Array.isArray(npc.recipes)?npc.recipes:[];
+ if(typeof MYSTIC_RECIPES==='undefined')return base;
+ return base.concat(MYSTIC_RECIPES.filter(r=>r&&r.npc===npcId));
+}
 function findCraftRecipe(recipeId){
 for(const npcId of Object.keys(CRAFT_NPCS)){
-const r=(CRAFT_NPCS[npcId].recipes||[]).find(x=>x.id===recipeId);
+const r=getCraftNpcRecipes(npcId).find(x=>x.id===recipeId);
 if(r)return r;
 }
 return null;

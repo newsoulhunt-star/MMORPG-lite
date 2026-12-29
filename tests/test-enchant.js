@@ -265,9 +265,9 @@ function newChar(w){
  assert(ev("(getStackDef('scroll_d_armor')&&(state.inventory.find(it=>it.id==='scroll_d_armor')||{}).count)")===3&&ev("(state.inventory.find(it=>it.id==='scroll_d_weapon')||{}).count")===3,'сдача квеста выдаёт стопки свитков заточки в инвентарь');
  assert($('modal-backdrop').style.display==='flex'&&$('modal-title').textContent.includes('Квест выполнен')&&$('modal-body').textContent.includes('Свитки заточки'),'модалка награды показывает полученные свитки заточки');
  w.closeModal();
- assert(ev("Object.keys(ENCHANT_SHOP_OFFERS).length")===4&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.scrollId)").join(',')==='scroll_ng_armor,scroll_ng_weapon,scroll_d_armor,scroll_d_weapon'&&ev("ENCHANT_SHOP_OFFERS.map(o=>o.price)").join(',')==='120,240,800,1600','в магазине только NG/D свитки по ценам 120/240/800/1600');
+ assert(ev("ENCHANT_SHOP_OFFERS.filter(o=>o.scrollId!=='scroll_mystic').length")===4&&ev("ENCHANT_SHOP_OFFERS.filter(o=>o.scrollId!=='scroll_mystic').map(o=>o.scrollId)").join(',')==='scroll_ng_armor,scroll_ng_weapon,scroll_d_armor,scroll_d_weapon'&&ev("ENCHANT_SHOP_OFFERS.filter(o=>o.scrollId!=='scroll_mystic').map(o=>o.price)").join(',')==='120,240,800,1600','в магазине обычные NG/D свитки по ценам 120/240/800/1600 и мистический свиток отдельно');
  const shopScrolls=ev(`(function(){const out=[];['wonder','weapon','armor'].forEach(vid=>{const def=SHOP_VENDORS[vid];if(!def)return;(def.tabs||[]).forEach(t=>{getShopOffers(vid,t.id).forEach(o=>{if(o.scrollId)out.push(o.scrollId)})})});return out})()`);
- assert(shopScrolls.length===4&&shopScrolls.every(id=>/^scroll_(ng|d)_(armor|weapon)$/.test(id)),'B/A свитки не продаются в обычной лавке (только NG/D)');
+ assert(shopScrolls.filter(id=>id==='scroll_mystic').length===1&&shopScrolls.filter(id=>id!=='scroll_mystic').every(id=>/^scroll_(ng|d)_(armor|weapon)$/.test(id)),'B/A свитки не продаются в обычной лавке (только NG/D и один scroll_mystic)');
  assert(ev("SHOP_ITEMS.filter(o=>o.type==='item'&&o.item&&String(o.item.id||'').startsWith('ng_')).length")===50,'список Low-товаров в SHOP_ITEMS: 50 предметов (включая луки) + настойка');
  ev("__newState();state.credits=5000;state.inventory=[];openShopVendor('wonder');switchShopTab('consumables');");
  const shopGrid=$('shop-grid');

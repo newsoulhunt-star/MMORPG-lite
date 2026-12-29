@@ -8,8 +8,8 @@ helmet_leather:'ng_16',armor_tunic:'ng_17',boots_simple:'ng_20'
 };
 const LEGACY_REMOVED_IDS=['shield_wood','steel_shield','bear_shield'];
 const ITEM_PRIMARY_KEYS=['str','agi','end','int','wis','spr','luk'];
-const ITEM_PCT_KEYS=['pAtkPct','mAtkPct','pDefPct','atkSpdPct','castSpdPct','critPowerPct','mDefPct','pveDmgPct','pveDmgTakenReduction','critDmgTakenReduction','evasion','debuffResist'];
-const ITEM_STAT_KEYS=['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['maxMp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets']);
+const ITEM_PCT_KEYS=['pAtkPct','mAtkPct','pDefPct','atkSpdPct','castSpdPct','critPowerPct','mDefPct','pveDmgPct','pveDmgTakenReduction','critDmgTakenReduction','evasion','debuffResist','bonusXp','cdReductionPct','critChancePct'];
+const ITEM_STAT_KEYS=Array.from(new Set(['pAtk','mAtk','pDef','mDef','hp'].concat(ITEM_PRIMARY_KEYS,ITEM_PCT_KEYS,['maxMp','critRating','critPower','critResist','pPen','mPen','lifesteal','dmgTakenReduction','physSkillPower','magSkillPower','physCdRed','magCdRed','healingEff','buffDuration','buffDurationFlat','buffEffect','dropChance','enchantChance','doubleAttackChance','doubleCastChance','dotPower','gaugeGainMult','speedMult','twoHanded','heal','sockets','bonusXp','potionHealFlat','cdReductionPct','allStats','hpRegenFlat','critChancePct'])));
 const ITEM_LEGACY_KEYS=['desc','armHead','armChest','armBelly','armLegs','dmgMin','dmgMax','crit','critRate','acrit','dodge','adodge'];
 function itemRound(v){return Math.round(v*100)/100}
 /* Единый расчёт фактических статов предмета (понимает и legacy-поля старых сейвов) */
@@ -46,15 +46,16 @@ function getItemGrade(item){
 }
 function isItemGradeLocked(item,level){
  const g=getItemGrade(item);
- if(!g)return false;
- const req=GRADE_LEVELS[g]||0;
+ const customReq=(item&&typeof item==='object'&&typeof item.reqLevel==='number'&&item.reqLevel>0)?item.reqLevel:0;
+ const req=customReq>0?customReq:(g?(GRADE_LEVELS[g]||0):0);
  if(req<=0)return false;
  const lv=typeof level==='number'?level:(typeof getPlayerLevel==='function'?getPlayerLevel():(state&&state.level)||1);
  return lv<req;
 }
 function itemGradePrefix(item){
  const g=getItemGrade(item);
- return g?'['+g+'] ':'';
+ if(!g||g==='MYSTIC')return '';
+ return '['+g+'] ';
 }
 function itemDisplayName(item){
  if(!item)return '';
@@ -124,7 +125,7 @@ function getItemTradeType(entry){
   return 'light';
  }
  const slot=item.slot;
- if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet2','pendant','brooch','talisman'].indexOf(slot)>=0)return 'jewelry';
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet1','bracelet2','pendant','brooch','talisman','gem','agathion'].indexOf(slot)>=0)return 'jewelry';
  return 'other';
 }
 function getTradeTypeRank(entry){
@@ -135,6 +136,7 @@ function getTradeGradeRank(entry){
  const item=getTradeSortItem(entry);
  const grade=getItemGrade(item);
  if(!grade)return -1;
+ if(grade==='MYSTIC')return typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length+1:99;
  const idx=typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.indexOf(grade):-1;
  return idx>=0?idx:(typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length:99);
 }
@@ -154,7 +156,7 @@ function compareTradeItems(a,b){
 /* ============ ФИЛЬТРЫ ТОРГОВЛИ И КРАФТА: КАТЕГОРИЯ → ПОДТИП → ГРЕЙД ============ */
 const TRADE_CATEGORY_ORDER=['weapon','armor','jewelry','consumables'];
 const TRADE_ARMOR_SUBTYPE_ORDER=['helmet','mask','crown','armor','pants','gloves','boots','belt','cloak','shoulders','shield'];
-const TRADE_JEWELRY_SUBTYPE_ORDER=['ring','earring','amulet','bracelet','talisman'];
+const TRADE_JEWELRY_SUBTYPE_ORDER=['ring','earring','amulet','bracelet','talisman','pendant','brooch','gem','agathion'];
 const TRADE_CONSUMABLE_SUBTYPE_ORDER=['consumable','scroll'];
 function getTradeCategory(entry){
  const item=getTradeSortItem(entry);
@@ -223,6 +225,10 @@ function tradeSubtypeLabel(cat,sub){
   if(sub==='amulet')return L('Ожерелья','Necklaces');
   if(sub==='bracelet')return L('Браслеты','Bracelets');
   if(sub==='talisman')return L('Талисманы','Talismans');
+  if(sub==='pendant')return L('Подвески','Pendants');
+  if(sub==='brooch')return L('Броши','Brooches');
+  if(sub==='gem')return L('Камни','Gems');
+  if(sub==='agathion')return L('Агатионы','Agathions');
   return sub;
  }
  if(cat==='consumables'){
@@ -262,6 +268,7 @@ function normalizeTradeFilters(filters,entries){
  }else filters.subtype='all';
  const base=list.filter(e=>(filters.category==='all'||getTradeCategory(e)===filters.category)&&(filters.subtype==='all'||getTradeSubtype(e)===filters.subtype));
  const gradeList=(typeof CATALOG_GRADES!=='undefined'?CATALOG_GRADES:ITEM_GRADES).filter(g=>base.some(e=>getOfferGrade(e)===g));
+ if(base.some(e=>getOfferGrade(e)==='MYSTIC')&&gradeList.indexOf('MYSTIC')<0)gradeList.push('MYSTIC');
  if(!filters.grade||filters.grade==='all'||gradeList.indexOf(filters.grade)<0)filters.grade='all';
  return {categories,subtypes,subtypeCategory,grades:gradeList};
 }
@@ -288,16 +295,16 @@ function getEnchantKind(item){
  const slot=item.slot;
  if(isArmorItem(item))return 'armor';
  if(slot==='weapon1'||slot==='weapon2'||item.weaponType)return 'weapon';
- if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet2','pendant','brooch'].indexOf(slot)>=0)return 'jewelry';
+ if(['ring','ring1','ring2','earring','earring1','earring2','amulet','bracelet','bracelet1','bracelet2','pendant','brooch','gem','talisman','agathion'].indexOf(slot)>=0)return 'jewelry';
  return null;
 }
 function isEquipmentItem(item){return !!getEnchantKind(item)}
-function isEnchantableGrade(item){const g=getItemGrade(item);return !!(g&&Object.prototype.hasOwnProperty.call(ENCHANT_WEAPON_STEP,g))}
+function isEnchantableGrade(item){const g=getItemGrade(item);if(g==='MYSTIC')return true;return !!(g&&Object.prototype.hasOwnProperty.call(ENCHANT_WEAPON_STEP,g))}
 function getEnchantLevel(item){
  const n=Math.floor(Number(item&&item.enchant)||0);
  return Math.max(0,Math.min(ENCHANT_MAX,isFinite(n)?n:0));
 }
-function isEnchantSafeGrade(grade){return ENCHANT_SAFE_GRADES.indexOf(normalizeGrade(grade))>=0}
+function isEnchantSafeGrade(grade){const g=normalizeGrade(grade);return g==='MYSTIC'||ENCHANT_SAFE_GRADES.indexOf(g)>=0}
 function isEnchantRiskyGrade(grade){return ENCHANT_RISKY_GRADES.indexOf(normalizeGrade(grade))>=0}
 function getEnchantStep(item){
  const kind=getEnchantKind(item);
@@ -312,6 +319,13 @@ function getEnchantFlatStats(item){
  const kind=getEnchantKind(item);
  const lvl=getEnchantLevel(item);
  if(!kind||lvl<=0)return {};
+ const rows=typeof getMysticTableRows==='function'?getMysticTableRows(item):null;
+ if(rows){
+  const cur=rows[Math.min(rows.length-1,lvl)]||{},baseRow=rows[0]||{};
+  const out={};
+  Object.keys(cur).forEach(k=>{const d=(Number(cur[k])||0)-(Number(baseRow[k])||0);if(d)out[k]=Math.round(d*100)/100});
+  return out;
+ }
  const low=Math.min(lvl,3),high=Math.max(0,lvl-3);
  if(kind==='weapon'){
   const step=getEnchantStep(item);
@@ -331,6 +345,7 @@ function getEnchantFlatStats(item){
  return {};
 }
 function getEnchantBonusTier(item,tierLevel){
+ if(typeof isMysticItem==='function'&&isMysticItem(item))return null;
  const grade=getItemGrade(item);
  if(!grade||grade==='NG')return null;
  const kind=getEnchantKind(item);
@@ -366,7 +381,7 @@ function getEnchantChance(item){
  if(next<=3)return 100;
  const grade=getItemGrade(item);
  if(isEnchantRiskyGrade(grade)&&kind==='armor'&&item.slot==='armor'&&next===4)return 100;
- const row=ENCHANT_CHANCES[kind];
+ const row=(typeof isMysticItem==='function'&&isMysticItem(item))?ENCHANT_CHANCES.jewelry:ENCHANT_CHANCES[kind];
  return row&&typeof row[next]==='number'?row[next]:0;
 }
 function willEnchantDestroy(item){
@@ -381,6 +396,7 @@ function willEnchantDestroy(item){
 function getEnchantScrollId(item){
  const kind=getEnchantKind(item);
  const grade=getItemGrade(item);
+ if(typeof isMysticItem==='function'&&isMysticItem(item))return 'scroll_mystic';
  if(!kind||!grade||!isEnchantableGrade(item))return null;
  const lower=grade.toLowerCase();
  return 'scroll_'+lower+'_'+(kind==='weapon'?'weapon':'armor');
@@ -472,6 +488,36 @@ function normalizeItem(item){
  return item;
 }
 function getItemBaseId(item){return item&&item.id?String(item.baseId||item.id).replace(/_exc$/,''):''}
+function getContainerSocketArray(slot,create){
+ const k=getSocketArrayKey(slot);if(!k)return [];
+ if(typeof state==='undefined'||!state)return [];
+ if(!Array.isArray(state[k])){if(!create)return [];state[k]=[]}
+ return state[k];
+}
+function getContainerSlotForItem(item){
+ if(!item||typeof item!=='object')return null;
+ if(item.slot==='gem')return 'brooch';
+ if(item.slot==='talisman')return 'bracelet';
+ if(item.slot==='agathion')return 'bracelet2';
+ return null;
+}
+function socketArrayEntryMatches(entry,item){
+ if(!entry||!item)return false;
+ if(typeof item==='string')return entry===item;
+ return entry===item.id||(!!item.uid&&entry===item.uid);
+}
+function isItemSocketed(item){
+ if(!item)return false;
+ const arrs=[state&&state.braceletSockets,state&&state.broochSockets,state&&state.bracelet2Sockets].filter(Array.isArray);
+ return arrs.some(a=>a.some(e=>socketArrayEntryMatches(e,item)));
+}
+function findSocketItem(arrEntry){
+ if(!arrEntry||typeof state==='undefined'||!state||!Array.isArray(state.inventory))return null;
+ return state.inventory.find(it=>it&&(it.uid===arrEntry||it.id===arrEntry))||null;
+}
+function getContainerSocketCount(slot,item){
+ return item?getContainerSocketCapacity(item):0;
+}
 /* Удалённые старые оружия заменяются ближайшим NG-предметом каталога, старые щиты убираются */
 function migrateLegacyItem(it){
  if(!it||!it.id)return it;

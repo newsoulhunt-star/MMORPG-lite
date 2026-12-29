@@ -44,17 +44,18 @@ const b={str:0,agi:0,end:0,int:0,wis:0,spr:0,luk:0,
  physSkillPower:1,magSkillPower:1,physCdMult:1,magCdMult:1,healingEff:1,buffDuration:1,buffEffect:1,dropChanceMult:1,enchantChanceMult:1,
  doubleAttackChance:0,doubleCastChance:0,debuffResist:0,dotPower:1,gaugeGainMult:1,critPowerMult:1,
  hpPct:0,meleeDmgPct:0,physDmgPct:0,
- pAtkPct:0,pDefPct:0,mAtkPct:0,mDefPct:0,atkSpdPct:0,castSpdPct:0,pveDmgPct:0};
+ pAtkPct:0,pDefPct:0,mAtkPct:0,mDefPct:0,atkSpdPct:0,castSpdPct:0,pveDmgPct:0,bonusXp:0,potionHealFlat:0,hpRegenFlat:0};
 function applyStats(s){
  if(!s)return;
- ITEM_PRIMARY_KEYS.forEach(k=>{b[k]+=s[k]||0});
+ ITEM_PRIMARY_KEYS.forEach(k=>{b[k]+=(s[k]||0)+(s.allStats||0)});
  b.hp+=s.hp||0;
  b.maxMp+=s.maxMp||0;
  b.atkFlat+=s.pAtk||0;b.mAtkFlat+=s.mAtk||0;
  b.pDefFlat+=s.pDef||0;b.mDefFlat+=s.mDef||0;
- b.critRating+=s.critRating||0;
+ b.critRating+=(s.critRating||0)+(s.critChancePct||0)*100;
  b.critResist+=s.critResist||0;
  b.critPower+=s.critPower||0;
+ b.bonusXp+=s.bonusXp||0;b.potionHealFlat+=s.potionHealFlat||0;b.hpRegenFlat+=s.hpRegenFlat||0;
  b.pPen+=s.pPen||0;b.mPen+=s.mPen||0;
  b.dmgTakenReduction=1-(1-b.dmgTakenReduction)*(1-Math.max(0,Math.min(0.9,s.dmgTakenReduction||0)));
  b.pveDmgTakenReduction+=s.pveDmgTakenReduction||0;
@@ -62,8 +63,9 @@ function applyStats(s){
  b.evasion+=s.evasion||0;
  b.lifesteal+=s.lifesteal||0;
  b.physSkillPower*=1+(s.physSkillPower||0);b.magSkillPower*=1+(s.magSkillPower||0);
- b.physCdMult*=1-Math.max(0,Math.min(0.9,s.physCdRed||0));
- b.magCdMult*=1-Math.max(0,Math.min(0.9,s.magCdRed||0));
+ const cdGen=Math.max(0,Math.min(0.9,s.cdReductionPct||0));
+ b.physCdMult*=(1-Math.max(0,Math.min(0.9,s.physCdRed||0)))*(1-cdGen);
+ b.magCdMult*=(1-Math.max(0,Math.min(0.9,s.magCdRed||0)))*(1-cdGen);
  b.healingEff*=1+(s.healingEff||0);
  b.buffDuration*=1+(s.buffDuration||0);
  b.buffDurationFlat+=s.buffDurationFlat||0;
@@ -127,12 +129,22 @@ Object.entries(unlockedEq).forEach(([slot,item])=>{
  if(dualWield&&(slot==='weapon1'||slot==='weapon2'))return;
  /* Одноручное оружие в левой руке без подходящей пассивки не даёт статов */
  if(slot==='weapon2'&&w2IsOffhandWeapon&&unlockedEq.weapon1)return;
- if(slot==='bracelet'&&item.sockets){
-  state.braceletSockets.forEach(tid=>{
-   if(!tid)return;
-   const t=state.inventory.find(it=>it.id===tid);
-   if(t){applyItem(t);applyEnchant(t)}
-  });
+ if(typeof isMysticContainerSlot==='function'&&isMysticContainerSlot(slot)){
+  const arrKey=getSocketArrayKey(slot);
+  const arr=arrKey&&Array.isArray(state[arrKey])?state[arrKey]:[];
+  const cap=typeof getContainerSocketCapacity==='function'?getContainerSocketCapacity(item):Math.max(0,Math.floor(Number(item.sockets)||0));
+  const want=typeof MYSTIC_CONTAINER_KIND!=='undefined'?(MYSTIC_CONTAINER_KIND[slot]||null):null;
+  const best={};
+  for(let i=0;i<cap&&i<arr.length;i++){
+   const tid=arr[i];if(!tid)continue;
+   const t=state.inventory.find(it=>it&&(it.uid===tid||it.id===tid));
+   if(!t)continue;
+   if(want&&t.slot!==want)continue;
+   const key=getItemBaseId(t)||t.id;
+   const cur=best[key];
+   if(!cur||(Number(t.enchant)||0)>(Number(cur.enchant)||0))best[key]=t;
+  }
+  Object.keys(best).forEach(k=>{const t=best[k];applyItem(t);applyEnchant(t)});
  }
  applyItem(item);
  applyEnchant(item);
@@ -285,7 +297,7 @@ const debuffResist=Math.max(0,Math.min(0.8,(spr>=50?0.10:0)+b.debuffResist));
 const dropChanceMult=(1+luk/100)*(luk>=40?1.10:1)*b.dropChanceMult;
 const dropChanceBonus=(dropChanceMult-1)*100;
 const enchantChanceMult=(luk>=50?1.10:1)*b.enchantChanceMult;
-const hpRegen=BASE_PARAMS.hpRegen*healingEff;
+const hpRegen=BASE_PARAMS.hpRegen*healingEff+b.hpRegenFlat;
 const mpRegen=(typeof BASE_MP_REGEN==='number'?BASE_MP_REGEN:0.25)*healingEff;
 const pDefPct=pDef/(pDef+500)*100;
 const mDefPct=mDef/(mDef+500)*100;
@@ -293,7 +305,7 @@ const pveDmgPct=Math.max(0,b.pveDmgPct);
 const pveDmgTakenReduction=Math.max(0,Math.min(0.9,b.pveDmgTakenReduction));
 const critDmgTakenReduction=Math.max(0,Math.min(0.9,b.critDmgTakenReduction));
 const evasion=Math.max(0,Math.min(0.5,b.evasion));
-return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed,mechanics:mech};
+return {stats:st,maxHp,maxMp,hpRegen,mpRegen,pAtk,pAtkPct:b.pAtkPct,mAtk,pDef,mDef,pDefPct,mDefPct,atkSpd,castSpd,critRate,critChance,critPower,critResist:b.critResist,pPen,mPen,physSkillPower,magSkillPower,physCdRed,magCdRed,doubleAttackChance,doubleCastChance,healingEff,buffDuration,buffDurationFlat,buffEffect,debuffResist,dropChanceBonus,dropChanceMult,enchantChanceMult,dmgTakenReduction:b.dmgTakenReduction,lifesteal:b.lifesteal,dotPower:b.dotPower,gaugeGainMult:b.gaugeGainMult,pveDmgPct,pveDmgTakenReduction,critDmgTakenReduction,evasion,weaponCritMult,weaponSpeed,bonusXp:b.bonusXp,potionHealFlat:b.potionHealFlat,hpRegenFlat:b.hpRegenFlat,mechanics:mech};
 }
 function isDualWieldPassiveSkill(sk){return !!(sk&&(sk.dualWield===true||sk.allowsDualWield===true))}
 function getDualWieldPassiveTypes(sk){
@@ -362,6 +374,7 @@ return Math.round((60/spd)*skillMult*1000);
 }
 function addXp(amount){
 if(!amount||amount<=0)return {leveledUp:false};
+{const dx=calcDerivedStats(state.baseStats,state.equipped);if(dx&&dx.bonusXp>0)amount=Math.round(amount*(1+dx.bonusXp))}
 if(state.level>=MAX_LEVEL){state.xp=0;return {leveledUp:false}}
 state.xp+=amount;
 let leveledUp=false;

@@ -58,22 +58,30 @@ function getEnchantUnavailableReason(item){
  return '';
 }
 function enchantStatLabel(key,lang){
- const en=(lang||itemLang())==='en';
- switch(key){
- case 'pAtk':return en?'P. Attack':'Ф. атака';
- case 'mAtk':return en?'M. Attack':'М. атака';
- case 'pDef':return en?'P. Defense':'Ф. защита';
- case 'mDef':return en?'M. Defense':'М. защита';
- case 'hp':return en?'Max HP':'Макс. HP';
+ const l=(lang||itemLang())==='en'?'en':'ru';
+ const sample=(typeof ITEM_PCT_KEYS!=='undefined'&&ITEM_PCT_KEYS.indexOf(key)>=0)?0.01:1;
+ if(typeof itemStatLine==='function'){
+  const t=itemStatLine(key,sample,l);
+  if(t)return t.replace(/: [^:]*$/,'');
  }
  return key;
+}
+function enchantStatIsPct(key){
+ if(typeof ITEM_PCT_KEYS!=='undefined'&&ITEM_PCT_KEYS.indexOf(key)>=0)return true;
+ return key==='lifesteal'||key==='dmgTakenReduction'||key==='critResist'||key==='pPen'||key==='mPen';
+}
+function enchantStatFmt(key,v){
+ return enchantStatIsPct(key)?itemPct(v):itemNum(v);
 }
 function getEnchantStatPreviewLines(item,next){
  const base=getItemStats(item);
  const cur=getEnchantFlatStats(item);
  const nextFlat=getEnchantStatGainAt(item,next);
  const out=[];
- ['pAtk','mAtk','pDef','mDef','hp'].forEach(k=>{
+ const seen={};
+ const order=(typeof ITEM_DESC_ORDER!=='undefined'?ITEM_DESC_ORDER:[]).slice();
+ Object.keys(cur).concat(Object.keys(nextFlat)).forEach(k=>{if(!seen[k]){seen[k]=1;if(order.indexOf(k)<0)order.push(k)}});
+ order.forEach(k=>{
   if(!(k in cur)&&!(k in nextFlat))return;
   if(!cur[k]&&!nextFlat[k])return;
   const before=Math.round(((Number(base[k])||0)+(Number(cur[k])||0))*100)/100;
@@ -85,6 +93,14 @@ function getEnchantStatPreviewLines(item,next){
  return out;
 }
 function getEnchantNextBonus(item,next){
+ const rows=typeof getMysticTableRows==='function'?getMysticTableRows(item):null;
+ if(rows){
+  const prev=rows[Math.max(0,next-1)]||{},cur=rows[Math.max(0,next)]||{};
+  const diff={};
+  Object.keys(cur).forEach(k=>{const d=Math.round(((Number(cur[k])||0)-(Number(prev[k])||0))*100)/100;if(d)diff[k]=d});
+  const text=enchantBonusText(diff,itemLang());
+  return text||null;
+ }
  const tier=getEnchantBonusTier(item);
  if(!tier||!tier[next])return null;
  const text=enchantBonusText(tier[next],itemLang());
@@ -201,7 +217,7 @@ function buildEnchantModalHtml(){
    if(lines.length){
     html+='<div class="enchant-preview enchant-stat-preview">';
     lines.forEach(l=>{
-     html+='<div class="enchant-stat-line">'+enchantEsc(l.label+': '+itemNum(l.before)+' -> '+itemNum(l.after)+' (+'+itemNum(l.delta)+')')+'</div>';
+     html+='<div class="enchant-stat-line">'+enchantEsc(l.label+': '+enchantStatFmt(l.key,l.before)+' -> '+enchantStatFmt(l.key,l.after)+' (+'+enchantStatFmt(l.key,l.delta)+')')+'</div>';
     });
     html+='</div>';
    }
