@@ -173,6 +173,7 @@ const red=getSkillSchool(sk)==='magic'?((player&&player.magCdRed)||0):((player&&
 const mech=(player&&player.mechanics)||{};
 let cdMs=sk.cd*1000*(1-red);
 if(sk.id==='hh_ambush'&&(mech.ambushCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.ambushCdRedSec*1000);
+if(sk.id==='po_multishot'&&(mech.multishotCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.multishotCdRedSec*1000);
 state.skillCooldowns[sk.id]=Math.round(cdMs);
 saveState();
 }
@@ -263,8 +264,15 @@ playSound(weaponSound);
 const multTotal=playerMult*(player.nextAttackMult||1);
 const power=school==='magic'?player.magSkillPower:player.physSkillPower;
 const dblChance=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
-const hits=Math.random()<dblChance?2:1;
-if(hits>1)pMsg+='<span class="log-sys">✕2! </span>';
+let hits=1;
+if(sk.multiHits){
+ hits=Math.max(1,Math.floor(sk.multiHits));
+ if(mech.multishotExtraHit)hits+=1;
+}else if(Math.random()<dblChance){
+ hits=2;
+ pMsg+='<span class="log-sys">✕2! </span>';
+}
+let multiCdReduced=false,multiCdLogSec=0;
 for(let h=0;h<hits;h++){
 const tgt=h===0?target:pickLivingEnemy();
 if(!tgt)break;
@@ -272,16 +280,31 @@ const nowT=combat.currentTime;
 const tgtRatio=tgt.maxHp>0?tgt.hp/tgt.maxHp:1;
 const markedBefore=!!(tgt.mark&&tgt.mark.expiresAt>nowT);
 const bleedingBefore=isTargetBleeding(tgt,nowT);
+const poisonedBefore=isTargetPoisoned(tgt,nowT);
+const trappedBefore=isTargetTrapped(tgt,nowT);
+const fullHpBefore=tgt.maxHp>0&&tgt.hp>=tgt.maxHp;
 let multHit=multTotal;
+if(h>0)multHit*=(sk.multiSecondMult!=null?sk.multiSecondMult:0.8);
 if(sk.executeUnderPct&&tgtRatio<=sk.executeUnderPct)multHit*=(sk.executeMult||1.5);
 if(sk.bleedBonusPct&&bleedingBefore)multHit*=1+sk.bleedBonusPct;
+if(sk.trappedBonusPct&&trappedBefore)multHit*=1+sk.trappedBonusPct;
+if(sk.fullHpBonusPct&&fullHpBefore)multHit*=1+sk.fullHpBonusPct;
 if(sk.consumeMark&&markedBefore)multHit*=1+(sk.consumeMarkDmgPct||0);
 if(sk.id==='hh_ambush'&&(mech.ambushDmgPct||0)>0)multHit*=1+mech.ambushDmgPct;
 const strikeOpts={mult:multHit,critBonus:playerCritBonus,blockReduction:0.5,school,power};
 if(sk.alwaysCrit)strikeOpts.alwaysCrit=true;
 if(sk.alwaysCritVsBleeding)strikeOpts.alwaysCritVsBleeding=true;
 if(sk.alwaysCritVsMarked)strikeOpts.alwaysCritVsMarked=true;
+if(sk.alwaysCritVsPoisoned)strikeOpts.alwaysCritVsPoisoned=true;
+if(sk.alwaysCritVsTrapped)strikeOpts.alwaysCritVsTrapped=true;
 const res=resolveStrike(player,tgt,false,strikeOpts);
+if(sk.multiHits&&!multiCdReduced&&res.dmg>0){
+ const redSec=res.isCrit?(sk.multishotCritCdRedSec||0):(poisonedBefore?(sk.multishotPoisonCdRedSec||0):0);
+ if(redSec>0){
+  reduceSkillCooldowns(redSec,sk.id);
+  multiCdReduced=true;multiCdLogSec=redSec;
+ }
+}
 pMsg+=res.msg;
 pMsg+=applySkillOnHit(player,tgt,sk,lv,school);
 playerDealtDmg+=res.dmg;
@@ -314,6 +337,7 @@ if(sk.bleedBonusPct&&bleedingBefore&&sk.bleedRefundSkillId&&!bleedRefunded){
  }
 }
 }
+if(multiCdLogSec>0)pMsg+='<span class="log-sys"> '+L('КД умений −','Skill CDs −')+multiCdLogSec+L(' с','s')+'</span>';
 if(sk.id==='hh_ambush'&&mech.ambushGrantsNextCrit&&player.hp>0){
  player.nextAttackCrit=true;
  pMsg+='<span class="log-sys"> '+L('следующая атака — крит','next attack is a crit')+'</span>';

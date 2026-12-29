@@ -234,8 +234,8 @@ const lv=Math.max(1,Math.min(10,Math.round(nextLv||1)));
 return Math.max(5,Math.round(base*Math.pow(SKILL_GOLD_GROWTH,lv-1)/5)*5);
 }
 /* 2-е профессии на 25 ур. (после квеста ash5). Выбор необратим.
-   Реализована ветка Разбойник → Охотник за головами; остальные — концепты в GDD.
-   У каждой 2-й профессии: активки, пассивка, свои ульта/защита, пул из 15 талантов. */
+   Реализованы ветки Разбойник → Охотник за головами / Браконьер и Браулер → Гладиатор.
+   У каждой 2-й профессии: активки, пассивки, свои ульта/защита, пул из 15 талантов. */
 const SECOND_PROFESSIONS={
  headhunter:{
   id:'headhunter',baseClass:'warrior',requiresProfession:'rogue',unlockLevel:25,
@@ -301,6 +301,41 @@ const SECOND_PROFESSIONS={
    {id:'gl_t_ambidex',name:'Обеими руками',icon:'🤲',unlockLevel:49,desc:'+8% шанса дабл-атаки и +25 к рейтингу крита.',bonuses:{doubleAttackChance:0.08,critRating:25}},
    {id:'gl_t_arena',name:'Любимец арены',icon:'🏟',unlockLevel:50,desc:'+4% Ф. атаки и +8% всего урона.',bonuses:{pAtkPct:0.04,pveDmgPct:0.08}},
    {id:'gl_t_champion',name:'Чемпион арены',icon:'👑',unlockLevel:50,desc:'+8% Ф. атаки, +8% силы крита и +5% шанса дабл-атаки.',bonuses:{pAtkPct:0.08,critPowerPct:0.08,doubleAttackChance:0.05}}
+  ]
+ },
+ poacher:{
+  id:'poacher',baseClass:'warrior',requiresProfession:'rogue',unlockLevel:25,
+  name:'Браконьер',icon:'🏹',role:'Мастер лука и яда',
+  desc:'Лук, яд и капканы: браконьер убивает добычу издалека прицельными залпами и взрывными ловушками.',
+  ult:{id:'po_lethal_arrow',name:'Стрела Смерти',icon:'💀',desc:'Пробивающий выстрел: всегда критует по отравленным или попавшим в капкан целям, наносит +50% урона целям выше 70% HP и добивает раненых ниже 35% HP (+50% урона).',school:'phys',baseMult:3.0,perLvl:0.06,alwaysCritVsPoisoned:true,alwaysCritVsTrapped:true,highHpThreshold:0.7,highHpMult:1.5,executeUnderPct:0.35,executeMult:1.5},
+  defense:{id:'po_vault_smoke',name:'Отрыв и Дымовая завеса',icon:'💨',desc:'Отрыв и дымовая завеса: снижает получаемый урон на 55% на 4 с, повышает уклонение на 25% и делает следующий выстрел гарантированно критическим.',cdMs:12000,durationMs:4000,reduction:0.55,evasionBonus:0.25,empowerNextCrit:true},
+  active:[
+   {id:'po_aimed_shot',name:'Прицельный выстрел',icon:'🎯',type:'heavy',baseMult:1.9,perLvl:0.10,critBonusPerLvl:1.5,cd:6,timeMult:1.2,trappedBonusPct:0.35,fullHpBonusPct:0.30,desc:'Тяжёлый прицельный выстрел с повышенным шансом крита. По цели в капкане наносит +35% урона, а по цели с полным HP — +30%.'},
+   {id:'po_viper_sting',name:'Укус гадюки',icon:'🐍',type:'attack',baseMult:1.25,perLvl:0.07,cd:5,timeMult:1.0,triggerPoisonTick:true,extendPoisonMs:2000,poisonMaxDurationMs:16000,dot:{kind:'poison',basePct:0.22,perLvl:0.022,intervalMs:1000,durationMs:6000},desc:'Отравленный выстрел: накладывает яд на 6 с. По уже отравленной цели мгновенно вызывает тик яда, продлевает его на 2 с и усиливает повторным наложением.'},
+   {id:'po_snare_trap',name:'Капкан',icon:'🪤',type:'attack',baseMult:1.1,perLvl:0.06,cd:8,timeMult:1.0,trapDefShred:0.20,trapSlowPct:0.25,trapDurationMs:8000,trapExplodePct:1.0,desc:'Ставит капкан на 8 с: цель получает −20% Ф. защиты и −25% скорости атаки. Повторное попадание по цели в капкане или повторная установка взрывает его, нанося 100% Ф. атаки.'},
+   {id:'po_multishot',name:'Шквальный залп',icon:'🏹',type:'attack',baseMult:1.35,perLvl:0.07,cd:6,timeMult:0.9,multiHits:2,multiSecondMult:0.80,multishotCritCdRedSec:1,multishotPoisonCdRedSec:1,desc:'Залп из двух стрел (вторая — 80% урона). Крит или попадание по отравленной цели сокращает КД остальных умений на 1 с.'}
+  ],
+  passive:[
+   {id:'pop_bow_mastery',name:'Мастерство лука',icon:'🏹',desc:'С луком: Ф. атака, рейтинг и сила крита, а также урон первого выстрела растут с уровнем.',bowMastery:true,pAtkFlat:4,pAtkFlatPerLvl:2.5,pAtkPctPerLvl:0.015,critRating:120,critRatingPerLvl:35,critPowerPct:0.10,critPowerPctPerLvl:0.015,firstStrikeDmgPct:0.10,firstStrikeDmgPctPerLvl:0.02},
+   {id:'pop_venoms_trophies',name:'Яды и трофеи',icon:'☠️',desc:'Урон и длительность ядов, шкала за тик яда, вампиризм, HP и шанс дропа трофеев растут с уровнем.',poisonPowerPerLvl:0.05,poisonDurationPerLvl:0.04,poisonGauge:1,poisonGaugePerLvl:0.4,lifestealPerLvl:0.004,hpPerLvl:2,dropChancePerLvl:0.02},
+   {id:'pop_tracker_instinct',name:'Инстинкт следопыта',icon:'🐾',desc:'С луком: крит. урон, скорость атаки и урон по отравленным или ослабленным целям растут с уровнем.',bowMastery:true,critPowerPctPerLvl:0.02,bowAtkSpdPerLvl:0.01,poisonedDmgPctPerLvl:0.015,debuffedDmgPctPerLvl:0.01}
+  ],
+  talents:[
+   {id:'po_t_firstdraw',name:'Первый выстрел',icon:'🎯',unlockLevel:25,desc:'Первый удар в бою гарантированно критует и отравляет цель на 4 с (20% Ф. атаки/с).',firstStrikeCrit:true,firstStrikePoisonPct:0.2,firstStrikePoisonMs:4000},
+   {id:'po_t_virulent',name:'Едкий яд',icon:'🧪',unlockLevel:27,desc:'Повторное наложение яда усиливает его: +18% урона за стак, до 3 стаков.',poisonStackPct:0.18,poisonMaxStacks:3},
+   {id:'po_t_venomfang',name:'Ядовитый клык',icon:'🐍',unlockLevel:29,desc:'Тики яда могут критовать; каждый тик яда лечит на 1% макс. HP и даёт +3 шкалы.',poisonCanCrit:true,poisonTickHealPct:0.01,poisonTickGauge:3},
+   {id:'po_t_deadeye',name:'Хладнокровие',icon:'❄️',unlockLevel:31,desc:'Критические удары сокращают КД умений на 1.5 с; крит по отравленной или попавшей в капкан цели даёт +3 шкалы.',critCdRedSec:1.5,critVsPoisonedTrappedGauge:3},
+   {id:'po_t_trapper',name:'Мастер ловушек',icon:'🪤',unlockLevel:33,desc:'Взрыв капкана наносит +30% урона, замедление атаки +10% и снижение Ф. защиты +10%.',trapExplodeBonusPct:0.3,trapSlowBonusPct:0.1,trapDefShredBonusPct:0.1},
+   {id:'po_t_crittrap',name:'Взрывной капкан',icon:'💥',unlockLevel:35,desc:'Критический удар по цели в капкане вызывает дополнительный взрыв на 60% Ф. атаки.',trapCritExplodePct:0.6},
+   {id:'po_t_smoke',name:'Плотная завеса',icon:'💨',unlockLevel:37,desc:'«Отрыв и Дымовая завеса» даёт +20% уклонения и перезаряжается на 2 с быстрее.',defEvasionBonus:0.2,defCdRedSec:2},
+   {id:'po_t_arrowstorm',name:'Град стрел',icon:'🌪',unlockLevel:39,desc:'«Шквальный залп» выпускает дополнительную стрелу, а его КД сокращается на 1.5 с.',multishotExtraHit:true,multishotCdRedSec:1.5},
+   {id:'po_t_toxicburst',name:'Токсичный взрыв',icon:'☣️',unlockLevel:41,desc:'Убийство отравленного врага взрывает яд: 120% Ф. атаки по остальным врагам и яд на 4 с (20% Ф. атаки/с).',poisonBurstOnKillPct:1.2,poisonSpreadMs:4000,poisonSpreadPct:0.2},
+   {id:'po_t_survivalist',name:'Живучесть',icon:'💚',unlockLevel:43,desc:'Критические удары лечат на 2% макс. HP; всё избыточное лечение превращается в щит до 15% макс. HP.',critHealPct:0.02,overhealShieldPct:0.15},
+   {id:'po_t_executioner',name:'Добивающий выстрел',icon:'💀',unlockLevel:45,desc:'«Стрела Смерти» добивает цели ниже 50% HP (вместо 35%); убийство ультой возвращает 20 шкалы и сокращает КД умений на 2 с.',ultExecuteThresholdBonus:0.15,ultKillGauge:20,ultKillCdRedSec:2},
+   {id:'po_t_deathtrap',name:'Роковой капкан',icon:'⚙️',unlockLevel:47,desc:'Когда впервые за бой цель опускается ниже 35% HP, она попадает в капкан на 6 с.',finisherTriggerPct:0.35,finisherTrapMs:6000},
+   {id:'po_t_killchain',name:'Цепь убийств',icon:'⛓️',unlockLevel:49,desc:'Убийство врага даёт +15 шкалы, сокращает КД умений на 3 с и гарантирует крит следующей атаки.',killGauge:15,killCdRedSec:3,killGrantsNextCrit:true},
+   {id:'po_t_lethal',name:'Смертельный выстрел',icon:'🏹',unlockLevel:50,desc:'«Стрела Смерти» наносит +30% урона отравленным или попавшим в капкан целям; её крит сокращает КД умений на 2 с.',ultBonusVsPoisonedTrappedPct:0.3,ultCritCdRedSec:2},
+   {id:'po_t_legend',name:'Легенда лесов',icon:'👑',unlockLevel:50,desc:'Яд и капкан длятся на 50% дольше, взрыв капкана наносит +50% урона, а тики яда дают +2 шкалы.',poisonDurationMult:1.5,trapDurationMult:1.5,trapExplodeBonusPct:0.5,poisonTickGauge:2}
   ]
  }
 };

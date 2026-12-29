@@ -116,10 +116,23 @@ const mech={
  killHealPct:0,killGauge:0,killCdRedSec:0,killGrantsNextCrit:false,
  critCdRedSec:0,critBonusVsMarkedBleedCdRedSec:0,critBonusVsMarkedBleedGauge:0,
  deathMarkExplodePct:0,deathMarkSpreadMs:0,
- sentenceKeepsMark:false,sentenceKeepMarkMs:0,ultTriggersBleedTick:false
+ sentenceKeepsMark:false,sentenceKeepMarkMs:0,ultTriggersBleedTick:false,
+ /* Браконьер: яды, капканы, первый выстрел, серии и ульта */
+ firstStrikePoisonPct:0,firstStrikePoisonMs:0,
+ poisonPowerMult:1,poisonDurationMult:1,poisonStackPct:0,poisonMaxStacks:0,
+ poisonCanCrit:false,poisonTickHealPct:0,poisonTickGauge:0,
+ poisonedDmgPct:0,debuffedDmgPct:0,
+ trapExplodeBonusPct:0,trapSlowBonusPct:0,trapDefShredBonusPct:0,trapDurationMult:1,
+ trapCritExplodePct:0,
+ multishotExtraHit:false,multishotCdRedSec:0,
+ poisonBurstOnKillPct:0,poisonSpreadMs:0,poisonSpreadPct:0,
+ finisherTrapMs:0,
+ critVsPoisonedTrappedGauge:0,
+ ultBonusVsPoisonedTrappedPct:0,ultCritCdRedSec:0
 };
 /* Парное владение: два одноручных оружия работают только с подходящей изученной пассивкой (тип оружия проверяется) */
 const unlockedEq=getUnlockedEquipped(equippedObj);
+const bowEquipped=getWeaponType(unlockedEq.weapon1)==='bow';
 const dualWield=isDualWieldActive(equippedObj,classId,skills);
 const dualPassive=getDualWieldPassiveForItems(unlockedEq,classId,skills);
 const w2IsOffhandWeapon=!!(unlockedEq.weapon2&&isOneHandedWeapon(unlockedEq.weapon2));
@@ -177,6 +190,8 @@ if(cls&&skills){
   const lv=skills[sk.id]||0;
   if(lv<=0)return;
   const p=sk;
+  /* Пассивки Браконьера с пометкой bowMastery работают только с луком в основной руке */
+  if(p.bowMastery&&!bowEquipped)return;
   if(dualWield&&dualPassive&&dualPassive.id===p.id){
    const atkPct=(p.dualWieldAtkSpdPct||0)+(p.dualWieldAtkSpdPctPerLvl||0)*lv;
    const critPct=(p.dualWieldCritPowerPct||0)+(p.dualWieldCritPowerPctPerLvl||0)*lv;
@@ -248,17 +263,27 @@ if(cls&&skills){
   if(p.pAtkPctPerLvl)b.pAtkPct+=p.pAtkPctPerLvl*lv;
   if(p.hpPctPerLvl)b.hpPct+=p.hpPctPerLvl*lv;
   if(p.pveDmgPctPerLvl)b.pveDmgPct+=p.pveDmgPctPerLvl*lv;
+  if(p.firstStrikeDmgPctPerLvl)mech.firstStrikeDmgPct+=p.firstStrikeDmgPctPerLvl*lv;
+  if(p.poisonPowerPerLvl)mech.poisonPowerMult*=1+p.poisonPowerPerLvl*lv;
+  if(p.poisonDurationPerLvl)mech.poisonDurationMult*=1+p.poisonDurationPerLvl*lv;
+  if(p.poisonGauge)mech.poisonTickGauge+=p.poisonGauge;
+  if(p.poisonGaugePerLvl)mech.poisonTickGauge+=p.poisonGaugePerLvl*lv;
+  if(p.bowAtkSpdPerLvl)b.atkSpdPct+=p.bowAtkSpdPerLvl*lv;
+  if(p.poisonedDmgPctPerLvl)mech.poisonedDmgPct+=p.poisonedDmgPctPerLvl*lv;
+  if(p.debuffedDmgPctPerLvl)mech.debuffedDmgPct+=p.debuffedDmgPctPerLvl*lv;
  });
 }
 /* Таланты 2-й профессии: 6 слотов, бонусы и механики выбранных талантов */
 if(typeof state!=='undefined'&&state&&Array.isArray(state.talents)&&isTalentsUnlocked()){
- const ADD_MECH=['firstStrikeBleedPct','firstStrikeBleedMs','bleedStackPct','bleedMaxStacks','critAppliesBleedPct','critAppliesBleedMs','ultExecuteThresholdBonus','ultKillGauge','ultKillCdRedSec','critVsMarked','markDefPen','ambushDmgPct','ambushCdRedSec','bleedTickHealPct','bleedTickGauge','finisherTriggerPct','finisherMarkMs','finisherBleedPct','finisherBleedMs','defEvasionBonus','defCdRedSec','critHealPct','overhealShieldPct','killHealPct','killGauge','killCdRedSec','critCdRedSec','critBonusVsMarkedBleedCdRedSec','critBonusVsMarkedBleedGauge','deathMarkExplodePct','deathMarkSpreadMs','sentenceKeepMarkMs'];
- const FLAG_MECH=['firstStrikeCrit','ambushGrantsNextCrit','dotCanCrit','defEmpowerCrit','killGrantsNextCrit','sentenceKeepsMark','ultTriggersBleedTick'];
+ const ADD_MECH=['firstStrikeBleedPct','firstStrikeBleedMs','bleedStackPct','bleedMaxStacks','critAppliesBleedPct','critAppliesBleedMs','ultExecuteThresholdBonus','ultKillGauge','ultKillCdRedSec','critVsMarked','markDefPen','ambushDmgPct','ambushCdRedSec','bleedTickHealPct','bleedTickGauge','finisherTriggerPct','finisherMarkMs','finisherBleedPct','finisherBleedMs','defEvasionBonus','defCdRedSec','critHealPct','overhealShieldPct','killHealPct','killGauge','killCdRedSec','critCdRedSec','critBonusVsMarkedBleedCdRedSec','critBonusVsMarkedBleedGauge','deathMarkExplodePct','deathMarkSpreadMs','sentenceKeepMarkMs','firstStrikePoisonPct','firstStrikePoisonMs','poisonStackPct','poisonMaxStacks','poisonTickHealPct','poisonTickGauge','critVsPoisonedTrappedGauge','trapExplodeBonusPct','trapSlowBonusPct','trapDefShredBonusPct','trapCritExplodePct','multishotCdRedSec','poisonBurstOnKillPct','poisonSpreadMs','poisonSpreadPct','finisherTrapMs','ultBonusVsPoisonedTrappedPct','ultCritCdRedSec'];
+ const FLAG_MECH=['firstStrikeCrit','ambushGrantsNextCrit','dotCanCrit','defEmpowerCrit','killGrantsNextCrit','sentenceKeepsMark','ultTriggersBleedTick','poisonCanCrit','multishotExtraHit'];
  state.talents.forEach(id=>{
   const t=id&&getTalentDef(id);
   if(!t)return;
   if(t.bonuses)applyStats(t.bonuses);
   if(t.markDurationMult)mech.markDurationMult*=t.markDurationMult;
+  if(t.poisonDurationMult)mech.poisonDurationMult*=t.poisonDurationMult;
+  if(t.trapDurationMult)mech.trapDurationMult*=t.trapDurationMult;
   ADD_MECH.forEach(k=>{if(typeof t[k]==='number')mech[k]=(mech[k]||0)+t[k]});
   FLAG_MECH.forEach(k=>{if(t[k]===true)mech[k]=true});
  });
@@ -370,7 +395,9 @@ d=d||calcDerivedStats(state.baseStats,state.equipped);
 const magic=!!(skill&&skill.school==='magic');
 const spd=Math.max(1,magic?(d.castSpd||BASE_PARAMS.castSpd):(d.atkSpd||BASE_PARAMS.atkSpd));
 const skillMult=skill?(skill.timeMult||1.0):1.0;
-return Math.round((60/spd)*skillMult*1000);
+let slow=0;
+if(d&&d.trap&&typeof combat!=='undefined'&&combat&&d.trap.expiresAt>combat.currentTime)slow=Math.max(0,Math.min(0.7,d.trap.slowPct||0));
+return Math.round((60/spd)*skillMult*(1+slow)*1000);
 }
 function addXp(amount){
 if(!amount||amount<=0)return {leveledUp:false};

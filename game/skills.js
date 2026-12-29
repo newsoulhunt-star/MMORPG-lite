@@ -20,8 +20,23 @@ if(sk.mark){s+=', '+L('Метка','Mark')+': +'+Math.round((sk.mark.pct||0)*100
 if(sk.executeUnderPct)s+=', '+L('Добивание','Execute')+': +'+Math.round(((sk.executeMult||1.5)-1)*100)+'% '+L('ниже','below')+' '+Math.round(sk.executeUnderPct*100)+'% HP';
 if(sk.alwaysCritVsBleeding)s+=', '+L('крит по кровоточащим','crit vs bleeding');
 if(sk.alwaysCritVsMarked)s+=', '+L('крит по меченым','crit vs marked');
+if(sk.alwaysCritVsPoisoned)s+=', '+L('крит по отравленным','crit vs poisoned');
+if(sk.alwaysCritVsTrapped)s+=', '+L('крит в капкане','crit vs trapped');
 if(sk.bleedBonusPct)s+=', '+L('по кровоточащим +','vs bleeding +')+Math.round(sk.bleedBonusPct*100)+'%';
+if(sk.trappedBonusPct)s+=', '+L('по цели в капкане +','vs trapped +')+Math.round(sk.trappedBonusPct*100)+'%';
+if(sk.fullHpBonusPct)s+=', '+L('по цели с полным HP +','vs full HP +')+Math.round(sk.fullHpBonusPct*100)+'%';
 if(sk.triggerBleedTick)s+=', '+L('тик кровотечений +','bleed tick +')+Math.round((sk.extendBleedMs||0)/1000)+L(' с',' s');
+if(sk.triggerPoisonTick)s+=', '+L('тик яда +','poison tick +')+Math.round((sk.extendPoisonMs||0)/1000)+L(' с',' s')+(sk.poisonMaxDurationMs?L(' (до ',' (max ')+Math.round(sk.poisonMaxDurationMs/1000)+L(' с)',' s)'):'');
+if(sk.trapDurationMs||sk.trapDefShred){
+ if(sk.trapDefShred)s+=', '+L('капкан: Ф. защита −','snare: P. Defense −')+Math.round(sk.trapDefShred*100)+'%';
+ if(sk.trapSlowPct)s+=', '+L('скорость атаки −','attack speed −')+Math.round(sk.trapSlowPct*100)+'%';
+ if(sk.trapExplodePct)s+=', '+L('взрыв ','blast ')+Math.round(sk.trapExplodePct*100)+'%';
+ if(sk.trapDurationMs)s+=' '+L('на','for')+' '+Math.round(sk.trapDurationMs/1000)+L(' с',' s');
+}
+if(sk.multiHits){
+ s+=', '+L('залп ×','volley ×')+sk.multiHits+(sk.multiSecondMult?L(' (вторая стрела ',' (second arrow ')+Math.round(sk.multiSecondMult*100)+'%)':'');
+ if(sk.multishotCritCdRedSec||sk.multishotPoisonCdRedSec)s+=', '+L('крит/яд: КД −','crit/poison: CD −')+Math.max(sk.multishotCritCdRedSec||0,sk.multishotPoisonCdRedSec||0)+L(' с',' s');
+}
 if(sk.consumeMark)s+=', '+L('по метке +','vs marked +')+Math.round((sk.consumeMarkDmgPct||0)*100)+'%, '+L('снимает метку','consumes mark')+(sk.consumeMarkCdRedSec?', '+L('КД −','CD −')+sk.consumeMarkCdRedSec+L(' с',' s'):'');
 if(sk.bleedRefundSkillId)s+=', '+L('по кровоточащим КД −','vs bleeding CD −')+(sk.bleedRefundSec||0)+L(' с',' s');
 if(sk.alwaysCrit)s+=', '+L('всегда крит','always crit');
@@ -37,6 +52,7 @@ function getPassiveEffectText(sk,lv){
 const parts=[];
 const add=(v,txt)=>{if(v)parts.push((v>0?'+':'')+v+txt)};
 const num=v=>Number((Math.round(v*100)/100).toString());
+if(sk.bowMastery)parts.push(L('с луком','with bow'));
 if(sk.pAtkFlat)add(num(sk.pAtkFlat),' '+L('Ф. атака','P. Attack'));
 if(sk.mAtkFlat)add(num(sk.mAtkFlat),' '+L('М. атака','M. Attack'));
 if(sk.pDefFlat)add(num(sk.pDefFlat),' '+L('Ф. защита','P. Defense'));
@@ -95,6 +111,13 @@ if(sk.hpPctPerLvl)add(num(sk.hpPctPerLvl*lv*100),'% HP');
 if(sk.pveDmgPctPerLvl)add(num(sk.pveDmgPctPerLvl*lv*100),'% '+L('весь урон','all damage'));
 if(sk.bleedPowerPerLvl)add(num(sk.bleedPowerPerLvl*lv*100),'% '+L('сила кровотечений','bleed power'));
 if(sk.bleedDurationPerLvl)add(num(sk.bleedDurationPerLvl*lv*100),'% '+L('длит. кровотечений','bleed duration'));
+if(sk.firstStrikeDmgPctPerLvl)add(num(sk.firstStrikeDmgPctPerLvl*lv*100),'% '+L('первый удар','first strike'));
+if(sk.poisonPowerPerLvl)add(num(sk.poisonPowerPerLvl*lv*100),'% '+L('сила ядов','poison power'));
+if(sk.poisonDurationPerLvl)add(num(sk.poisonDurationPerLvl*lv*100),'% '+L('длит. ядов','poison duration'));
+if(sk.poisonGauge||sk.poisonGaugePerLvl)add(num((sk.poisonGauge||0)+(sk.poisonGaugePerLvl||0)*lv),L(' шкалы за тик яда',' gauge per poison tick'));
+if(sk.bowAtkSpdPerLvl)add(num(sk.bowAtkSpdPerLvl*lv*100),'% '+L('скорость атаки с луком','bow attack speed'));
+if(sk.poisonedDmgPctPerLvl)add(num(sk.poisonedDmgPctPerLvl*lv*100),'% '+L('урон по отравленным','damage vs poisoned'));
+if(sk.debuffedDmgPctPerLvl)add(num(sk.debuffedDmgPctPerLvl*lv*100),'% '+L('урон по ослабленным','damage vs debuffed'));
 if(sk.lowHpDmgUnder50PerLvl)add(num(sk.lowHpDmgUnder50PerLvl*lv*100),'% '+L('урон по целям <50% HP','damage vs targets <50% HP'));
 if(sk.lowHpDmgUnder25PerLvl)add(num(sk.lowHpDmgUnder25PerLvl*lv*100),'% '+L('урон по целям <25% HP','damage vs targets <25% HP'));
 if(sk.dualWieldAtkSpdPct||sk.dualWieldAtkSpdPctPerLvl)add(num(((sk.dualWieldAtkSpdPct||0)+(sk.dualWieldAtkSpdPctPerLvl||0)*lv)*100),'% '+L('скорость атаки','attack speed'));

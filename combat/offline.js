@@ -29,6 +29,8 @@ let t=0,total=0,totalHeal=0,guard=0;
 const cds={};
 const mech=(player&&player.mechanics)||{};
 let firstAttack=true,markUntil=0,markPct=0,bleedUntil=0;
+let poisonUntil=0,poisonDmg=0,poisonStacks=1;
+let trapUntil=0,trapShred=0;
 while(t<horizon&&guard++<3000){
  let chosen=null,chosenLv=0;
  for(let i=0;i<queue.length;i++){
@@ -42,6 +44,7 @@ while(t<horizon&&guard++<3000){
  if(!chosen){chosen=basic;chosenLv=state.skills[basic.id]||1;}
  const iv=Math.max(200,getAttackIntervalMs(chosen,d)||baseIv);
  const lv=Math.max(1,chosenLv);
+ let chosenCritChance=0;
  if(chosen.type==='attack'||chosen.type==='heavy'||chosen.type==='lifesteal_attack'){
   const school=getSkillSchool(chosen);
   const atk=school==='magic'?player.mAtk:player.pAtk;
@@ -50,11 +53,18 @@ while(t<horizon&&guard++<3000){
   const power=(school==='magic'?player.magSkillPower:player.physSkillPower)||1;
   const markActive=t<markUntil;
   const bleedingNow=t<bleedUntil;
+  const poisonedNow=t<poisonUntil;
+  const trappedNow=t<trapUntil;
+  const fullHpNow=firstAttack;
   let mult=(chosen.baseMult||1)+(lv-1)*(chosen.perLvl||0);
   if(chosen.executeUnderPct)mult*=1+((chosen.executeMult||1.5)-1)*0.35;
   if(chosen.bleedBonusPct&&bleedingNow)mult*=1+chosen.bleedBonusPct;
+  if(chosen.trappedBonusPct&&trappedNow)mult*=1+chosen.trappedBonusPct;
+  if(chosen.fullHpBonusPct&&fullHpNow)mult*=1+chosen.fullHpBonusPct;
   if(chosen.consumeMark&&markActive)mult*=1+(chosen.consumeMarkDmgPct||0);
   if(chosen.id==='hh_ambush'&&(mech.ambushDmgPct||0)>0)mult*=1+mech.ambushDmgPct;
+  if(poisonedNow&&(mech.poisonedDmgPct||0)>0)mult*=1+mech.poisonedDmgPct;
+  if(trappedNow&&(mech.debuffedDmgPct||0)>0)mult*=1+mech.debuffedDmgPct;
   const critBonus=(lv-1)*(chosen.critBonusPerLvl||0);
   let critChance=(player.critRate||0)/10+critBonus-(enemy.critResist||0);
   if(markActive)critChance+=mech.critVsMarked||0;
@@ -64,36 +74,86 @@ while(t<horizon&&guard++<3000){
   const forceCrit=(firstAttack&&mech.firstStrikeCrit)
    ||(chosen.alwaysCrit||false)
    ||(chosen.alwaysCritVsBleeding&&bleedingNow)
-   ||(chosen.alwaysCritVsMarked&&markActive);
+   ||(chosen.alwaysCritVsMarked&&markActive)
+   ||(chosen.alwaysCritVsPoisoned&&poisonedNow)
+   ||(chosen.alwaysCritVsTrapped&&trappedNow);
   if(forceCrit)critChance=100;
+  chosenCritChance=Math.max(0,Math.min(100,critChance));
+  if(trappedNow&&trapShred>0&&school==='phys')def*=Math.max(0.1,1-trapShred);
   if(markActive&&school==='phys'&&(mech.markDefPen||0)>0)def*=Math.max(0.1,1-mech.markDefPen);
   let dmg=offlineFarmExpectedHit(atk,def,pen,critChance,player.critPower,mult,power,enemy.dmgTakenReduction||0,{pveDmgPct:player.pveDmgPct||0});
   if(markActive&&markPct>0)dmg*=1+markPct;
-  const dbl=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
-  dmg*=1+Math.max(0,Math.min(0.5,dbl));
+  if(chosen.multiHits){
+   const extra=mech.multishotExtraHit?1:0;
+   const secondMult=chosen.multiSecondMult!=null?chosen.multiSecondMult:0.8;
+   dmg*=1+(Math.max(1,Math.floor(chosen.multiHits))-1+extra)*secondMult;
+  }else{
+   const dbl=school==='magic'?(player.doubleCastChance||0):(player.doubleAttackChance||0);
+   dmg*=1+Math.max(0,Math.min(0.5,dbl));
+  }
   total+=dmg;
+  /* Взрыв капкана при повторном попадании (ловушка расходуется) */
+  if(trappedNow){
+   let blastPct=(chosen.trapExplodePct!=null?chosen.trapExplodePct:1.0)+(mech.trapExplodeBonusPct||0);
+   total+=atk*blastPct;
+   if((mech.trapCritExplodePct||0)>0){
+    const cc=Math.max(0,Math.min(100,critChance))/100;
+    total+=atk*mech.trapCritExplodePct*cc;
+   }
+   trapUntil=0;trapShred=0;
+  }
   /* Ожидаемый урон кровотечений/DoT и талантов */
   if(chosen.dot){
    const dot=chosen.dot;
    let pct=((dot.basePct||0)+(lv-1)*(dot.perLvl||0))*(player.dotPower||1);
    if(dot.kind==='bleed')pct*=(mech.bleedPowerMult||1);
-   const durMult=(dot.kind==='bleed'?((mech.bleedDurationMult||1)):1);
-   const ticks=Math.floor(((dot.durationMs||6000)*durMult)/(dot.intervalMs||1000));
-   const triggerOnly=!!chosen.triggerBleedTick&&bleedingNow;
-   if(!triggerOnly&&ticks>0){
-    let dotTotal=atk*pct*ticks;
-    if(dot.kind==='bleed'&&mech.dotCanCrit){
+   if(dot.kind==='poison')pct*=(mech.poisonPowerMult||1);
+   const durMult=(dot.kind==='bleed'?((mech.bleedDurationMult||1)):(dot.kind==='poison'?((mech.poisonDurationMult||1)):1));
+   const durMs=(dot.durationMs||6000)*durMult;
+   const ticks=Math.floor(durMs/(dot.intervalMs||1000));
+   const triggerBleed=!!chosen.triggerBleedTick&&bleedingNow;
+   const triggerPoison=dot.kind==='poison'&&!!chosen.triggerPoisonTick&&poisonedNow;
+   if(triggerPoison){
+    let instantDmg=poisonDmg||atk*pct;
+    if(mech.poisonCanCrit){
      const cc=Math.max(0,Math.min(100,critChance))/100;
-     dotTotal*=1+cc*Math.max(0,((player.critPower||BASE_PARAMS.critPower)/100)-1);
+     instantDmg*=1+cc*Math.max(0,((player.critPower||BASE_PARAMS.critPower)/100)-1);
     }
-    if(dot.kind==='bleed'&&(mech.bleedStackPct||0)>0){
-     const maxSt=Math.max(1,mech.bleedMaxStacks||1);
-     if(bleedingNow&&maxSt>1)dotTotal*=(1+Math.min(maxSt-1,1)*(mech.bleedStackPct||0));
+    total+=instantDmg;
+    if((mech.poisonTickHealPct||0)>0)totalHeal+=player.maxHp*mech.poisonTickHealPct*(player.healingEff||1);
+    poisonUntil=Math.max(poisonUntil,t)+(chosen.extendPoisonMs||0);
+    if(chosen.poisonMaxDurationMs)poisonUntil=Math.min(poisonUntil,t+chosen.poisonMaxDurationMs);
+   }
+   if(!triggerBleed&&ticks>0){
+    let dotTotal=0;
+    const cc=Math.max(0,Math.min(100,critChance))/100;
+    const critFactor=1+cc*Math.max(0,((player.critPower||BASE_PARAMS.critPower)/100)-1);
+    if(dot.kind==='poison'){
+     let newDmg=Math.max(1,Math.round(atk*pct));
+     let newStacks=1;
+     if(poisonedNow&&(mech.poisonStackPct||0)>0){
+      newStacks=Math.min(Math.max(1,mech.poisonMaxStacks||1),poisonStacks+1);
+      const base=Math.max(poisonDmg||0,newDmg);
+      newDmg=Math.max(1,Math.round(base*(1+(newStacks-1)*(mech.poisonStackPct||0))));
+     }
+     poisonDmg=poisonedNow?Math.max(poisonDmg,newDmg):newDmg;
+     poisonStacks=newStacks;
+     poisonUntil=Math.max(poisonUntil,t+durMs);
+     dotTotal=Math.max(poisonDmg,newDmg)*ticks;
+     if(mech.poisonCanCrit)dotTotal*=critFactor;
+     if((mech.poisonTickHealPct||0)>0)totalHeal+=ticks*player.maxHp*mech.poisonTickHealPct*(player.healingEff||1);
+    }else{
+     dotTotal=atk*pct*ticks;
+     if(mech.dotCanCrit)dotTotal*=critFactor;
+     if((mech.bleedStackPct||0)>0){
+      const maxSt=Math.max(1,mech.bleedMaxStacks||1);
+      if(bleedingNow&&maxSt>1)dotTotal*=(1+Math.min(maxSt-1,1)*(mech.bleedStackPct||0));
+     }
+     bleedUntil=Math.max(bleedUntil,t+durMs);
     }
     total+=dotTotal;
-    if(dot.kind==='bleed')bleedUntil=Math.max(bleedUntil,t+(dot.durationMs||6000)*durMult);
    }
-   if(chosen.triggerBleedTick&&bleedingNow){
+   if(triggerBleed){
     total+=atk*pct;
     bleedUntil=Math.min(Math.max(bleedUntil,t)+(chosen.extendBleedMs||2000),t+(chosen.bleedMaxDurationMs||16000));
    }
@@ -102,6 +162,16 @@ while(t<horizon&&guard++<3000){
    const ms=mech.firstStrikeBleedMs||4000;
    const ticks=Math.floor(ms*(mech.bleedDurationMult||1)/1000);
    if(ticks>0)total+=atk*mech.firstStrikeBleedPct*(player.dotPower||1)*(mech.bleedPowerMult||1)*ticks;
+  }
+  if(firstAttack&&(mech.firstStrikePoisonPct||0)>0){
+   const ms=mech.firstStrikePoisonMs||4000;
+   const ticks=Math.floor(ms*(mech.poisonDurationMult||1)/1000);
+   if(ticks>0){
+    total+=atk*mech.firstStrikePoisonPct*(player.dotPower||1)*(mech.poisonPowerMult||1)*ticks;
+    poisonUntil=Math.max(poisonUntil,t+ms*(mech.poisonDurationMult||1));
+    poisonDmg=Math.max(poisonDmg,Math.round(atk*mech.firstStrikePoisonPct*(player.dotPower||1)*(mech.poisonPowerMult||1)));
+    poisonStacks=1;
+   }
   }
   if((mech.critAppliesBleedPct||0)>0){
    const cc=Math.max(0,Math.min(100,critChance))/100;
@@ -116,6 +186,12 @@ while(t<horizon&&guard++<3000){
    markPct=chosen.mark.pct||0;
    markUntil=t+(chosen.mark.durationMs||10000)*(mech.markDurationMult||1);
   }
+  if(chosen.trapDurationMs||chosen.trapExplodePct){
+   const dur=(chosen.trapDurationMs||8000)*(mech.trapDurationMult||1);
+   trapUntil=Math.max(trapUntil,t+dur);
+   const baseShred=(chosen.trapDefShred!=null?chosen.trapDefShred:0.2);
+   trapShred=Math.max(0,Math.min(0.9,baseShred+(mech.trapDefShredBonusPct||0)));
+  }
   firstAttack=false;
   let lsPct=player.lifesteal||0;
   if(chosen.lifestealBase)lsPct+=chosen.lifestealBase+(lv-1)*(chosen.lifestealPerLvl||0);
@@ -125,7 +201,14 @@ while(t<horizon&&guard++<3000){
   const red=getSkillSchool(chosen)==='magic'?(player.magCdRed||0):(player.physCdRed||0);
   let cdMs=chosen.cd*1000*(1-Math.max(0,Math.min(0.9,red)));
   if(chosen.id==='hh_ambush'&&(mech.ambushCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.ambushCdRedSec*1000);
+  if(chosen.id==='po_multishot'&&(mech.multishotCdRedSec||0)>0)cdMs=Math.max(1000,cdMs-mech.multishotCdRedSec*1000);
   cds[chosen.id]=cdMs;
+  if(chosen.multiHits){
+   const poisonSec=t<poisonUntil?(chosen.multishotPoisonCdRedSec||0):0;
+   const critSec=(chosen.multishotCritCdRedSec||0)*(chosenCritChance/100);
+   const sec=Math.max(poisonSec,critSec);
+   if(sec>0)Object.keys(cds).forEach(id=>{if(id!==chosen.id)cds[id]=Math.max(0,cds[id]-sec*1000)});
+  }
  }
  Object.keys(cds).forEach(id=>{cds[id]=Math.max(0,cds[id]-iv)});
  t+=iv;

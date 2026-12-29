@@ -186,6 +186,16 @@ if(!unit||!Array.isArray(unit.dots))return false;
 const t=now!=null?now:((typeof combat!=='undefined'&&combat)?combat.currentTime:0);
 return unit.dots.some(d=>d.kind==='bleed'&&d.expiresAt>t);
 }
+function isTargetPoisoned(unit,now){
+if(!unit||!Array.isArray(unit.dots))return false;
+const t=now!=null?now:((typeof combat!=='undefined'&&combat)?combat.currentTime:0);
+return unit.dots.some(d=>d.kind==='poison'&&d.expiresAt>t);
+}
+function isTargetTrapped(unit,now){
+if(!unit||!unit.trap)return false;
+const t=now!=null?now:((typeof combat!=='undefined'&&combat)?combat.currentTime:0);
+return unit.trap.expiresAt>t;
+}
 function absorbShield(unit,dmg){
 if(!unit||!(dmg>0)||!(unit.shield>0))return {dmg:dmg,absorbed:0};
 const absorbed=Math.min(unit.shield,dmg);
@@ -199,11 +209,13 @@ const atk=school==='magic'?(attacker.mAtk||0):(attacker.pAtk||0);
 const mech=(attacker&&attacker.mechanics)||{};
 let raw=atk*((dot.basePct||0)+(lv-1)*(dot.perLvl||0))*(attacker.dotPower||1);
 if(attacker.isPlayer&&dot.kind==='bleed')raw*=(mech.bleedPowerMult||1);
+if(attacker.isPlayer&&dot.kind==='poison')raw*=(mech.poisonPowerMult||1);
 const dmg=Math.max(1,Math.round(raw));
 if(dmg<=0)return 0;
 const interval=dot.intervalMs||1000;
 let dur=dot.durationMs||6000;
 if(attacker.isPlayer&&dot.kind==='bleed')dur=Math.round(dur*(mech.bleedDurationMult||1));
+if(attacker.isPlayer&&dot.kind==='poison')dur=Math.round(dur*(mech.poisonDurationMult||1));
 const now=combat.currentTime;
 if(!Array.isArray(target.dots))target.dots=[];
 const ex=target.dots.find(d=>d.kind===dot.kind&&d.sourceId===attacker.id);
@@ -214,6 +226,12 @@ if(ex){
   ex.stacks=Math.min(maxSt,(ex.stacks||1)+1);
   ex.baseDmg=Math.max(ex.baseDmg||ex.dmg||dmg,dmg);
   mergedDmg=Math.round(ex.baseDmg*(1+(ex.stacks-1)*(mech.bleedStackPct||0)));
+ }
+ if(attacker.isPlayer&&dot.kind==='poison'&&(mech.poisonStackPct||0)>0){
+  const maxStP=Math.max(1,mech.poisonMaxStacks||1);
+  ex.stacks=Math.min(maxStP,(ex.stacks||1)+1);
+  ex.baseDmg=Math.max(ex.baseDmg||ex.dmg||dmg,dmg);
+  mergedDmg=Math.round(ex.baseDmg*(1+(ex.stacks-1)*(mech.poisonStackPct||0)));
  }
  ex.dmg=Math.max(ex.dmg,mergedDmg);
  ex.expiresAt=Math.max(ex.expiresAt,now+dur);
@@ -243,19 +261,122 @@ if(ex){
 }
 return pct;
 }
+function applyTrap(attacker,target,sk,lv){
+if(!attacker||!target||target.hp<=0||typeof combat==='undefined'||!combat)return null;
+const mech=(attacker&&attacker.mechanics)||{};
+const now=combat.currentTime;
+const dur=Math.max(1000,Math.round((sk.trapDurationMs||8000)*(mech.trapDurationMult||1)));
+const shred=Math.max(0,Math.min(0.9,(sk.trapDefShred!=null?sk.trapDefShred:0.2)+(mech.trapDefShredBonusPct||0)));
+const slow=Math.max(0,Math.min(0.7,(sk.trapSlowPct!=null?sk.trapSlowPct:0.25)+(mech.trapSlowBonusPct||0)));
+const explode=Math.max(0,(sk.trapExplodePct!=null?sk.trapExplodePct:1.0)+(mech.trapExplodeBonusPct||0));
+const expiresAt=now+dur;
+/* Замедление атаки действует сразу: продлеваем текущий интервал до следующего удара */
+const prevTrap=target.trap;
+if(slow>0&&typeof target.nextActionAt==='number'&&target.nextActionAt>now){
+ const prevSlow=(prevTrap&&prevTrap.expiresAt>now)?(prevTrap.slowPct||0):0;
+ const factor=(1+slow)/(1+prevSlow);
+ target.nextActionAt=now+Math.round((target.nextActionAt-now)*factor);
+}
+if(!Array.isArray(target.debuffs))target.debuffs=[];
+target.debuffs=target.debuffs.filter(d=>!d.isTrapDebuff);
+if(shred>0)target.debuffs.push({stat:'pDef',pct:shred,expiresAt,sourceId:attacker.id,isTrapDebuff:true});
+target.trap={expiresAt,sourceId:attacker.id,sourceName:attacker.name,pDefPct:shred,slowPct:slow,explodePct:explode};
+return target.trap;
+}
+function detonateTrap(attacker,target,opts){
+opts=opts||{};
+if(!attacker||!attacker.isPlayer||!target||target.hp<=0||typeof combat==='undefined'||!combat)return null;
+const trap=target.trap;
+const now=combat.currentTime;
+if(!trap||trap.expiresAt<=now)return null;
+const mech=attacker.mechanics||{};
+let pct=trap.explodePct||0;
+if(opts.crit)pct+=(mech.trapCritExplodePct||0);
+delete target.trap;
+if(Array.isArray(target.debuffs))target.debuffs=target.debuffs.filter(d=>!d.isTrapDebuff);
+if(!(pct>0))return {dmg:0,pct:0};
+const dmg=Math.max(1,Math.round((attacker.pAtk||0)*pct));
+const abs=absorbShield(target,dmg);
+const dealt=abs.dmg;
+if(dealt>0)target.hp=Math.max(0,target.hp-dealt);
+if(target.hp<=0&&typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(target);
+addCombatLog('<span class="log-crit">🪤 '+L('Взрыв капкана: ','Trap blast: ')+tr(target.name)+' -'+dealt+' HP</span>'+(abs.absorbed?' <span class="log-block">🛡 −'+abs.absorbed+'</span>':''));
+if(typeof spawnDamageNumber==='function')spawnDamageNumber(target.id,dealt,false,false,false);
+if(dealt>0&&typeof animateHit==='function')animateHit(target.id,false,(target.maxHp>0?dealt/target.maxHp:0));
+const killed=target.hp<=0;
+if(killed)handlePlayerKill(attacker,target);
+return {dmg:dealt,pct,killed};
+}
+function triggerPoisonTicks(attacker,target,opts){
+opts=opts||{};
+if(!target||target.hp<=0||typeof combat==='undefined'||!combat||!Array.isArray(target.dots))return {dmg:0,ticks:0};
+const now=combat.currentTime;
+const poisons=target.dots.filter(d=>d.kind==='poison'&&d.expiresAt>now&&(!attacker||!d.sourceId||d.sourceId===attacker.id));
+if(!poisons.length)return {dmg:0,ticks:0};
+let total=0,ticks=0;
+poisons.forEach(d=>{
+ if(target.hp<=0)return;
+ const src=attacker;
+ const smech=(src&&src.mechanics)||{};
+ let dmg=Math.max(1,Math.round(d.dmg||1));
+ let isCrit=false;
+ if(src&&src.isPlayer&&smech.poisonCanCrit){
+  const cch=Math.max(0,Math.min(100,(src.critRate||0)/10-(target.critResist||0)));
+  if(Math.random()*100<cch){
+   isCrit=true;
+   dmg=Math.max(1,Math.round(dmg*((src.critPower||BASE_PARAMS.critPower)/100)));
+  }
+ }
+ const abs=absorbShield(target,dmg);
+ const dealt=abs.dmg;
+ if(dealt>0)target.hp=Math.max(0,target.hp-dealt);
+ if(isCrit&&typeof playSound==='function')playSound('crit_accent');
+ addCombatLog('<span class="log-dot">'+(isCrit?L('💥 КРИТ! ','💥 CRIT! '):'')+getDotKindLabel(d.kind)+': '+tr(target.name)+' -'+dealt+' HP'+(abs.absorbed?' 🛡 −'+abs.absorbed:'')+'</span>');
+ if(typeof spawnDamageNumber==='function')spawnDamageNumber(target.id,dealt,isCrit,false,false);
+ if(src&&src.isPlayer){
+  if((smech.poisonTickHealPct||0)>0&&src.hp>0){
+   const heal=Math.max(1,Math.round(src.maxHp*smech.poisonTickHealPct*(src.healingEff||1)));
+   applyHealing(src,heal);
+   if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
+  }
+  if((smech.poisonTickGauge||0)>0)addPlayerGauge(smech.poisonTickGauge);
+ }
+ if(opts.extendMs>0){
+  d.expiresAt+=opts.extendMs;
+  if(opts.maxDurationMs>0)d.expiresAt=Math.min(d.expiresAt,now+opts.maxDurationMs);
+ }
+ total+=dealt;ticks++;
+ if(target.hp<=0&&src&&src.isPlayer&&!target.isPlayer)handlePlayerKill(src,target);
+ else if(target.hp>0&&src&&src.isPlayer&&!target.isPlayer){
+  const fin=applyFinisherIfNeeded(src,target);
+  if(fin)addCombatLog('<span class="log-dot">'+getDotKindLabel(d.kind)+'</span>'+fin);
+ }
+});
+return {dmg:total,ticks:ticks};
+}
 function applySkillOnHit(attacker,target,sk,lv,school){
 if(!target||target.hp<=0)return '';
 let extra='';
 const now=(typeof combat!=='undefined'&&combat)?combat.currentTime:0;
 const hadBleed=isTargetBleeding(target,now);
+const hadPoison=isTargetPoisoned(target,now);
 if(sk.dot){
- if(sk.triggerBleedTick&&hadBleed){
+ if(sk.dot.kind==='poison'&&sk.triggerPoisonTick&&hadPoison){
+  const r=triggerPoisonTicks(attacker,target,{extendMs:sk.extendPoisonMs||0,maxDurationMs:sk.poisonMaxDurationMs||0});
+  if(r.dmg>0)extra+=' <span class="log-dot">'+L('Яд ускорен: −','Venom surged: −')+r.dmg+' HP</span>';
+  const dotDmg=applyDot(attacker,target,sk,lv,school);
+  if(dotDmg>0)extra+=' <span class="log-dot">'+getDotKindLabel(sk.dot.kind)+' −'+dotDmg+L('/с','/s')+'</span>';
+ }else if(sk.triggerBleedTick&&hadBleed){
   const r=triggerBleedTicks(attacker,target,{extendMs:sk.extendBleedMs||0,maxDurationMs:sk.bleedMaxDurationMs||0});
   if(r.dmg>0)extra+=' <span class="log-dot">'+L('Раны сжаты: −','Wounds squeezed: −')+r.dmg+' HP</span>';
  }else{
   const dotDmg=applyDot(attacker,target,sk,lv,school);
   if(dotDmg>0)extra+=' <span class="log-dot">'+getDotKindLabel(sk.dot.kind)+' −'+dotDmg+L('/с','/s')+'</span>';
  }
+}
+if((sk.trapDurationMs||sk.trapExplodePct)&&target.hp>0){
+ const trap=applyTrap(attacker,target,sk,lv);
+ if(trap)extra+=' <span class="log-dot">🪤 '+L('Капкан','Snare')+'</span>';
 }
 if(sk.debuff){
  const eff=applyDebuff(attacker,target,sk,lv);
@@ -287,9 +408,11 @@ return true;
 }
 function handlePlayerKill(attacker,defender){
 if(!attacker||!attacker.isPlayer||!defender||defender.isPlayer)return;
+delete defender.trap;
 const mech=attacker.mechanics||{};
 const now=(typeof combat!=='undefined'&&combat)?combat.currentTime:0;
 const wasMarked=!!(defender.mark&&defender.mark.expiresAt>=now);
+const wasPoisoned=isTargetPoisoned(defender,now);
 if((mech.killHealPct||0)>0&&attacker.hp>0){
  const heal=Math.max(1,Math.round(attacker.maxHp*mech.killHealPct*(attacker.healingEff||1)));
  applyHealing(attacker,heal);
@@ -299,6 +422,7 @@ if((mech.killGauge||0)>0)addPlayerGauge(mech.killGauge);
 if((mech.killCdRedSec||0)>0)reduceSkillCooldowns(mech.killCdRedSec);
 if(mech.killGrantsNextCrit)attacker.nextAttackCrit=true;
 if(wasMarked&&(mech.deathMarkExplodePct||0)>0)triggerDeathMarkExplosion(attacker,defender);
+if(wasPoisoned&&(mech.poisonBurstOnKillPct||0)>0)triggerPoisonBurst(attacker,defender);
 }
 function getMarkSkillPct(){
 const cls=(typeof getClassDef==='function')?getClassDef():null;
@@ -322,6 +446,28 @@ targets.forEach(e=>{
  if(typeof animateHit==='function')animateHit(e.id,false,(e.maxHp>0?dmg/e.maxHp:0));
  if(e.hp<=0)handlePlayerKill(attacker,e);
  else setTargetMark(attacker,e,getMarkSkillPct(),spreadMs);
+});
+}
+function triggerPoisonBurst(attacker,defender){
+if(!attacker||!attacker.isPlayer||!defender||typeof combat==='undefined'||!combat)return;
+const mech=attacker.mechanics||{};
+const pct=mech.poisonBurstOnKillPct||0;
+if(!(pct>0))return;
+const targets=combat.enemies.filter(e=>e&&e!==defender&&e.hp>0&&!e.isPlayer);
+if(!targets.length)return;
+const dmg=Math.max(1,Math.round((attacker.pAtk||0)*pct));
+addCombatLog('<span class="log-crit">☣️ '+L('Токсичный взрыв: −','Toxic burst: −')+dmg+' HP</span>');
+targets.forEach(e=>{
+ if(!e||e.hp<=0)return;
+ const abs=absorbShield(e,dmg);
+ const dealt=abs.dmg;
+ if(dealt>0)e.hp=Math.max(0,e.hp-dealt);
+ if(typeof spawnDamageNumber==='function')spawnDamageNumber(e.id,dealt,false,false,false);
+ if(typeof animateHit==='function')animateHit(e.id,false,(e.maxHp>0?dealt/e.maxHp:0));
+ if(e.hp<=0)handlePlayerKill(attacker,e);
+ else if((mech.poisonSpreadPct||0)>0&&(mech.poisonSpreadMs||0)>0){
+  applyDot(attacker,e,{dot:{kind:'poison',basePct:mech.poisonSpreadPct,perLvl:0,intervalMs:1000,durationMs:mech.poisonSpreadMs}},1,'phys');
+ }
 });
 }
 function triggerBleedTicks(attacker,target,opts){
@@ -387,26 +533,35 @@ if((mech.finisherBleedPct||0)>0){
  applyTalentBleed(attacker,defender,mech.finisherBleedPct,mech.finisherBleedMs||4000);
  msg+=' <span class="log-dot">'+getDotKindLabel('bleed')+' −'+Math.max(1,Math.round((attacker.pAtk||0)*mech.finisherBleedPct*(attacker.dotPower||1)*(mech.bleedPowerMult||1)))+L('/с','/s')+'</span>';
 }
+if((mech.finisherTrapMs||0)>0){
+ applyTrap(attacker,defender,{trapDurationMs:mech.finisherTrapMs,trapDefShred:0.2,trapSlowPct:0.25,trapExplodePct:1.0},1);
+ msg+=' <span class="log-dot">🪤 '+L('Капкан','Snare')+'</span>';
+}
 return msg;
 }
 function applyTalentBleed(attacker,target,pct,ms){
 if(!attacker||!attacker.isPlayer||!target||target.hp<=0||typeof combat==='undefined'||!combat)return;
 applyDot(attacker,target,{dot:{kind:'bleed',basePct:pct||0.25,perLvl:0,intervalMs:1000,durationMs:ms||4000}},1,'phys');
 }
+function applyTalentPoison(attacker,target,pct,ms){
+if(!attacker||!attacker.isPlayer||!target||target.hp<=0||typeof combat==='undefined'||!combat)return;
+applyDot(attacker,target,{dot:{kind:'poison',basePct:pct||0.2,perLvl:0,intervalMs:1000,durationMs:ms||4000}},1,'phys');
+}
 function tickCombatEffects(){
 if(!combat)return;
 const now=combat.currentTime;
 const allies=combat.allies,enemies=combat.enemies;
 let any=false;
-for(let i=0;i<allies.length;i++){const u=allies[i];if((u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
-if(!any)for(let i=0;i<enemies.length;i++){const u=enemies[i];if((u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
+for(let i=0;i<allies.length;i++){const u=allies[i];if(u.trap||(u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
+if(!any)for(let i=0;i<enemies.length;i++){const u=enemies[i];if(u.trap||(u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
 if(!any)return;
 for(let i=0;i<allies.length;i++)tickUnitEffects(allies[i],now);
 for(let i=0;i<enemies.length;i++)tickUnitEffects(enemies[i],now);
 }
 function tickUnitEffects(unit,now){
- if(unit.hp<=0){unit.dots=[];unit.debuffs=[];return}
+ if(unit.hp<=0){unit.dots=[];unit.debuffs=[];delete unit.trap;return}
  if(unit.mark&&unit.mark.expiresAt<=now)delete unit.mark;
+ if(unit.trap&&unit.trap.expiresAt<=now)delete unit.trap;
  if(Array.isArray(unit.debuffs)&&unit.debuffs.length){
   let expired=false;
   for(let j=0;j<unit.debuffs.length;j++){if(unit.debuffs[j].expiresAt<=now){expired=true;break}}
@@ -423,7 +578,8 @@ function tickUnitEffects(unit,now){
    while(d.nextTickAt<=now&&unit.hp>0){
     let dmg=Math.max(1,Math.round(d.dmg||1));
     let isCrit=false;
-    if(src&&src.isPlayer&&d.kind==='bleed'&&smech.dotCanCrit){
+    const dotCritFlag=(d.kind==='bleed'&&smech.dotCanCrit)||(d.kind==='poison'&&smech.poisonCanCrit);
+    if(src&&src.isPlayer&&dotCritFlag){
      const cch=Math.max(0,Math.min(100,(src.critRate||0)/10-(unit.critResist||0)));
      if(Math.random()*100<cch){
       isCrit=true;
@@ -442,6 +598,14 @@ function tickUnitEffects(unit,now){
       if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
      }
      if((smech.bleedTickGauge||0)>0)addPlayerGauge(smech.bleedTickGauge);
+    }
+    if(src&&src.isPlayer&&d.kind==='poison'){
+     if((smech.poisonTickHealPct||0)>0&&src.hp>0){
+      const heal=Math.max(1,Math.round(src.maxHp*smech.poisonTickHealPct*(src.healingEff||1)));
+      applyHealing(src,heal);
+      if(typeof spawnDamageNumber==='function')spawnDamageNumber('player',heal,false,false,true);
+     }
+     if((smech.poisonTickGauge||0)>0)addPlayerGauge(smech.poisonTickGauge);
     }
     d.nextTickAt+=d.intervalMs||1000;
     if(unit.hp<=0&&typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(unit);

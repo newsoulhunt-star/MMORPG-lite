@@ -69,9 +69,11 @@ assert(bossCard&&bossCard.querySelector('.compact-card-boss-tag'),'карточ�
 
 /* Вкладка классов */
 ev("switchCodexTab('classes')");
-assert(w.document.querySelectorAll('[data-codex-class]').length===10,'2 базовых класса + 6 профессий + 2 вторых профессии');
-assert(w.document.querySelectorAll('.codex-talent').length===30,'15 талантов у каждой второй профессии');
+assert(w.document.querySelectorAll('[data-codex-class]').length===11,'2 базовых класса + 6 профессий + 3 вторых профессии');
+assert(w.document.querySelectorAll('.codex-talent').length===45,'15 талантов у каждой второй профессии');
 assert(w.document.querySelector('.codex-class-card').textContent.length>0,'карточка класса содержит умения');
+const poacherCard=w.document.querySelector('[data-codex-class="poacher"]');
+assert(poacherCard && poacherCard.textContent.includes('Браконьер') && poacherCard.textContent.includes('Стрела Смерти') && poacherCard.querySelectorAll('.codex-talent').length===15,'в кодексе есть карточка Браконьера с 15 талантами');
 
 /* Фильтры и поиск предметов */
 ev("switchCodexTab('items')");

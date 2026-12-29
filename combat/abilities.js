@@ -34,22 +34,34 @@ const school=ult.school||'phys';
 const power=school==='magic'?player.magSkillPower:player.physSkillPower;
 const mech=player.mechanics||{};
 const ratio=target.maxHp>0?target.hp/target.maxHp:1;
+const nowUlt=(typeof combat!=='undefined'&&combat)?combat.currentTime:0;
+const poisonedBefore=isTargetPoisoned(target,nowUlt);
+const trappedBefore=isTargetTrapped(target,nowUlt);
 let mult=(ult.baseMult||2.5)+((lv-1)*(ult.perLvl||0));
+if(ult.highHpThreshold&&ratio>ult.highHpThreshold)mult*=(ult.highHpMult||1.5);
 const execThreshold=ult.executeUnderPct?(ult.executeUnderPct+(mech.ultExecuteThresholdBonus||0)):0;
 if(execThreshold&&ratio<=execThreshold)mult*=(ult.executeMult||1.5);
+if((poisonedBefore||trappedBefore)&&(mech.ultBonusVsPoisonedTrappedPct||0)>0)mult*=1+mech.ultBonusVsPoisonedTrappedPct;
 setPlayerGauge(0);
 playSound(school==='magic'?'spell_cast':getWeaponSound(state.equipped.weapon1));
 const ultOpts={mult,school,power};
 if(ult.alwaysCrit)ultOpts.alwaysCrit=true;
 if(ult.alwaysCritVsBleeding)ultOpts.alwaysCritVsBleeding=true;
+if(ult.alwaysCritVsPoisoned)ultOpts.alwaysCritVsPoisoned=true;
+if(ult.alwaysCritVsTrapped)ultOpts.alwaysCritVsTrapped=true;
 const res=resolveStrike(player,target,false,ultOpts);
-const killed=res.dmg>0&&target.hp<=0;
+let killed=res.dmg>0&&target.hp<=0;
 let msg='<span class="log-crit">'+ult.icon+' '+tr(ult.name)+'!</span> '+res.msg;
 if(res.dmg>0){
  animateHit(target.id,res.isCrit,res.hpPct);
  spawnDamageNumber(target.id,res.dmg,true,false,false);
  if(res.isCrit)playSound('crit_accent');
  msg+=applySkillOnHit(player,target,ult,lv,school);
+ if(target.hp<=0)killed=true;
+ if(res.isCrit&&(mech.ultCritCdRedSec||0)>0){
+  reduceSkillCooldowns(mech.ultCritCdRedSec);
+  msg+=' <span class="log-sys">'+L('КД умений −','Skill CDs −')+mech.ultCritCdRedSec+L(' с','s')+'</span>';
+ }
  if(killed){
   if((mech.ultKillGauge||0)>0){
    addPlayerGauge(mech.ultKillGauge);
@@ -89,7 +101,7 @@ combat.playerDefendUntil=combat.currentTime+(def.durationMs||4000);
 combat.playerDefendReduction=def.reduction||0.5;
 combat.defenseReadyAt=combat.currentTime+cdMs;
 if(def.empowerNextCrit||mech.defEmpowerCrit)player.nextAttackCrit=true;
-const evBonus=Math.max(def.evasionBonus||0,mech.defEvasionBonus||0);
+const evBonus=Math.max(0,(def.evasionBonus||0)+(mech.defEvasionBonus||0));
 if(evBonus>0){
  combat.playerEvasionBonus=evBonus;
  combat.playerEvasionBonusUntil=combat.playerDefendUntil;

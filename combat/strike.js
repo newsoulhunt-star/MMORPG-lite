@@ -66,6 +66,9 @@ const def=getEffectiveDefense(defender,school);
 const pen=school==='magic'?(attacker.mPen||0):(attacker.pPen||0);
 const markActive=!defIsPlayer&&!!(defender.mark&&defender.mark.expiresAt>now);
 const bleedingBefore=isTargetBleeding(defender,now);
+const poisonedBefore=isTargetPoisoned(defender,now);
+const trappedBefore=isTargetTrapped(defender,now);
+const debuffedBefore=trappedBefore||(Array.isArray(defender.debuffs)&&defender.debuffs.some(d=>d&&d.expiresAt>now));
 const targetRatio=defender.maxHp>0?defender.hp/defender.maxHp:1;
 /* Упрощённый бой: промахов нет (кроме уклонения игрока), все удары попадают в цель */
 let raw=atk*mult*power;
@@ -75,6 +78,8 @@ if(attIsPlayer&&!defIsPlayer){
  if(isFirstStrike&&(mech.firstStrikeDmgPct||0)>0)raw*=1+mech.firstStrikeDmgPct;
  if((mech.lowHpDmgUnder50||0)>0&&targetRatio<0.5)raw*=1+mech.lowHpDmgUnder50;
  if((mech.lowHpDmgUnder25||0)>0&&targetRatio<0.25)raw*=1+mech.lowHpDmgUnder25;
+ if(poisonedBefore&&(mech.poisonedDmgPct||0)>0)raw*=1+mech.poisonedDmgPct;
+ if(debuffedBefore&&(mech.debuffedDmgPct||0)>0)raw*=1+mech.debuffedDmgPct;
 }
 let critChance=Math.max(0,Math.min(100,(attacker.critRate||0)/10+critBonus-(defender.critResist||0)));
 if(attIsPlayer&&markActive&&(mech.critVsMarked||0)>0)critChance=Math.max(0,Math.min(100,critChance+mech.critVsMarked));
@@ -85,6 +90,8 @@ if(attIsPlayer){
  if(isFirstStrike&&mech.firstStrikeCrit)forceCrit=true;
  if(opts.alwaysCritVsBleeding&&bleedingBefore)forceCrit=true;
  if(opts.alwaysCritVsMarked&&markActive)forceCrit=true;
+ if(opts.alwaysCritVsPoisoned&&poisonedBefore)forceCrit=true;
+ if(opts.alwaysCritVsTrapped&&trappedBefore)forceCrit=true;
 }
 const isCrit=forceCrit||(Math.random()*100<critChance);
 if(isCrit){
@@ -110,6 +117,7 @@ if(defender.shield>0){
 if(finalDmg>0)defender.hp=Math.max(0,defender.hp-finalDmg);
 if(finalDmg>0&&defender.hp<=0)cancelUnitAttackAnimation(defender);
 let finisherNote='';
+let trapKilled=false;
 if(attIsPlayer&&!defIsPlayer){
  const markedOrBleeding=markActive||bleedingBefore;
  if(isCrit){
@@ -122,13 +130,24 @@ if(attIsPlayer&&!defIsPlayer){
    if((mech.critBonusVsMarkedBleedCdRedSec||0)>0)reduceSkillCooldowns(mech.critBonusVsMarkedBleedCdRedSec);
    if((mech.critBonusVsMarkedBleedGauge||0)>0)addPlayerGauge(mech.critBonusVsMarkedBleedGauge);
   }
+  if(poisonedBefore||trappedBefore){
+   if((mech.critVsPoisonedTrappedGauge||0)>0)addPlayerGauge(mech.critVsPoisonedTrappedGauge);
+  }
   if((mech.critAppliesBleedPct||0)>0&&defender.hp>0)applyTalentBleed(attacker,defender,mech.critAppliesBleedPct,mech.critAppliesBleedMs||4000);
+ }
+ /* Повторное попадание по цели в капкане взрывает его (крит добавляет урон таланта «Взрывной капкан») */
+ if(trappedBefore&&defender.hp>0){
+  const det=detonateTrap(attacker,defender,{crit:isCrit});
+  if(det&&det.killed)trapKilled=true;
  }
  if(isFirstStrike&&(mech.firstStrikeBleedPct||0)>0&&defender.hp>0){
   applyTalentBleed(attacker,defender,mech.firstStrikeBleedPct,mech.firstStrikeBleedMs||4000);
  }
+ if(isFirstStrike&&(mech.firstStrikePoisonPct||0)>0&&defender.hp>0){
+  applyTalentPoison(attacker,defender,mech.firstStrikePoisonPct,mech.firstStrikePoisonMs||4000);
+ }
  if(defender.hp>0)finisherNote=applyFinisherIfNeeded(attacker,defender);
- if(defender.hp<=0)handlePlayerKill(attacker,defender);
+ if(defender.hp<=0&&!trapKilled)handlePlayerKill(attacker,defender);
 }
 const shieldNote=shieldAbsorbed>0?' <span class="log-block">🛡 −'+shieldAbsorbed+'</span>':'';
 const hpPct=defender.maxHp>0?finalDmg/defender.maxHp:0;
