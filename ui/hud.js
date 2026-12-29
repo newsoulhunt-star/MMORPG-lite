@@ -28,6 +28,13 @@ if(cityBtn){
 cityBtn.classList.toggle('current',currentScreen==='city');
 cityBtn.title=currentScreen==='city'?L('Вы в городе','You are in the city'):L('Вернуться в город','Return to the city');
 }
+const codexBtn=document.getElementById('btn-codex');
+if(codexBtn){
+const label=L('Справочник','Codex');
+codexBtn.title=label;
+codexBtn.setAttribute('aria-label',label);
+codexBtn.classList.toggle('current',currentScreen==='codex');
+}
 }
 
 /* ============ CREATION UI ============ */

@@ -87,6 +87,7 @@ renderCraftQuarter();
 renderMine();
 renderWorkshop();
 renderQuestTracker();
+if(currentScreen==='codex'&&typeof renderCodex==='function')renderCodex();
 if(!combat){
 renderArenaLobby();
 renderForestLobby();

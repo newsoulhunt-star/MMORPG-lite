@@ -72,6 +72,7 @@ function rerenderForLang(){
  }
  if(typeof state==='undefined'||!state)return;
  if(currentScreen==='creation'&&typeof renderCreation==='function')renderCreation();
+ if(currentScreen==='codex'&&typeof renderCodex==='function')renderCodex();
  if(typeof refreshLoginHint==='function')refreshLoginHint();
  if(typeof renderHeader==='function')renderHeader();
  if(typeof updateHud==='function')updateHud();

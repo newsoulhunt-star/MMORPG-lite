@@ -24,6 +24,7 @@ const tests = [
   'test-enchant.js',
   'test-mystic.js',
   'test-item-card.js',
+  'test-codex.js',
   'test-modal-reset.js',
   'hud-nick.js',
   'pwa.js'
@@ -37,7 +38,7 @@ const COMBAT_TESTS = [
   'test-second-profession.js', 'test-zones30.js', 'test-zones50.js'
 ];
 const I18N_TESTS = [
-  'test-lang.js', 'test-auth2.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-offline-farm.js',
+  'test-lang.js', 'test-auth2.js', 'test-catalog.js', 'test-codex.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-offline-farm.js',
   'test-phase1.js', 'test-phase2.js', 'test-second-profession.js', 'test-task1.js',
   'test-zones30.js', 'test-zones50.js'
 ];

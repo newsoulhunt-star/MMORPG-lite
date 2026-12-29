@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Ашенгард</title>
-<link rel="stylesheet" href="./style.css?v=65">
+<link rel="stylesheet" href="./style.css?v=67">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -296,6 +296,7 @@
 </div>
 <span class="hud-gold"><span class="coin-icon" aria-hidden="true"></span> <span id="hdr-credits">4031</span></span>
 </div>
+<button class="hud-btn hud-codex" id="btn-codex" onclick="openCodex()" title="Справочник" aria-label="Справочник">📖</button>
 </div>
 </header>
 <section id="screen-creation" class="screen">
@@ -515,6 +516,23 @@
 </div>
 </div>
 </section>
+<section id="screen-codex" class="screen">
+<div class="card">
+<div class="card-header">
+<button type="button" class="btn-secondary codex-back" id="codex-back-btn" onclick="closeCodex()">← Назад</button>
+<span class="card-title" id="codex-title">Справочник</span>
+</div>
+<div class="card-body codex-body">
+<div class="char-tabs codex-tabs">
+<button class="char-tab active" id="codex-tab-btn-items" onclick="switchCodexTab('items')"><span class="tab-icon">🎒</span><span>Предметы</span></button>
+<button class="char-tab" id="codex-tab-btn-mobs" onclick="switchCodexTab('mobs')"><span class="tab-icon">🐺</span><span>Монстры</span></button>
+<button class="char-tab" id="codex-tab-btn-classes" onclick="switchCodexTab('classes')"><span class="tab-icon">⚔</span><span>Классы</span></button>
+</div>
+<div class="codex-controls" id="codex-controls"></div>
+<div class="codex-content" id="codex-content"></div>
+</div>
+</div>
+</section>
 <section id="screen-combat" class="screen">
 <div class="card">
 <div class="combat-wrap">
@@ -584,13 +602,13 @@
 <script src="./i18n/base.js?v=66"></script>
 <script src="./i18n/zones.js?v=57"></script>
 <script src="./i18n/late.js"></script>
-<script src="./i18n/core.js?v=66"></script>
+<script src="./i18n/core.js?v=67"></script>
 <script src="./state/core.js?v=66"></script>
 <script src="./state/items.js?v=66"></script>
 <script src="./state/validate.js?v=66"></script>
 <script src="./state/derived.js?v=66"></script>
 <script src="./state/describe.js?v=66"></script>
-<script src="./state/init.js?v=65"></script>
+<script src="./state/init.js?v=67"></script>
 <script src="./sound.js?v=54"></script>
 <script src="./combat/core.js"></script>
 <script src="./combat/abilities.js"></script>
@@ -600,20 +618,21 @@
 <script src="./combat/offline.js"></script>
 <script src="./combat/end.js?v=62"></script>
 <script src="./combat/boss.js"></script>
-<script src="./ui/hud.js?v=51"></script>
+<script src="./ui/hud.js?v=67"></script>
 <script src="./ui/inventory.js?v=66"></script>
 <script src="./ui/doll.js?v=66"></script>
 <script src="./ui/screens.js?v=57"></script>
 <script src="./ui/trade.js?v=66"></script>
 <script src="./ui/character.js"></script>
 <script src="./ui/enchant.js?v=66"></script>
-<script src="./ui/offline.js?v=57"></script>
-<script src="./game/nav.js?v=57"></script>
+<script src="./ui/offline.js?v=67"></script>
+<script src="./ui/codex.js?v=67"></script>
+<script src="./game/nav.js?v=67"></script>
 <script src="./game/skills.js"></script>
 <script src="./game/quests.js?v=66"></script>
 <script src="./game/economy.js?v=66"></script>
 <script src="./game/actions.js?v=66"></script>
-<script src="./game/session.js?v=59"></script>
+<script src="./game/session.js?v=67"></script>
 <script src="./game/pwa.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}

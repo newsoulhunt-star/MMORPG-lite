@@ -341,7 +341,7 @@ function newChar(w){
  `);
  const dWUid=ev('window.__dW.uid'),dInvUid=ev('window.__dInv.uid'),dMaxUid=ev('window.__dMax.uid'),ngWUid=ev('window.__ngW.uid'),bWUid=ev('window.__bW.uid'),bDestroyUid=ev('window.__bDestroy.uid'),bHelmUid=ev('window.__bHelm.uid'),aRingUid=ev('window.__aRing.uid');
  w.openCharacter();
- assert(!$('char-tab-btn-enchant')&&!$('char-pane-enchant')&&qa('.char-tabs .char-tab').length===3,'в окне персонажа осталось 3 вкладки без вкладки «Заточка»');
+ assert(!$('char-tab-btn-enchant')&&!$('char-pane-enchant')&&qa('#screen-character .char-tabs .char-tab').length===3,'в окне персонажа осталось 3 вкладки без вкладки «Заточка»');
  assert(['inventory','stats','skills'].every(t=>$('char-tab-btn-'+t)),'вкладки Инвентарь/Характеристики/Умения на месте');
  assert(ev("switchCharTab('enchant');charTab")==='inventory','switchCharTab("enchant") безопасно возвращает на инвентарь');
  w.switchCharTab('inventory');

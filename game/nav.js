@@ -52,13 +52,28 @@ if(currentScreen!=='character')return;
 showScreen(characterReturnScreen||'city');
 renderAll();
 }
+function openCodex(){
+if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
+if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
+if(currentScreen!=='codex'&&currentScreen!=='combat')codexReturnScreen=currentScreen;
+showScreen('codex');
+if(typeof renderCodex==='function')renderCodex();
+renderAll();
+}
+function closeCodex(){
+if(currentScreen!=='codex')return;
+showScreen(codexReturnScreen||'city');
+renderAll();
+}
 function switchTab(tabId){
 if(combat&&!combat.finished){showToast(L('Сначала завершите бой','Finish the battle first'));return}
 if(combat&&combat.finished){clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;clearOfflineFarmTracking()}
-if(tabId==='character'){openCharacter();return}
+if(currentScreen==='codex'&&tabId!=='city'&&tabId!==codexReturnScreen){showToast(L('Сначала вернитесь назад или в город','Go back or return to the city first'));return}
+if(tabId==='character'&&currentScreen!=='codex'){openCharacter();return}
+if(tabId==='codex'){openCodex();return}
 if(currentScreen==='character'){
 if(tabId!=='city'&&tabId!==characterReturnScreen){showToast(L('Сначала вернитесь назад или в город','Go back or return to the city first'));return}
-}else if(currentScreen!=='city'&&tabId!=='city'&&tabId!==currentScreen){
+}else if(currentScreen!=='codex'&&currentScreen!=='city'&&tabId!=='city'&&tabId!==currentScreen){
 showToast(L('Сначала вернитесь в город','Return to the city first'));return;
 }
 showScreen(tabId);

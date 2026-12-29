@@ -7,6 +7,7 @@ let combat=null;
 let farmSession=null;
 let currentScreen='city';
 let characterReturnScreen='city';
+let codexReturnScreen='city';
 let charTab='inventory';
 let shopSelectedOffer=null;
 let shopVendor='wonder';
