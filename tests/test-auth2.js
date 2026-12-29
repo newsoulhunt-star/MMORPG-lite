@@ -86,7 +86,7 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else con
  assert(ev("typeof startMenuMusic==='function' && typeof stopMenuMusic==='function'"),'menu music functions exist');
  assert(ev("typeof MENU_TRACKS==='undefined' && typeof setMenuTrack==='undefined' && typeof initMenuTrackPicker==='undefined' && typeof getMenuTrack==='undefined'"),'procedural menu tracks removed');
  assert(!$('music-track-select'),'track picker removed from login');
- const soundSrc=fs.readFileSync(path.join(dir,'sound.js'),'utf8');
+ const soundSrc=fs.readFileSync(path.join(dir,'sound/audio.js'),'utf8');
  assert(fs.existsSync(path.join(dir,'loginmusic.ogg')) && soundSrc.includes("MENU_MUSIC_SRC='loginmusic.ogg'") && soundSrc.includes('new Audio('),'login uses loginmusic.ogg via Audio');
  assert(soundSrc.includes('function playLoginMusic()')&&soundSrc.includes('function isStoredMuted()')&&soundSrc.includes('a.muted=false')&&soundSrc.includes('a.volume=MENU_MUSIC_VOLUME')&&soundSrc.includes('if(soundMuted||isStoredMuted())return null'),'playLoginMusic синхронно вызывает audio.play(), сбрасывает muted=false (если не mute в localStorage) и задаёт volume');
  assert(fs.existsSync(path.join(dir,'maintownmusic.ogg')) && soundSrc.includes("CITY_MUSIC_SRC='maintownmusic.ogg'") && soundSrc.includes('function isCityMusicScreen') && soundSrc.includes('function startCityMusic') && soundSrc.includes('function stopCityMusic') && soundSrc.includes('function startMusicForScreen'),'музыка города maintownmusic.ogg и переключение треков по экрану');

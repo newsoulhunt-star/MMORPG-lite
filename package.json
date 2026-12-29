@@ -5,7 +5,9 @@
   "description": "Ашенгард — браузерная RPG/MMORPG-lite",
   "scripts": {
     "test": "node tests/run-all.js",
-    "check": "node tests/check-syntax.js",
+    "check": "node tests/check-syntax.js && node tests/doctor.js",
+    "doctor": "node tests/doctor.js",
+    "symbols": "node scripts/gen-symbols.js",
     "test:changed": "node tests/run-all.js --changed"
   },
   "devDependencies": {

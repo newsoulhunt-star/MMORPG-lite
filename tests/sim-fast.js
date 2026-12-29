@@ -48,8 +48,7 @@ function evalEnemy(w,snap,enemy,source,n){
  return w.eval(code);
 }
 const SIM_RUNS=8;
-module.exports={boot,makeBuild,evalEnemy};
-if(require.main===module){
+function runSim(){
  const {w}=boot();
  const defaultStats={str:7,agi:5,end:6,int:3,wis:3,spr:3,luk:4};
  const enemies=[['rat','forest'],['boar','forest'],['wolf','forest'],['bear','forest'],['alpha_wolf','forest'],['scarecrow','arena'],['novice_guard','arena'],['shadow_cutthroat','arena']];
@@ -66,5 +65,6 @@ if(require.main===module){
   console.log('\n== '+name, w.eval('JSON.stringify((d=>({pAtk:+d.pAtk.toFixed(1),maxHp:d.maxHp,pDef:+d.pDef.toFixed(1),atkSpd:+d.atkSpd.toFixed(1),interval:getAttackIntervalMs(CLASSES.warrior.active[0],buildPlayerCombatant())}))(calcDerivedStats(state.baseStats,state.equipped)))'));
   for(const [e,src] of enemies){const r=evalEnemy(w,snap,e,src,SIM_RUNS);console.log(e.padEnd(16),'wr',r.wr.toFixed(2),'t',r.time.toFixed(1)+'s','hpLeft',r.hpp.toFixed(2),r.noCombat?'NOCOMBAT':'');}
  }
- process.exit(0);
 }
+module.exports={boot,makeBuild,evalEnemy,runSim};
+if(require.main===module){runSim();process.exit(0);}

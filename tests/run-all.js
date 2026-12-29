@@ -1,85 +1,16 @@
-/* Прогон регрессионных проверок: синтаксис исходников + jsdom-тесты + симулятор. */
-const { spawn, execFileSync } = require('child_process');
+/* Прогон регрессионных проверок: инварианты + синтаксис + jsdom-тесты в пуле воркеров. */
+const { fork, execFileSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { ROOT: root, getCheckScripts } = require('./lib/app-files');
+const { TESTS, mapChangedToTests } = require('./lib/test-map');
+const { runDoctor } = require('./doctor');
 
-/* Тяжёлые сценарии запускаются первыми, чтобы не удлинять хвост параллельного прогона. */
-const tests = [
-  'sim-fast.js',
-  'test-phase2.js',
-  'test-zones30.js',
-  'test-second-profession.js',
-  'test-phase1.js',
-  'test-lang.js',
-  'test-catalog.js',
-  'test-offline-farm.js',
-  'test-task1.js',
-  'test-final.js',
-  'test-auth2.js',
-  'test-progression.js',
-  'test-zones50.js',
-  'test-combat-layout.js',
-  'test-enchant.js',
-  'test-mystic.js',
-  'test-item-card.js',
-  'test-codex.js',
-  'test-modal-reset.js',
-  'hud-nick.js',
-  'pwa.js'
-];
-
-/* Карта «изменённый исходник → релевантные проверки» для быстрого прогона `--changed`. */
-const UI_TESTS = tests.filter(t => t !== 'sim-fast.js' && t !== 'pwa.js');
-const COMBAT_TESTS = [
-  'sim-fast.js', 'test-combat-layout.js', 'test-enchant.js', 'test-modal-reset.js',
-  'test-offline-farm.js', 'test-phase1.js', 'test-phase2.js', 'test-progression.js',
-  'test-second-profession.js', 'test-zones30.js', 'test-zones50.js'
-];
-const I18N_TESTS = [
-  'test-lang.js', 'test-auth2.js', 'test-catalog.js', 'test-codex.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-offline-farm.js',
-  'test-phase1.js', 'test-phase2.js', 'test-second-profession.js', 'test-task1.js',
-  'test-zones30.js', 'test-zones50.js'
-];
-const GAME_TESTS = UI_TESTS.filter(t => t !== 'hud-nick.js' && t !== 'test-lang.js');
-
-function mapChangedToTests(files) {
-  const picked = new Set();
-  const add = list => list.forEach(t => { if (tests.includes(t)) picked.add(t); });
-  for (const file of files) {
-    if (file.endsWith('.md')) continue;
-    if (file === 'tests/run-all.js' || file.startsWith('tests/lib/')) return { all: true, reason: file };
-    if (file === 'tests/check-syntax.js' || file === 'package.json') continue;
-    if (file.startsWith('tests/')) {
-      const name = file.slice('tests/'.length);
-      if (tests.includes(name)) picked.add(name);
-      else return { all: true, reason: file };
-      continue;
-    }
-    if (file === 'data.js' || file.startsWith('data/') || file === 'index.html' ||
-        file === 'state/core.js' || file === 'state/validate.js' || file === 'state/init.js' ||
-        file === 'state/items.js' || file === 'state/derived.js') {
-      return { all: true, reason: file };
-    }
-    if (file === 'state/describe.js') {
-      add(['hud-nick.js', 'test-catalog.js', 'test-enchant.js', 'test-final.js', 'test-item-card.js', 'test-lang.js', 'test-modal-reset.js', 'test-phase2.js', 'test-progression.js', 'test-second-profession.js']);
-      continue;
-    }
-    if (file.startsWith('combat/')) { add(COMBAT_TESTS); continue; }
-    if (file.startsWith('ui/')) { add(UI_TESTS); continue; }
-    if (file === 'game/pwa.js' || file === 'sw.js' || file === 'manifest.json' || file.startsWith('icons/')) {
-      add(['pwa.js']);
-      continue;
-    }
-    if (file.startsWith('game/')) { add(GAME_TESTS); continue; }
-    if (file.startsWith('i18n/')) { add(I18N_TESTS); continue; }
-    if (file === 'sound.js') { add(['test-auth2.js', 'test-item-card.js', 'test-modal-reset.js']); continue; }
-    if (file === 'style.css') { add(['hud-nick.js', 'test-auth2.js', 'test-combat-layout.js', 'test-final.js', 'test-item-card.js', 'test-lang.js', 'test-phase2.js', 'test-task1.js']); continue; }
-    return { all: true, reason: file };
-  }
-  return { list: tests.filter(t => picked.has(t)) };
-}
+const WORKER = path.resolve(__dirname, 'lib/test-worker.js');
+const CACHE_DIR = path.join(os.tmpdir(), 'old-city-node-compile-cache');
+const WORKER_ENV = { ...process.env, NODE_COMPILE_CACHE: CACHE_DIR };
 
 function getChangedFiles() {
   try {
@@ -97,7 +28,7 @@ function getChangedFiles() {
 
 const args = process.argv.slice(2);
 if (args.includes('--list')) {
-  tests.forEach(t => console.log(t));
+  TESTS.forEach(t => console.log(t));
   process.exit(0);
 }
 const filterArg = args.find(a => a.startsWith('--filter='));
@@ -112,26 +43,78 @@ const CONCURRENCY = Math.max(1, Math.min(
 const TIMEOUT_MS = 180000;
 let failed = 0;
 
-function runTest(rel) {
+function createWorker() {
+  return new Promise((resolve, reject) => {
+    let stderr = '';
+    let settled = false;
+    const child = fork(WORKER, [], { cwd: root, env: WORKER_ENV, silent: true });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.stdout.on('data', chunk => { stderr += chunk; });
+    const worker = { child, stderr: () => stderr };
+    const onMsg = msg => {
+      if (msg && msg.type === 'ready' && !settled) {
+        settled = true;
+        child.removeListener('exit', onExit);
+        resolve(worker);
+      }
+    };
+    const onExit = code => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('воркер завершился при старте (код ' + code + ')' + (stderr.trim() ? ': ' + stderr.trim() : '')));
+    };
+    child.on('message', onMsg);
+    child.once('exit', onExit);
+    child.once('error', err => { if (!settled) { settled = true; reject(err); } });
+  });
+}
+
+function runInWorker(worker, rel) {
   return new Promise(resolve => {
     const started = Date.now();
-    const child = spawn(process.execPath, [rel], { cwd: root });
-    let output = '';
-    let timedOut = false;
+    const stderrStart = worker.stderr().length;
+    const expected = path.join('tests', rel);
+    let done = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      worker.child.removeListener('message', onMsg);
+      worker.child.removeListener('exit', onExit);
+    };
+    const finish = res => {
+      if (done) return;
+      done = true;
+      cleanup();
+      resolve({ rel: expected, ms: Date.now() - started, ...res });
+    };
+    const onMsg = msg => {
+      if (!msg || msg.type !== 'result' || msg.rel !== expected) return;
+      let output = msg.output || '';
+      if (msg.code) {
+        const extra = worker.stderr().slice(stderrStart).trim();
+        if (extra) output += (output ? '\n' : '') + extra;
+      }
+      finish({ code: msg.code, output });
+    };
+    const onExit = (code, signal) => {
+      const extra = worker.stderr().slice(stderrStart).trim();
+      finish({
+        code: 1,
+        dead: true,
+        output: 'воркер аварийно завершился (' + (signal || code) + ')' + (extra ? '\n' + extra : ''),
+      });
+    };
     const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill('SIGKILL');
+      const extra = worker.stderr().slice(stderrStart).trim();
+      try { worker.child.kill('SIGKILL'); } catch (e) {}
+      finish({
+        code: null,
+        dead: true,
+        output: 'таймаут ' + Math.round(TIMEOUT_MS / 1000) + ' с' + (extra ? '\n' + extra : ''),
+      });
     }, TIMEOUT_MS);
-    child.stdout.on('data', chunk => { output += chunk; });
-    child.stderr.on('data', chunk => { output += chunk; });
-    child.on('error', err => {
-      clearTimeout(timer);
-      resolve({ rel, code: 1, output: String(err), ms: Date.now() - started });
-    });
-    child.on('close', code => {
-      clearTimeout(timer);
-      resolve({ rel, code: timedOut ? null : code, output, ms: Date.now() - started });
-    });
+    worker.child.on('message', onMsg);
+    worker.child.once('exit', onExit);
+    worker.child.send({ type: 'run', rel });
   });
 }
 
@@ -149,6 +132,15 @@ function report(r) {
 
 (async () => {
   const startedAt = Date.now();
+  console.log('— Инварианты репозитория');
+  const doc = runDoctor({ quiet: true });
+  if (doc.failed) {
+    failed += doc.failed;
+    doc.failures.forEach(f => console.log('FAIL  ' + f));
+  } else {
+    console.log('PASS  инварианты (' + doc.checks + ' проверок)');
+  }
+
   console.log('— Синтаксис исходников');
   let syntaxOk = 0;
   for (const file of getCheckScripts()) {
@@ -163,7 +155,7 @@ function report(r) {
   }
   if (syntaxOk) console.log('PASS  синтаксис (' + syntaxOk + ' файлов)');
 
-  let selected = tests;
+  let selected = TESTS;
   let selectionNote = '';
   if (args.includes('--changed')) {
     const changed = getChangedFiles();
@@ -177,7 +169,8 @@ function report(r) {
         console.log('— --changed: затронут общий файл ' + mapped.reason + ', запускаются все проверки');
       } else {
         selected = mapped.list;
-        selectionNote = ' (--changed: ' + changed.length + ' изм. файлов)';
+        selectionNote = ' (--changed: ' + changed.length + ' изм. файлов → ' + selected.length + ' тестов)';
+        if (selected.length) console.log('— --changed выбрал: ' + selected.join(', '));
       }
     }
   }
@@ -195,21 +188,39 @@ function report(r) {
 
   if (selected.length) {
     console.log('— jsdom-тесты и симулятор' + selectionNote);
-    const queue = selected.map(f => path.join('tests', f)).filter(rel => {
-      if (fs.existsSync(path.join(root, rel))) return true;
+    const queue = selected.filter(f => {
+      if (fs.existsSync(path.join(root, 'tests', f))) return true;
       failed++;
-      console.log('FAIL  ' + rel + ' (файл не найден)');
+      console.log('FAIL  tests/' + f + ' (файл не найден)');
       return false;
     });
+    try { fs.mkdirSync(CACHE_DIR, { recursive: true }); } catch (e) {}
     let next = 0;
-    async function worker() {
+    async function workerLoop() {
+      let worker = null;
       while (next < queue.length) {
         const rel = queue[next++];
-        const result = await runTest(rel);
+        if (!worker) {
+          try {
+            worker = await createWorker();
+          } catch (err) {
+            failed++;
+            console.log('FAIL  воркер: ' + String(err && err.message || err));
+            return;
+          }
+        }
+        const result = await runInWorker(worker, rel);
+        if (result.dead) {
+          try { worker.child.kill('SIGKILL'); } catch (e) {}
+          worker = null;
+        }
         report(result);
       }
+      if (worker) {
+        try { worker.child.kill('SIGKILL'); } catch (e) {}
+      }
     }
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, workerLoop));
   }
 
   const totalSec = ((Date.now() - startedAt) / 1000).toFixed(1);
