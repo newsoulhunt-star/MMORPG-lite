@@ -153,9 +153,6 @@ invGrid.appendChild(btn);
 });
 } else {
 const questItems=[];
-if(state.quests&&state.quests.scroll&&state.quests.scroll.ready){
-questItems.push({id:'scroll',name:L('Древний свиток рун','Ancient Rune Scroll'),icon:'📜',desc:L('Отнесите Магистру Алдрику.','Take it to Magister Aldric.')});
-}
 if(questItems.length===0){
 invGrid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:0.68rem;text-align:center;padding:6px">'+L('Нет квестовых предметов.','No quest items.')+'</div>';
 }
@@ -228,7 +225,7 @@ function discardQuestItem(qid){
 showModal(L('Выбросить квестовый предмет?','Discard quest item?'),
 '<div>'+L('Вы уверены, что хотите выбросить квестовый предмет? Это может усложнить выполнение задания.','Are you sure you want to discard the quest item? This may make the quest harder to complete.')+'</div>',
 [
-{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{if(qid==='scroll'&&state.quests.scroll)state.quests.scroll.ready=false;saveState();renderAll();showToast(L('Квестовый предмет выброшен','Quest item discarded'))}},
+{label:L('Да, выбросить','Yes, discard'),danger:true,onClick:()=>{saveState();renderAll();showToast(L('Квестовый предмет выброшен','Quest item discarded'))}},
 {label:L('Отмена','Cancel'),onClick:()=>{}}
 ]);
 }

@@ -197,11 +197,17 @@ function getTradeSubtype(entry){
  }
  return 'other';
 }
+function getJewelrySetDef(item){
+ if(!item||typeof JEWELRY_CATALOG==='undefined')return null;
+ const grade=item.grade||'',tier=item.tier||'';
+ for(const g of JEWELRY_CATALOG){if(g.grade===grade&&g.tier===tier)return g}
+ return null;
+}
 function tradeCategoryLabel(cat){
  if(cat==='all')return L('Все','All');
  if(cat==='weapon')return L('Оружие','Weapon');
  if(cat==='armor')return L('Броня','Armor');
- if(cat==='jewelry')return L('Бижутерия','Jewelry');
+ if(cat==='jewelry')return L('Аксессуары','Accessories');
  if(cat==='consumables')return L('Расходники','Consumables');
  return L('Прочее','Other');
 }
@@ -229,6 +235,7 @@ function tradeSubtypeLabel(cat,sub){
   if(sub==='brooch')return L('Броши','Brooches');
   if(sub==='gem')return L('Камни','Gems');
   if(sub==='agathion')return L('Агатионы','Agathions');
+  if(sub==='bracelet2')return L('Браслеты (II)','Bracelets II');
   return sub;
  }
  if(cat==='consumables'){

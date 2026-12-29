@@ -22,6 +22,7 @@ if(legacyStoryChain){
  });
 }
 if(!hadQuests)state.quests=getDefaultQuests();
+delete state.quests.scroll;
 const dq=getDefaultQuests();
 Object.keys(state.quests).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(QUESTS,k))delete state.quests[k]});
 Object.keys(dq).forEach(k=>{

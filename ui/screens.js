@@ -7,7 +7,9 @@ const hpPct=p.maxHp>0?Math.max(0,Math.min(100,(curHp/p.maxHp)*100)):0;
 const xpPct=state.level>=MAX_LEVEL?100:Math.max(0,Math.min(100,(state.xp/xpNeeded(state.level))*100));
 const cls=getClassDef();
 const creditsEl=document.getElementById('hdr-credits');
-if(creditsEl)creditsEl.textContent=state.credits;
+if(creditsEl){creditsEl.textContent=typeof formatShortGold==='function'?formatShortGold(state.credits):String(state.credits);}
+const goldWrap=document.getElementById('hud-gold');
+if(goldWrap)goldWrap.title=L('Золото: ','Gold: ')+(typeof formatFullGold==='function'?formatFullGold(state.credits):String(state.credits));
 const lvlEl=document.getElementById('hdr-char-lvl');
 if(lvlEl)lvlEl.textContent=''+getPlayerLevel();
 const nameEl=document.getElementById('hud-name');
@@ -55,7 +57,7 @@ const questZoneOpen={};
 function resolveZoneQuestZoneId(qid,seen){
 const q=QUESTS[qid];
 if(!q)return null;
-if(qid.indexOf('story')===0||qid==='scroll')return null;
+if(qid.indexOf('story')===0)return null;
 if(q.zone&&isHuntZone(q.zone))return q.zone;
 if(q.goal&&q.goal.zone&&isHuntZone(q.goal.zone))return q.goal.zone;
 if(q.goal&&q.goal.enemyId){
@@ -298,12 +300,78 @@ if(!npc){el.innerHTML='';el.style.display='none';return;}
 el.style.display='flex';
 el.setAttribute('data-zone-npc',npc.id);
 const marker=getZoneQuestMarker(zone.id);
-el.innerHTML='<div class="npc-avatar-wrap"><div class="npc-avatar">'+npc.avatar+'</div>'+questMarkerHtml(marker,'npc-quest-badge')+'</div>'+
-'<div class="dialogue-box">'+
-'<div class="npc-name">'+L(npc.nameRu,npc.nameEn)+'</div>'+
-'<div class="npc-role">'+L(npc.roleRu,npc.roleEn)+'</div>'+
-'<div class="zone-npc-quote">'+L(npc.descRu,npc.descEn)+'</div>'+
-'</div>';
+el.innerHTML='';
+const chip=document.createElement('button');
+chip.type='button';
+chip.className='npc-chip zone-npc-chip';
+chip.setAttribute('data-zone-npc-chip',npc.id);
+chip.innerHTML='<span class="npc-avatar npc-chip-avatar">'+npc.avatar+'</span><span class="npc-chip-name">'+L(npc.nameRu,npc.nameEn)+'</span>'+(marker?questMarkerHtml(marker,'npc-quest-badge'):'')+'<span class="npc-chip-role">'+L(npc.roleRu,npc.roleEn)+'</span>';
+chip.onclick=function(){openNpcModal(npc.id)};
+el.appendChild(chip);
+}
+function findZoneNpcById(id){
+ if(typeof HUNT_ZONES!=='undefined'){
+  for(const zid of Object.keys(HUNT_ZONES)){
+   const z=HUNT_ZONES[zid];
+   const npc=z&&(z.npc||(typeof ZONE_NPCS!=='undefined'?ZONE_NPCS[z.id]:null));
+   if(npc&&npc.id===id)return {npc:npc,zone:z};
+  }
+ }
+ if(typeof ZONE_NPCS!=='undefined'){
+  for(const zid of Object.keys(ZONE_NPCS)){const npc=ZONE_NPCS[zid];if(npc&&npc.id===id)return {npc:npc,zone:typeof HUNT_ZONES!=='undefined'?HUNT_ZONES[zid]:null};}
+ }
+ return null;
+}
+function openNpcModal(id){
+ if(typeof showModal!=='function')return;
+ if(id==='myrta'){
+  const html='<div class="npc-modal-card"><div class="npc-modal-head"><span class="npc-modal-avatar">👩‍⚕️</span><div><div class="npc-modal-name">'+L('Знахарка Мирта','Healer Myrta')+'</div><div class="npc-modal-role">'+L('Таверна «Пепельный Очаг»','Ashen Hearth Tavern')+'</div></div></div><div class="npc-modal-quote">«'+L('Боль отступит, и платы я не возьму.','The pain will fade, and I will take no payment.')+'»</div></div>';
+  showModal(L('Знахарка Мирта','Healer Myrta'),html,[
+   {label:L('💊 Лечиться бесплатно','💊 Heal for free'),primary:true,onClick:()=>{if(typeof healAtTavern==='function')healAtTavern()}},
+   {label:L('Закрыть','Close'),onClick:()=>{}}
+  ],{className:'npc-modal-window'});
+  return;
+ }
+ if(id==='aldric'){
+  const canProf=typeof isProfessionUnlocked==='function'&&isProfessionUnlocked()&&!state.profession;
+  const canProf2=typeof isSecondProfessionUnlocked==='function'&&isSecondProfessionUnlocked()&&!state.profession2;
+  let html='<div class="npc-modal-card"><div class="npc-modal-head"><span class="npc-modal-avatar">🧙‍♂️</span><div><div class="npc-modal-name">'+L('Магистр Алдрик','Magister Aldric')+'</div><div class="npc-modal-role">'+L('Хранитель хроник','Keeper of Chronicles')+'</div></div></div><div class="npc-modal-quote">«'+L('Хранитель хроник. Все великие пути начинаются здесь.','Keeper of chronicles. All great paths begin here.')+'»</div>';
+  if(canProf||canProf2){
+   html+='<div class="npc-modal-prof-actions">';
+   if(canProf)html+='<button type="button" class="btn" id="npc-modal-prof-btn" onclick="showProfessionChoiceModal()">✨ '+L('Выбрать профессию','Choose profession')+'</button>';
+   if(canProf2)html+='<button type="button" class="btn" id="npc-modal-prof2-btn" onclick="showSecondProfessionChoiceModal()">🎯 '+L('Выбрать 2-ю профессию','Choose 2nd profession')+'</button>';
+   html+='</div>';
+  }
+  html+='<div class="npc-modal-subtitle">'+L('Задания','Quests')+'</div><div class="npc-modal-quests" id="npc-modal-quests"></div></div>';
+  showModal(L('Магистр Алдрик','Magister Aldric'),html,[{label:L('Закрыть','Close'),onClick:()=>{}}],{className:'npc-modal-window'});
+  fillNpcModalQuests('npc-modal-quests',getTavernQuestIds());
+  return;
+ }
+ const found=findZoneNpcById(id);
+ if(!found)return;
+ const npc=found.npc,zone=found.zone;
+ let html='<div class="npc-modal-card"><div class="npc-modal-head"><span class="npc-modal-avatar">'+(npc.avatar||'🧙')+'</span><div><div class="npc-modal-name">'+L(npc.nameRu,npc.nameEn)+'</div><div class="npc-modal-role">'+L(npc.roleRu,npc.roleEn)+'</div></div></div><div class="npc-modal-quote">'+L(npc.descRu,npc.descEn)+'</div>';
+ html+='<div class="npc-modal-subtitle">'+L('Задания зоны','Zone quests')+'</div><div class="npc-modal-quests" id="npc-modal-quests"></div></div>';
+ showModal(L(npc.nameRu,npc.nameEn),html,[{label:L('Закрыть','Close'),onClick:()=>{}}],{className:'npc-modal-window'});
+ if(zone)fillNpcModalQuests('npc-modal-quests',getZoneQuestIds(zone.id));
+ return;
+}
+function fillNpcModalQuests(containerId,qids){
+ const container=document.getElementById(containerId);
+ if(!container)return;
+ container.innerHTML='';
+ const visible=(qids||[]).filter(qid=>{
+  const st=state.quests[qid];
+  if(st&&st.status==='completed')return false;
+  return !isChainHidden(qid);
+ });
+ visible.forEach(qid=>{const card=buildQuestCard(qid);if(card)container.appendChild(card)});
+ if(!visible.length){
+  const empty=document.createElement('div');
+  empty.className='zone-quests-empty';
+  empty.textContent=L('Нет доступных заданий.','No available quests.');
+  container.appendChild(empty);
+ }
 }
 function renderZoneQuests(zone){
 const el=document.getElementById('forest-quests');

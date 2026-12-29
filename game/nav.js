@@ -49,7 +49,7 @@ renderAll();
 }
 function closeCharacter(){
 if(currentScreen!=='character')return;
-showScreen(characterReturnScreen||'city');
+showScreen('city');
 renderAll();
 }
 function openCodex(){

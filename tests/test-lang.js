@@ -13,17 +13,17 @@ const cyr=/[А-Яа-яЁё]/;
  assert(cyr.test(q('#screen-login').textContent) && q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('ВОЙТИ В МИР'),'экран входа на русском: бренд CROWN OF ASHES и кнопка ВОЙТИ В МИР');
  assert(!q('.login-hint')&&!q('#screen-login .login-label')&&$('login-user').getAttribute('placeholder')==='Логин'&&$('login-pass').getAttribute('placeholder')==='Пароль'&&$('login-user').getAttribute('aria-label')==='Логин'&&$('login-pass').getAttribute('aria-label')==='Пароль','русские плейсхолдеры Логин/Пароль и aria-label без текстовых меток и подсказки');
  assert(q('#screen-splash').textContent.includes('CROWN OF ASHES') && q('#screen-splash').textContent.includes('CHRONICLE I: NEW DAWN') && q('.splash-start-label').textContent==='НАЖМИТЕ, ЧТОБЫ НАЧАТЬ' && q('#screen-splash .splash-rune-ornament-svg'),'сплэш на русском: логотип, рунический орнамент и НАЖМИТЕ, ЧТОБЫ НАЧАТЬ');
- assert($('lang-fab').textContent==='RU' && $('btn-lang').textContent==='RU','кнопки языка показывают RU');
+ assert($('lang-fab').textContent==='RU' && $('btn-lang-combat').textContent==='RU','кнопки языка показывают RU');
  $('lang-fab').click();
  assert(w.eval('uiLang')==='en' && w.document.documentElement.lang==='en','клик по кнопке включает английский');
  assert(w.localStorage.getItem('old_city_lang')==='en','выбор языка сохранён в localStorage');
  assert(w.document.title==='Browser RPG — Ashengard'&&w.eval("RU_EN['Ашенгард']==='Ashengard'&&RU_EN['Старый Город']===undefined&&!Object.values(RU_EN).includes('Old City')"),'EN: заголовок Ashengard и обновлённый словарь без Old City');
  assert(w.eval('state.lang')==='en','язык синхронизирован с state.lang');
- assert($('lang-fab').textContent==='EN' && $('btn-lang').textContent==='EN','кнопки языка показывают EN');
+ assert($('lang-fab').textContent==='EN' && $('btn-lang-combat').textContent==='EN','кнопки языка показывают EN');
  assert(q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('CHRONICLE I: NEW DAWN') && q('#screen-login').textContent.includes('ENTER WORLD') && !cyr.test(q('#screen-login').textContent),'экран входа переведён на английский, бренд не меняется, ENTER WORLD без кириллицы');
  assert(q('#screen-splash').textContent.includes('TAP TO START') && q('.splash-start-label').textContent==='TAP TO START' && !cyr.test(q('#screen-splash').textContent),'сплэш на английском: TAP TO START без кириллицы');
  assert($('login-user').getAttribute('placeholder')==='Login'&&$('login-pass').getAttribute('placeholder')==='Password'&&$('login-user').getAttribute('aria-label')==='Login'&&$('login-pass').getAttribute('aria-label')==='Password','плейсхолдеры и aria-label логина/пароля переведены');
- $('btn-lang').click();
+ $('btn-lang-combat').click();
  assert(w.eval('uiLang')==='ru' && w.localStorage.getItem('old_city_lang')==='ru'&&w.document.title==='Браузерная РПГ — Ашенгард','повторный клик возвращает русский и заголовок Ашенгарда');
  assert(q('#screen-login').textContent.includes('CROWN OF ASHES') && q('#screen-login').textContent.includes('ВОЙТИ В МИР') && $('login-user').getAttribute('placeholder')==='Логин' && $('login-pass').getAttribute('placeholder')==='Пароль','русские тексты восстановлены');
  assert(q('#screen-splash').textContent.includes('НАЖМИТЕ, ЧТОБЫ НАЧАТЬ') && q('.splash-start-label').textContent==='НАЖМИТЕ, ЧТОБЫ НАЧАТЬ','русские тексты сплэша восстановлены');
@@ -51,7 +51,7 @@ const cyr=/[А-Яа-яЁё]/;
  for(const label of ['Town Square','Hunting Grounds','Tavern','Trade Quarter','Craft Quarter','Arena','Mine']){
   assert($('screen-city').textContent.includes(label),'карта города: '+label);
  }
- assert($('hdr-city').title==='You are in the city','подсказка кнопки города переведена');
+ assert($('hud-gold')&&/^Gold: /.test($('hud-gold').title),'подсказка золота HUD переведена');
  w.switchTab('tavern');
  assert(!cyr.test($('screen-tavern').textContent),'таверна без русских строк');
  for(const s of ['Ashen Hearth Tavern','Volunteer’s First Step','Volunteer, your path begins in the Dark Forest: defeat any three beasts. Set up your skill queue in the 4 auto-battle slots and remember manual defence and the ultimate in combat.']){
@@ -67,10 +67,13 @@ const cyr=/[А-Яа-яЁё]/;
  assert($('screen-trade').textContent.includes('Trade Quarter') && $('screen-trade').textContent.includes('Wonder Shop') && $('screen-trade').textContent.includes('Weapon Seller') && $('screen-trade').textContent.includes('Armor Seller'),'продавцы торгового квартала переведены');
  w.openShopVendor('wonder');
  assert(!cyr.test($('screen-shop').textContent),'лавка чудес без русских строк');
- assert($('shop-tabs').textContent.includes('Consumables') && $('shop-tabs').textContent.includes('Jewelry'),'категории-фильтры лавки чудес переведены');
- assert($('shop-grades').textContent.includes('All') && !cyr.test($('shop-grades').textContent),'фильтр грейдов лавки переведён');
+ assert($('shop-tabs').textContent.includes('Consumables') && $('shop-tabs').textContent.includes('Accessories') && !cyr.test($('shop-tabs').textContent),'категории-фильтры лавки чудес переведены');
+ const jewelryTab=q('#shop-tabs [data-filter-category="jewelry"]');
+ jewelryTab.click();
+ assert($('shop-subtypes').textContent.includes('Rings') && !cyr.test($('shop-subtypes').textContent),'подтипы аксессуаров переведены');
+ q('#shop-subtypes [data-filter-subtype="ring"]').click();
+ assert($('shop-grades').textContent.includes('NG') && !cyr.test($('shop-grades').textContent),'фильтр грейдов лавки переведён');
  $('shop-tabs').querySelector('[data-filter-category="consumables"]').click();
- assert($('shop-subtypes').textContent.includes('Scrolls') && !cyr.test($('shop-subtypes').textContent),'подтипы расходников переведены');
  const potionItem=q('#shop-grid .compact-item[data-offer-id="buy_potion"]');
  assert(potionItem && potionItem.getAttribute('aria-label').includes("Healer's Tonic") && !cyr.test(potionItem.textContent),'товар лавки переведён');
  potionItem.click();
@@ -116,10 +119,27 @@ const cyr=/[А-Яа-яЁё]/;
  assert(!cyr.test($('screen-craft').textContent) && $('screen-craft').textContent.includes('Craft Quarter') && $('screen-craft').textContent.includes('Crafter') && $('screen-craft').textContent.includes('Alchemist') && $('screen-craft').textContent.includes('Jeweler'),'ремесленный квартал переведён');
  for(const [npcId,npcName,recipeCount] of [['crafter','Master Garrett',39],['alchemist','Alchemist Vesta',0],['jeweler','Jeweler Lyra',38]]){
   w.openCraftNpc(npcId);
-  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('workshop-recipe-grid').children.length===recipeCount && $('workshop-materials').querySelectorAll('.mat-chip').length===5 && $('workshop-materials').textContent.includes('Rough Thread'),'ремесленник переведён: '+npcId);
+  assert(!cyr.test($('screen-workshop').textContent) && $('screen-workshop').textContent.includes(npcName) && $('workshop-materials').querySelectorAll('.mat-chip').length===5 && $('workshop-materials').textContent.includes('Rough Thread'),'ремесленник переведён: '+npcId);
   assert(!$('workshop-detail')&&!cyr.test($('screen-workshop').textContent),'мастерская без нижней панели и кириллицы: '+npcId);
-  if(recipeCount===0)assert($('workshop-recipe-grid').children.length===0,'пустой алхимик EN');
-  if(recipeCount>0)assert($('workshop-recipe-grid').children.length===recipeCount,'список рецептов EN: '+npcId);
+  if(npcId==='alchemist'){
+   assert($('workshop-categories').children.length===0&&$('workshop-recipe-grid').children.length===0,'пустой алхимик EN');
+  }else if(npcId==='crafter'){
+   assert(q('#workshop-categories').textContent.includes('Weapon')&&q('#workshop-categories').textContent.includes('Armor')&&!cyr.test($('workshop-categories').textContent),'категории крафтера EN');
+   q('#workshop-categories [data-filter-category="armor"]').click();
+   assert($('workshop-subtypes').textContent.includes('Light')&&!cyr.test($('workshop-subtypes').textContent),'типы брони EN');
+   q('#workshop-subtypes .filter-chip').click();
+   assert($('workshop-grades').textContent.includes('MYSTIC')&&!cyr.test($('workshop-grades').textContent),'грейды брони EN');
+   q('#workshop-grades [data-filter-grade="NG"]').click();
+   assert($('workshop-recipe-grid').querySelectorAll('.compact-item').length===5&&!cyr.test($('workshop-recipe-grid').textContent),'список рецептов EN: crafter');
+  }else{
+   assert(q('#workshop-categories').textContent.includes('Accessories')&&!cyr.test($('workshop-categories').textContent),'категория ювелира EN');
+   q('#workshop-categories [data-filter-category="jewelry"]').click();
+   assert($('workshop-subtypes').textContent.includes('Rings')&&!cyr.test($('workshop-subtypes').textContent),'подтипы ювелира EN');
+   q('#workshop-subtypes [data-filter-subtype="ring"]').click();
+   assert($('workshop-grades').textContent.includes('NG')&&!cyr.test($('workshop-grades').textContent),'грейды ювелира EN');
+   q('#workshop-grades [data-filter-grade="NG"]').click();
+   assert($('workshop-recipe-grid').querySelectorAll('.compact-item').length===1&&!cyr.test($('workshop-recipe-grid').textContent),'список рецептов EN: jeweler');
+  }
  }
  w.leaveWorkshop();
  assert(w.eval('currentScreen')==='craft' && !cyr.test($('screen-craft').textContent),'возврат в ремесленный квартал');

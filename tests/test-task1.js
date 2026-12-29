@@ -69,7 +69,7 @@ assert(w.document.querySelector('#tavern-quests [data-quest-id="story2"]')===nul
  assert(ev('state.quests.story1.status')==='active','story1 принят из диалога');
  assert(ev('isQuestUnlocked("story2")')===false,'story2 по-прежнему заблокирован');
  assert(ev('getQuestMarker("story1")')===null,'принятый story1 больше не показывает маркер !');
- assert(ev('getQuestMarker("scroll").symbol')==='!'&&$('quest-tracker-btn').classList.contains('pulse'),'пульс трекера горит из-за доступного нового scroll, а не активного story1');
+ assert(ev('hasAvailableQuest()')===false&&!$('quest-tracker-btn').classList.contains('pulse'),'после принятия story1 доступных квестов нет — пульс трекера не горит');
  assert(ev('checkQuestReady("story1")')===false,'story1 не готова до убийства зверя');
  w.setLang('en');
  assert(ev("tr('Разговор у очага')")==='Fireside Talk','EN: заголовок диалога');
@@ -90,11 +90,11 @@ w.eval('renderQuestTracker()');
  assert($('quest-tracker-panel').textContent.includes('Active quests')&&$('quest-tracker-panel').textContent.includes('Volunteer’s First Step'),'трекер EN показывает новый квест');
  w.closeModal();
  assert($('modal-backdrop').style.display==='none','модалка закрыта');
- assert(w.document.querySelectorAll('#tavern-quests .quest-actions .btn').length>=1,'кнопки квестов таверны на месте');
- assert([...w.document.querySelectorAll('#tavern-quests .quest-actions .btn')][0].textContent==='Accept','первая кнопка квеста — Accept');
+ const activeCard=w.document.querySelector('#tavern-quests [data-quest-id="story1"]');
+ assert(activeCard&&activeCard.textContent.includes('In progress')&&w.document.querySelectorAll('#tavern-quests .quest-actions .btn').length===0,'принятый story1 показан в таверне как In progress без кнопок');
  /* 4. Маркеры всех состояний, повторяемые квесты и стили трекера/свитка */
  w.setLang('ru');
- ev("state.quests.scroll.status='completed';state.quests.story1.ready=false;saveState();renderAll();");
+ ev("state.quests.story1.ready=false;saveState();renderAll();");
  assert(ev('getQuestMarker("story1")')===null&&ev('getQuestNodeMarker("tavern")')===null&&ev('hasAvailableQuest()')===false,'активный квест не показывает маркер ! и не считается доступным');
  const nodesNoQuest=[...w.document.querySelectorAll('#city-map-nodes .map-node')];
  assert(!nodesNoQuest[1].classList.contains('tavern-glow')&&!nodesNoQuest[1].querySelector('.node-badge'),'таверна без доступных новых квестов не светится и без маркера');

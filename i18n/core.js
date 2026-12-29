@@ -5,6 +5,7 @@ if(typeof MYSTIC_RECIPES!=='undefined')MYSTIC_RECIPES.forEach(r=>{if(r&&r.name&&
 if(typeof ENCHANT_SCROLLS!=='undefined')Object.keys(ENCHANT_SCROLLS).forEach(k=>{const d=ENCHANT_SCROLLS[k];if(d&&d.name&&d.nameEn)RU_EN[d.name]=d.nameEn;if(d&&d.desc&&d.descEn)RU_EN[d.desc]=d.descEn});
 if(typeof ENCHANT_CRYSTALS!=='undefined')Object.keys(ENCHANT_CRYSTALS).forEach(k=>{const d=ENCHANT_CRYSTALS[k];if(d&&d.name&&d.nameEn)RU_EN[d.name]=d.nameEn;if(d&&d.desc&&d.descEn)RU_EN[d.desc]=d.descEn});
 if(typeof SETS!=='undefined')Object.keys(SETS).forEach(id=>{const set=SETS[id];if(set&&set.name&&set.nameEn)RU_EN[set.name]=set.nameEn});
+if(typeof JEWELRY_CATALOG!=='undefined')JEWELRY_CATALOG.forEach(g=>{if(g&&g.name&&g.nameEn)RU_EN[g.name]=g.nameEn});
 if(typeof MATERIALS!=='undefined')Object.keys(MATERIALS).forEach(k=>{const m=MATERIALS[k];if(m&&m.name&&m.nameEn)RU_EN[m.name]=m.nameEn;if(m&&m.desc&&m.descEn)RU_EN[m.desc]=m.descEn});
 if(typeof CRAFTER_RECIPES!=='undefined')CRAFTER_RECIPES.concat(JEWELER_RECIPES,ALCHEMIST_RECIPES).forEach(r=>{if(r&&r.name&&r.nameEn)RU_EN[r.name]=r.nameEn;if(r&&r.desc&&r.descEn)RU_EN[r.desc]=r.descEn});
 if(typeof MYSTIC_SHOP_ITEMS!=='undefined')MYSTIC_SHOP_ITEMS.forEach(o=>{if(o&&o.name&&o.nameEn)RU_EN[o.name]=o.nameEn});

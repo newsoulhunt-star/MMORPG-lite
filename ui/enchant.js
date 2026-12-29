@@ -378,4 +378,6 @@ xpEl.textContent=state.level>=MAX_LEVEL?L('МАКС','MAX'):(state.xp+' / '+need
 renderDerivedStatsList(d);
 renderSkillsTab();
 renderInventoryTab();
+const goldFull=document.getElementById('char-gold-full');
+if(goldFull)goldFull.innerHTML=COIN_ICON+' '+L('Золото','Gold')+': '+(typeof formatFullGold==='function'?formatFullGold(state.credits||0):String(state.credits||0));
 }

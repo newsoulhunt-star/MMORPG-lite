@@ -23,10 +23,17 @@ login.classList.remove('auth-cinematic','auth-revealed');
 
 /* ============ HUD / HEADER ============ */
 function updateHud(){
-const cityBtn=document.getElementById('hdr-city');
-if(cityBtn){
-cityBtn.classList.toggle('current',currentScreen==='city');
-cityBtn.title=currentScreen==='city'?L('Вы в городе','You are in the city'):L('Вернуться в город','Return to the city');
+const settingsBtn=document.getElementById('btn-settings');
+if(settingsBtn){
+const label=L('Настройки','Settings');
+settingsBtn.title=label;
+settingsBtn.setAttribute('aria-label',label);
+}
+const fsBtn=document.getElementById('btn-fullscreen');
+if(fsBtn){
+const label=L('Полный экран','Fullscreen');
+fsBtn.title=label;
+fsBtn.setAttribute('aria-label',label);
 }
 const codexBtn=document.getElementById('btn-codex');
 if(codexBtn){

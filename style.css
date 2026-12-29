@@ -22,9 +22,10 @@ body{background:var(--bg);color:var(--text);line-height:1.35;overscroll-behavior
 /* ============ HUD (перестроен: без наложений) ============ */
 header{
 flex-shrink:0;position:sticky;top:0;z-index:50;
-display:flex;align-items:center;gap:5px;
+display:flex;align-items:center;gap:4px;
 background:var(--panel);border:1px solid var(--border);
-padding:3px 5px;border-radius:6px;margin-bottom:5px;flex-wrap:nowrap;min-width:0;
+padding:3px 4px;border-radius:6px;margin-bottom:5px;flex-wrap:nowrap;min-width:0;
+width:100%;max-width:100vw;box-sizing:border-box;overflow:hidden;
 }
 .hud-player{
 display:flex;align-items:stretch;gap:5px;align-self:stretch;
@@ -73,7 +74,7 @@ font-size:0.6rem;font-weight:bold;color:#fff;text-shadow:0 1px 1px #000,1px 1px 
 letter-spacing:.2px;pointer-events:none;line-height:1;
 }
 .hud-xp-text{font-size:0.7rem;letter-spacing:0;color:#fff6df}
-.hud-right{display:flex;align-items:center;gap:3px;margin-left:auto;flex-shrink:0;flex-wrap:nowrap}
+.hud-right{display:flex;align-items:center;gap:2px;margin-left:auto;flex-shrink:1;flex-wrap:nowrap;min-width:0}
 .lang-btn{font-weight:800;letter-spacing:.3px}
 .hud-btn.lang-btn{min-width:26px;padding:3px 4px;font-size:0.62rem;text-align:center}
 .lang-fab{display:none;position:fixed;top:10px;right:10px;z-index:180;background:var(--panel-light);color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:5px 8px;font-size:0.7rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -94,16 +95,20 @@ white-space:nowrap;-webkit-tap-highlight-color:transparent;
 .hud-reset:hover{color:#ff9b9b;border-color:#b54343}
 .hud-city{font-size:2.34rem;padding:6px 14px;line-height:1;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .hud-city.current{opacity:.5;cursor:default}
-.hud-settings{display:grid;grid-template-columns:29px 29px minmax(29px,max-content);grid-template-rows:26px 26px;gap:2px;align-items:center;justify-items:center;flex-shrink:0}
-.hud-settings .hud-btn{width:29px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0.84rem;line-height:1}
-.hud-settings .hud-btn.lang-btn{min-width:29px;padding:0;font-size:0.72rem;justify-self:end}
-.hud-settings .hud-reset{padding:0;font-size:0.84rem}
-.hud-settings .hud-gold{justify-self:end}
-.hud-gold{color:var(--accent);font-weight:bold;font-size:0.72rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;min-width:29px}
+.hud-settings{display:flex;align-items:center;gap:2px;flex-shrink:0;min-width:0;flex-wrap:nowrap}
+.hud-settings .hud-btn{width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;font-size:0.8rem;line-height:1}
+.hud-settings .hud-btn.lang-btn{min-width:26px;padding:0;font-size:0.68rem}
+.hud-settings .hud-reset{padding:0;font-size:0.8rem}
+.hud-settings .hud-gold{justify-self:auto}
+.hud-gold{color:var(--accent);font-weight:bold;font-size:0.7rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0;max-width:62px;overflow:hidden}
+.hud-gold #hdr-credits{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:430px){
- .hud-avatar{width:33px;font-size:1.45rem}
- .hud-player{max-width:250px;min-width:110px}
+ .hud-avatar{width:30px;font-size:1.45rem}
+ .hud-player{max-width:175px;min-width:110px;flex:1 1 150px}
  .hud-name{font-size:10px}
+ .hud-gold{max-width:50px;font-size:0.64rem}
+ .hud-settings .hud-btn{width:24px;height:24px;font-size:0.74rem}
+ .hud-codex{width:28px;height:44px;font-size:1rem}
 }
 body.in-combat header,body.in-creation header,body.in-auth header{display:none}
 /* ============ ПРЕЛОАДЕР: CROWN OF ASHES ============ */
@@ -1064,7 +1069,8 @@ transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0;box-shadow:2px 
 .compact-card.has-quest-badge .compact-card-head{padding-right:27px}
 /* задачи 1/4: квест-трекер — фиксированная панель, не распирает шапку и не создаёт горизонтальный скролл */
 #quest-tracker{position:relative;display:flex;align-items:center;gap:4px;flex-shrink:0}
-#quest-tracker .hud-btn{width:29px;height:26px;padding:0;font-size:0.84rem;line-height:1}
+#quest-tracker .hud-btn{width:26px;height:26px;padding:0;font-size:0.8rem;line-height:1}
+.hud-settings .hud-btn#btn-fullscreen{width:26px;height:26px}
 #quest-tracker-panel{position:fixed;top:50px;right:8px;left:auto;width:min(270px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(320px,45vh);overflow-x:hidden;overflow-y:auto;background:var(--panel);border:1px solid var(--accent);border-radius:7px;padding:7px 8px;font-size:0.68rem;box-shadow:0 8px 24px rgba(0,0,0,.65);z-index:70;overflow-wrap:anywhere;scrollbar-width:thin}
 #quest-tracker-panel .qt-title{font-weight:bold;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:4px;letter-spacing:.02em}
 #quest-tracker-panel .qt-row{display:flex;align-items:flex-start;gap:4px;padding:3px 0;min-width:0;border-bottom:1px solid rgba(74,66,56,.45)}
@@ -1360,7 +1366,7 @@ animation:coinGlint 2.6s ease-in-out infinite}
 .item-card-close:focus-visible,.item-card-btn:focus-visible,.item-card-inline-btn:focus-visible{outline:1px solid #c89d54;outline-offset:1px}
 
 /* ============ СПРАВОЧНИК (КОДЕКС) ============ */
-.hud-codex{width:34px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;font-size:1.15rem;line-height:1;flex-shrink:0}
+.hud-codex{width:28px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;font-size:1rem;line-height:1;flex-shrink:0}
 .hud-codex.current{border-color:var(--accent);color:var(--accent)}
 #screen-codex .card-body{overflow:hidden}
 .codex-body{display:flex;flex-direction:column;min-height:0}
@@ -1431,3 +1437,59 @@ animation:coinGlint 2.6s ease-in-out infinite}
 .codex-source-group{display:flex;flex-direction:column;gap:1px}
 .codex-source-head{font-size:0.57rem;font-weight:800;color:#d8c7a8}
 .codex-source-line{font-size:0.55rem;line-height:1.35;color:#b8ada0;overflow-wrap:anywhere}
+
+/* ============ REDESIGN: BACK BUTTONS / NPC CHIPS / SETTINGS / DRILL-DOWN ============ */
+.screen-back-btn{flex-shrink:0}
+.card-header .screen-back-btn{padding:3px 7px;font-size:0.64rem;white-space:nowrap}
+.npc-chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px;align-items:center}
+.npc-chip{display:inline-flex;align-items:center;gap:5px;position:relative;background:var(--panel-light);border:1px solid var(--border);border-radius:18px;padding:2px 9px 2px 2px;cursor:pointer;color:var(--text);font-size:0.68rem;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.npc-chip:hover,.npc-chip:focus-visible{border-color:var(--accent);outline:none}
+.npc-chip-avatar{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;background:#1a1714;border:1px solid var(--accent);border-radius:50%;font-size:0.95rem;flex-shrink:0}
+.npc-chip-name{font-weight:700;color:var(--accent);white-space:nowrap}
+.npc-chip-role{font-size:0.56rem;color:var(--muted);display:none}
+.npc-chip .npc-quest-badge{position:absolute;top:-5px;right:-3px;left:auto;transform:none}
+#forest-npc.npc-box{display:flex;gap:6px;align-items:center;margin-bottom:5px}
+.zone-npc-chip .npc-chip-role{display:inline;color:var(--muted)}
+.npc-modal-window{width:min(420px,calc(100vw - 20px))}
+.npc-modal-card{display:flex;flex-direction:column;gap:8px}
+.npc-modal-head{display:flex;align-items:center;gap:10px}
+.npc-modal-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.7rem;background:linear-gradient(180deg,#2b241c,#15120f);border:1px solid var(--accent);flex-shrink:0}
+.npc-modal-name{font-size:0.95rem;font-weight:800;color:var(--accent)}
+.npc-modal-role{font-size:0.62rem;color:var(--muted);margin-top:1px}
+.npc-modal-quote{font-family:'Cinzel','Cormorant Garamond',Georgia,serif;font-size:0.76rem;line-height:1.45;color:#e1cfae;border-left:2px solid var(--accent);padding:4px 8px;background:rgba(200,157,84,.06)}
+.npc-modal-subtitle{font-size:0.68rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.npc-modal-prof-actions{display:flex;flex-wrap:wrap;gap:6px}
+.npc-modal-quests{display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain}
+.char-footer{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:5px;margin-top:5px;flex-wrap:wrap}
+.char-gold-full{display:inline-flex;align-items:center;gap:4px;color:var(--gold);font-weight:800;font-size:0.72rem;white-space:nowrap}
+.settings-modal-window{width:min(420px,calc(100vw - 20px))}
+.settings-panel{display:flex;flex-direction:column;gap:8px}
+.settings-row{display:flex;flex-direction:column;gap:4px;padding:5px 6px;border:1px solid var(--l2-border-soft);border-radius:6px;background:rgba(0,0,0,.18)}
+.settings-row-head{display:flex;align-items:center;justify-content:space-between;font-size:0.66rem;font-weight:700;color:#d8c7a8}
+.settings-lang-switch{display:flex;gap:4px}
+.settings-choice,.settings-btn{background:var(--panel-light);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 8px;font-size:0.66rem;cursor:pointer;font-weight:700}
+.settings-choice.active{border-color:var(--accent);color:var(--accent);background:#332c22}
+.settings-btn{display:inline-flex;align-items:center;gap:4px;justify-content:center}
+.settings-btn.muted{color:#b08a8a}
+.settings-slider{width:100%;accent-color:var(--accent);height:18px}
+.settings-hint{font-size:0.56rem;color:var(--muted);text-align:center}
+.forest-note{font-family:'Cinzel','Cormorant Garamond',Georgia,serif;font-size:0.72rem;font-style:italic;line-height:1.5;color:#d9c18f;text-shadow:0 1px 2px rgba(0,0,0,.85);text-align:center;padding:7px 10px;margin-top:8px;border-top:1px solid rgba(200,157,84,.28);background:linear-gradient(180deg,rgba(200,157,84,.04),transparent);letter-spacing:.15px}
+.forest-note:empty{display:none}
+.drill-crumbs{display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;font-size:0.62rem;flex-shrink:0}
+.drill-back{padding:2px 7px}
+.drill-path{color:#d8c7a8;font-weight:700}
+.compact-grid.drill-groups{display:flex;flex-direction:column;gap:7px;overflow-y:auto;align-content:stretch}
+.drill-group{display:flex;flex-direction:column;gap:3px}
+.drill-group-title{font-size:0.64rem;font-weight:800;color:var(--accent);letter-spacing:.3px;border-bottom:1px solid rgba(200,157,84,.25);padding-bottom:2px}
+.compact-grid.drill-groups .drill-group>.compact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;overflow:visible}
+.codex-crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.62rem}
+.codex-drill-groups{display:flex;flex-direction:column;gap:8px}
+.codex-drill-group{display:flex;flex-direction:column;gap:3px}
+.codex-drill-group-title{font-size:0.66rem;font-weight:800;color:var(--accent);letter-spacing:.3px;border-bottom:1px solid rgba(200,157,84,.25);padding-bottom:2px}
+.codex-drill-group .codex-grid{overflow:visible}
+@media (max-width:412px){
+ .npc-modal-window,.settings-modal-window{width:calc(100vw - 16px)}
+ .char-footer{gap:4px}
+}
+
+@media (max-width:430px){.hud-codex{width:24px;height:24px;font-size:0.9rem}}

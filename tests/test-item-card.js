@@ -3,6 +3,12 @@ const {mountGame}=require('./lib/harness');
 const {readAppFile}=require('./lib/app-files');
 const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else console.log('ok -',m)};
 const cyr=/[А-Яа-яЁё]/;
+function openCraftRecipe(w,recipeId){
+ w.openCraftNpc('crafter');
+ const id=recipeId||w.eval('getCraftNpcRecipes("crafter")[0].id');
+ w.eval("(()=>{const r=getCraftNpcRecipes(craftNpc).find(x=>x.id==="+JSON.stringify(id)+");const it=getRecipeDisplayItem(r);const e={recipe:r,item:it};craftFilters={category:getTradeCategory(e),subtype:'all',grade:'all',armorType:'all'};if(craftFilters.category==='armor'){const t=getArmorType(it);craftFilters.armorType=(t==='heavy'?'heavy':((t==='magic'||t==='robe')?'magic':'light'));craftFilters.grade=it.grade||'NG';}else if(craftFilters.category==='jewelry'){craftFilters.subtype=getTradeSubtype(e);craftFilters.grade=it.grade||'NG';}else if(craftFilters.category==='weapon'){craftFilters.subtype=getTradeSubtype(e);craftFilters.grade='all';}renderWorkshop();})()");
+ return w.document.querySelector('.compact-item[data-recipe-id="'+id+'"]');
+}
 function newChar(w){
  w.goToLogin();
  w.document.getElementById('login-user').value='Card_'+Math.random();
@@ -152,12 +158,10 @@ function newChar(w){
  q('.item-card-btn[data-card-action="use_stack"]').click();
  assert($('modal-backdrop').style.display==='flex'&&$('modal-backdrop').classList.contains('enchant-modal-backdrop')&&q('.enchant-scroll-row').textContent.includes('в наличии: 3')&&$('modal-body').textContent.includes('Нет подходящей экипировки для этого свитка.')&&q('.enchant-action-btn').disabled,'[Использовать] у свитка открывает окно заточки с сообщением, если подходящих предметов нет');
  w.closeModal();
- ev("state.quests.scroll.ready=true;renderAll();");
  w.openCharacter();w.switchInvSubTab('quests');
- const qCell=q('#inv-grid .inv-cell');
- assert(qCell,'квестовый предмет доступен в инвентаре');
- qCell.click();
- assert(q('.item-card-name').textContent.includes('Древний свиток рун')&&q('.item-card-sub').textContent.includes('Квестовый предмет')&&qa('.item-card-btn').length===1&&qa('.item-card-btn')[0].textContent==='Закрыть','карточка квестового предмета с кнопкой [Закрыть]');
+ assert(!q('#inv-grid .inv-cell')&&$('inv-grid').textContent.includes('Нет квестовых предметов.'),'вкладка квестов пуста после удаления побочного квеста свитка');
+ w.showItemModal(null,{mode:'quest',questId:'story1'});
+ assert(q('.item-card-name').textContent.includes('Первый шаг добровольца')&&q('.item-card-sub').textContent.includes('Квестовый предмет')&&qa('.item-card-btn').length===1&&qa('.item-card-btn')[0].textContent==='Закрыть','карточка квестового предмета с кнопкой [Закрыть]');
  w.closeModal();
 
  // 2.5 Секция сета и полный бонус
@@ -218,7 +222,7 @@ function newChar(w){
  // Крафт: заблокировано, затем успешное создание
  w.openCraftNpc('crafter');
  const recipe=ev("getCraftNpcDef(craftNpc).recipes[0]");
- const recipeBtn=w.document.querySelector('.compact-item[data-recipe-id="'+recipe.id+'"]');
+ const recipeBtn=openCraftRecipe(w,recipe.id);
  recipeBtn.click();
  assert(q('.item-card-recipe')&&q('.item-card-recipe-costs').textContent.includes('Грубая нить')&&!q('.item-card-recipe-desc')&&!$('modal-body').textContent.includes('Создание Mid-предмета'),'карточка рецепта показывает стоимость материалов без текстового описания рецепта');
  btns=qa('.item-card-btn');
@@ -226,8 +230,7 @@ function newChar(w){
  q('.item-card-btn[data-card-action="close"]').click();
  assert($('modal-backdrop').style.display==='none','[Закрыть] закрывает карточку рецепта');
  ev("state.credits=9999;state.materials.mat_ng=2;const src=JSON.parse(JSON.stringify(NG_CATALOG["+JSON.stringify(recipe.sourceItemId)+"]));state.inventory.push(normalizeItem(src));renderAll();");
- w.openCraftNpc('crafter');
- w.document.querySelector('.compact-item[data-recipe-id="'+recipe.id+'"]').click();
+ openCraftRecipe(w,recipe.id).click();
  assert(!q('.item-card-btn[data-card-action="craft"]').disabled,'при наличии исходника, материалов и золота [Создать] активна');
  q('.item-card-btn[data-card-action="craft"]').click();
  assert($('modal-backdrop').style.display==='none'&&ev('state.materials.mat_ng')===0&&ev("state.inventory.some(i=>i.id==="+JSON.stringify(String(recipe.result))+")"),'[Создать] создаёт предмет, списывает материалы и закрывает карточку');
@@ -244,7 +247,7 @@ function newChar(w){
  const qa=s=>[...w.document.querySelectorAll(s)];
  newChar(w);
  ev("state.level=50;state.profession='knight';state.credits=500;validateState();");
- ev("state.inventory=[];state.equipped={};state.materials.mat_d=2;state.quests.scroll.ready=true;");
+ ev("state.inventory=[];state.equipped={};state.materials.mat_d=2;");
  ev("(function(){const src=NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1');const it=normalizeItem(JSON.parse(JSON.stringify(src)));it.uid='u_en';it.enchant=4;state.inventory.push(it);"+
   "const h=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='helmet'))));h.uid='eq_en';state.equipped.helmet=h;"+
   "const br=normalizeItem({id:'br_en',name:'Браслет',nameEn:'Bracelet',icon:'📿',slot:'bracelet',grade:'D',mDef:5,sockets:1});br.uid='t_br_en';state.equipped.bracelet=br;state.braceletSockets=[null];"+
@@ -272,10 +275,9 @@ function newChar(w){
  assert(q('.item-card-sub').textContent.includes('Material')&&q('.item-card-desc').textContent.includes('In stock: 2')&&q('.item-card-btn').textContent==='Sell','EN-материал: Material/In stock/Sell');
  w.closeModal();
  // квест
- w.openCharacter();w.switchInvSubTab('quests');
- q('#inv-grid .inv-cell').click();
+ w.showItemModal(null,{mode:'quest',questId:'story1'});
  assertEn('quest');
- assert(q('.item-card-name').textContent==='Ancient Rune Scroll'&&q('.item-card-btn').textContent==='Close','EN-квестовый предмет');
+ assert(q('.item-card-name').textContent==='🏹 Volunteer’s First Step'&&q('.item-card-btn').textContent==='Close','EN-квестовый предмет');
  w.closeModal();
  // расходник и свиток
  w.openCharacter();w.switchInvSubTab('gear');
@@ -311,8 +313,7 @@ function newChar(w){
  assertEn('shop scroll');
  w.closeModal();
  // крафт
- w.openCraftNpc('crafter');
- w.document.querySelector('.compact-item[data-recipe-id]').click();
+ openCraftRecipe(w).click();
  assertEn('craft');
  assert(q('.item-card-btn[data-card-action="craft"]').textContent==='Craft'&&q('.item-card-btn[data-card-action="close"]').textContent==='Close'&&q('.item-card-price').textContent.includes('Sale price'),'EN-крафт: Craft/Close/Sale price');
  w.closeModal();
@@ -338,7 +339,7 @@ function newChar(w){
  const qa=s=>[...w.document.querySelectorAll(s)];
  newChar(w);
  ev("state.level=50;state.profession='knight';state.credits=500;validateState();");
- ev("state.inventory=[];state.equipped={};state.materials={};state.materials.mat_d=2;state.quests.scroll.ready=true;");
+ ev("state.inventory=[];state.equipped={};state.materials={};state.materials.mat_d=2;");
  ev("(function(){const src=NG_ITEMS.find(i=>i.grade==='D'&&i.tier==='low'&&i.slot==='weapon1');const it=normalizeItem(JSON.parse(JSON.stringify(src)));it.uid='u_slot';it.enchant=4;state.inventory.push(it);"+
   "state.inventory.push(makeStackItem('scroll_d_weapon',3));"+
   "const h=normalizeItem(JSON.parse(JSON.stringify(NG_ITEMS.find(i=>i.grade==='C'&&i.tier==='low'&&i.slot==='helmet'))));h.uid='eq_slot';h.enchant=2;state.equipped.helmet=h;})();validateState();renderAll();");
@@ -365,20 +366,18 @@ function newChar(w){
  assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по материалу открывает карточку предмета');
  w.closeModal();
  w.switchInvSubTab('quests');
- const questCell=q('#inv-grid .inv-cell');
- assert(questCell.querySelector('.inv-icon')&&!questCell.querySelector('.grade-badge')&&!questCell.querySelector('.icon-ench-badge'),'инвентарь (квесты): иконка в едином слоте без лишних плашек');
- questCell.click();
- assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по квестовому предмету открывает карточку');
- w.closeModal();
+ assert(!q('#inv-grid .inv-cell')&&$('inv-grid').textContent.includes('Нет квестовых предметов.'),'инвентарь (квесты): пустая вкладка после удаления квеста свитка');
  // Лавка и крафт
  w.openShopVendor('armor');
+ w.document.querySelector('#shop-tabs [data-filter-category="armor"]').click();
+ w.document.querySelector('#shop-subtypes .filter-chip').click();
+ w.document.querySelector('#shop-grades [data-filter-grade="NG"]').click();
  const shopCell=q('#shop-grid .compact-item');
  assert(shopCell.querySelector('.icon-grade-wrap .grade-badge')&&shopCell.querySelector('.ci-bottom.ci-price .coin-icon')&&!shopCell.querySelector('.ci-name')&&!/[А-Яа-яЁё]/.test(shopCell.querySelector('.ci-bottom').textContent.replace(/[^0-9 ]/g,'')),'лавка: ячейка — иконка с грейдом и нижняя плашка цены без названия');
  shopCell.click();
  assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по товару лавки открывает карточку предмета');
  w.closeModal();
- w.openCraftNpc('crafter');
- const craftCell=q('#workshop-recipe-grid .compact-item');
+ const craftCell=openCraftRecipe(w);
  assert(craftCell.querySelector('.icon-grade-wrap .grade-badge')&&craftCell.querySelector('.ci-bottom.ci-craft')&&!craftCell.querySelector('.ci-name'),'крафт: ячейка — иконка с грейдом и нижняя плашка статуса крафта без названия');
  craftCell.click();
  assert($('modal-backdrop').style.display==='flex'&&q('.item-card'),'клик по рецепту крафта открывает карточку предмета');

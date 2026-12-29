@@ -252,7 +252,7 @@ function newChar(w){
  assert(ev("enchantItem({id:'scroll_d_weapon',slot:'scroll',count:1}).reason")==='invalid','свиток/неэкипировка не затачивается как предмет');
 
  /* 6. Свитки в квестах, магазине и дропе */
- assert(ev('Object.keys(QUESTS).length')===69,'количество квестов 69 (6 сюжетных + 1 побочный + 62 зонных)');
+ assert(ev('Object.keys(QUESTS).length')===68,'количество квестов 68 (6 сюжетных + 62 зонных)');
  const qScrolls=ev(`(function(){const out=[];Object.keys(QUESTS).forEach(qid=>{const sc=QUESTS[qid].reward&&QUESTS[qid].reward.scrolls;if(!Array.isArray(sc))return;sc.forEach(e=>out.push({qid,id:e.id,min:e.min,max:e.max,valid:isStackDefId(e.id)}))});return out})()`);
  assert(qScrolls.length>=40&&qScrolls.every(x=>x.valid&&x.min>=1&&x.max>=x.min),'награды квестов содержат валидные свитки заточки (партии)');
  assert(['gnoll4','gnoll_rep','ruins4','mines4','bay4','bay_rep','ash4','ash_rep','dragon4','dragon_rep','temple4','frost4','cathedral4','sky4','halls4','halls5','halls_rep'].every(q=>qScrolls.some(x=>x.qid===q)),'сложные/повторяемые квесты зон дают свитки');

@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Ашенгард</title>
-<link rel="stylesheet" href="./style.css?v=67">
+<link rel="stylesheet" href="./style.css?v=68">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -284,17 +284,14 @@
 </span>
 </div>
 <div class="hud-right">
-<button class="hud-btn hud-city" id="hdr-city" onclick="handleHudCity()" title="Вернуться в город">🏰</button>
 <div class="hud-settings" id="hud-settings">
+<button class="hud-btn hud-settings-btn" id="btn-settings" type="button" onclick="openSettingsModal()" title="Настройки" aria-label="Настройки">⚙️</button>
 <button class="hud-btn hud-fs" id="btn-fullscreen" type="button" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
-<button class="hud-btn" id="btn-mute" onclick="toggleMute()" title="Звук">🔊</button>
-<button class="hud-btn lang-btn" id="btn-lang" type="button" onclick="toggleLang()" title="Язык / Language">RU</button>
-<button class="hud-btn hud-reset" id="hdr-reset" onclick="confirmResetProgress()" title="Сбросить прогресс (тест)">♻</button>
 <div id="quest-tracker" class="quest-tracker">
 <button id="quest-tracker-btn" class="hud-btn" onclick="toggleQuestTracker()" title="Квест-трекер / Quest tracker">📜</button>
 <div id="quest-tracker-panel" class="quest-tracker-panel" style="display:none"></div>
 </div>
-<span class="hud-gold"><span class="coin-icon" aria-hidden="true"></span> <span id="hdr-credits">4031</span></span>
+<span class="hud-gold" id="hud-gold" title=""><span class="coin-icon" aria-hidden="true"></span> <span id="hdr-credits">0</span></span>
 </div>
 <button class="hud-btn hud-codex" id="btn-codex" onclick="openCodex()" title="Справочник" aria-label="Справочник">📖</button>
 </div>
@@ -336,35 +333,23 @@
 </section>
 <section id="screen-tavern" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">🍺 Таверна «Пепельный Очаг»</span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title">🍺 Таверна «Пепельный Очаг»</span></div>
 <div class="card-body">
-<div class="npc-box" style="margin-bottom:8px">
-<div class="npc-avatar">👩‍⚕️</div>
-<div class="dialogue-box">
-<div class="npc-name">Знахарка Мирта</div>
-<div class="npc-role">«Боль отступит, и платы я не возьму.»</div>
-<button class="btn" onclick="healAtTavern()">💊 Лечиться бесплатно</button>
+<div class="npc-chip-row" id="tavern-npc-chips">
+<button type="button" class="npc-chip" id="tavern-npc-myrta" onclick="openNpcModal('myrta')"><span class="npc-chip-avatar">👩‍⚕️</span><span class="npc-chip-name">Знахарка Мирта</span></button>
+<button type="button" class="npc-chip" id="tavern-npc-aldric" onclick="openNpcModal('aldric')"><span class="npc-chip-avatar">🧙‍♂️</span><span class="npc-chip-name">Магистр Алдрик</span><span id="npc-quest-badge-aldric" class="npc-quest-badge" style="display:none">!</span></button>
 </div>
-</div>
-<div class="npc-box">
-<div class="npc-avatar-wrap">
-<div class="npc-avatar">🧙‍♂️</div>
-<span id="npc-quest-badge-aldric" class="npc-quest-badge" style="display:none">!</span>
-</div>
-<div class="dialogue-box">
-<div class="npc-name">Магистр Алдрик</div>
-<div class="npc-role">«Хранитель хроник. Все великие пути начинаются здесь.»</div>
-<div id="tavern-quests"></div>
+<div class="tavern-quests" id="tavern-quests"></div>
+<div class="npc-quest-actions">
 <button class="btn" id="btn-profession-choice" type="button" onclick="showProfessionChoiceModal()" style="display:none;margin-top:4px">✨ Выбрать профессию</button>
 <button class="btn" id="btn-profession2-choice" type="button" onclick="showSecondProfessionChoiceModal()" style="display:none;margin-top:4px">🎯 Выбрать 2-ю профессию</button>
-</div>
 </div>
 </div>
 </div>
 </section>
 <section id="screen-trade" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title" id="trade-title"></span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title" id="trade-title"></span></div>
 <div class="card-body">
 <div id="trade-vendors" class="compact-cards cols-3"></div>
 </div>
@@ -381,6 +366,7 @@
 <div class="vendor-info-name" id="shop-vendor-info-name"></div>
 <div class="vendor-info-desc" id="shop-vendor-info-desc"></div>
 </div>
+<div class="drill-crumbs" id="shop-crumbs"></div>
 <div class="trade-filters" id="shop-filters">
 <div class="trade-filter-row" id="shop-tabs"></div>
 <div class="trade-filter-row" id="shop-subtypes"></div>
@@ -392,7 +378,7 @@
 </section>
 <section id="screen-hunt" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title" id="hunt-title"></span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title" id="hunt-title"></span></div>
 <div class="card-body">
 <div class="forest-note" id="hunt-note"></div>
 <div class="compact-cards" id="hunt-zone-list"></div>
@@ -403,16 +389,16 @@
 <div class="card">
 <div class="card-header"><span class="card-title" id="forest-title"></span><button class="btn-secondary" id="forest-back-btn" onclick="leaveHuntZone()"></button></div>
 <div class="card-body">
-<div class="forest-note" id="forest-note"></div>
 <div id="forest-npc" class="npc-box zone-npc-box"></div>
 <div id="forest-quests" class="zone-quests" data-zone-quests=""></div>
 <div class="compact-cards" id="forest-enemy-list"></div>
+<div class="forest-note" id="forest-note"></div>
 </div>
 </div>
 </section>
 <section id="screen-arena" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">⚔ Бойцовская Арена</span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title">⚔ Бойцовская Арена</span></div>
 <div class="card-body">
 <div class="arena-2v2-box">
 <div><strong>⚔ Тестовый бой 2 на 2</strong><small>Вы и наёмник против двух стражников</small></div>
@@ -424,7 +410,7 @@
 </section>
 <section id="screen-craft" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title" id="craft-title"></span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title" id="craft-title"></span></div>
 <div class="card-body">
 <div id="craft-quarter-npcs" class="compact-cards cols-3"></div>
 </div>
@@ -432,7 +418,7 @@
 </section>
 <section id="screen-mine" class="screen">
 <div class="card">
-<div class="card-header"><span class="card-title">⛏ Шахта</span></div>
+<div class="card-header"><button class="btn-secondary screen-back-btn" onclick="switchTab('city')">← Ашенгард</button><span class="card-title">⛏ Шахта</span></div>
 <div class="card-body">
 <div class="skills-info" id="mine-skill-info">Навык «Добыча руды»: <strong>ур. 10</strong> • Опыт: <strong>0 / МАКС</strong></div>
 <div class="compact-cards cols-3" id="mine-ore-list"></div>
@@ -451,6 +437,7 @@
 <div class="vendor-info-desc" id="workshop-vendor-info-desc"></div>
 </div>
 <div class="materials-strip" id="workshop-materials"></div>
+<div class="drill-crumbs" id="workshop-crumbs"></div>
 <div class="trade-filters" id="workshop-filters">
 <div class="trade-filter-row" id="workshop-categories"></div>
 <div class="trade-filter-row" id="workshop-subtypes"></div>
@@ -514,6 +501,7 @@
 </div>
 </div>
 </div>
+<div class="char-footer"><button class="btn-secondary screen-back-btn" onclick="closeCharacter()">← Ашенгард</button><span class="char-gold-full" id="char-gold-full"></span></div>
 </div>
 </section>
 <section id="screen-codex" class="screen">
@@ -597,19 +585,19 @@
 <script src="./data.js?v=66"></script>
 <script src="./data/items.js?v=66"></script>
 <script src="./data/mobs.js?v=66"></script>
-<script src="./data/quests.js?v=66"></script>
+<script src="./data/quests.js?v=67"></script>
 <script src="./data/dialogues.js"></script>
-<script src="./i18n/base.js?v=66"></script>
+<script src="./i18n/base.js?v=67"></script>
 <script src="./i18n/zones.js?v=57"></script>
 <script src="./i18n/late.js"></script>
-<script src="./i18n/core.js?v=67"></script>
+<script src="./i18n/core.js?v=68"></script>
 <script src="./state/core.js?v=66"></script>
-<script src="./state/items.js?v=66"></script>
-<script src="./state/validate.js?v=66"></script>
+<script src="./state/items.js?v=67"></script>
+<script src="./state/validate.js?v=67"></script>
 <script src="./state/derived.js?v=66"></script>
 <script src="./state/describe.js?v=66"></script>
-<script src="./state/init.js?v=67"></script>
-<script src="./sound/audio.js?v=68"></script>
+<script src="./state/init.js?v=68"></script>
+<script src="./sound/audio.js?v=69"></script>
 <script src="./sound/combat-fx.js?v=68"></script>
 <script src="./combat/core.js"></script>
 <script src="./combat/abilities.js"></script>
@@ -619,21 +607,21 @@
 <script src="./combat/offline.js"></script>
 <script src="./combat/end.js?v=62"></script>
 <script src="./combat/boss.js"></script>
-<script src="./ui/feedback.js?v=68"></script>
-<script src="./ui/hud.js?v=67"></script>
-<script src="./ui/inventory.js?v=66"></script>
-<script src="./ui/doll.js?v=66"></script>
-<script src="./ui/screens.js?v=57"></script>
-<script src="./ui/trade.js?v=66"></script>
-<script src="./ui/character.js"></script>
-<script src="./ui/enchant.js?v=66"></script>
+<script src="./ui/feedback.js?v=69"></script>
+<script src="./ui/hud.js?v=68"></script>
+<script src="./ui/inventory.js?v=67"></script>
+<script src="./ui/doll.js?v=67"></script>
+<script src="./ui/screens.js?v=58"></script>
+<script src="./ui/trade.js?v=67"></script>
+<script src="./ui/character.js?v=67"></script>
+<script src="./ui/enchant.js?v=67"></script>
 <script src="./ui/offline.js?v=67"></script>
-<script src="./ui/codex.js?v=67"></script>
-<script src="./game/nav.js?v=67"></script>
+<script src="./ui/codex.js?v=68"></script>
+<script src="./game/nav.js?v=68"></script>
 <script src="./game/skills.js"></script>
 <script src="./game/quests.js?v=66"></script>
-<script src="./game/economy.js?v=66"></script>
-<script src="./game/actions.js?v=66"></script>
+<script src="./game/economy.js?v=67"></script>
+<script src="./game/actions.js?v=67"></script>
 <script src="./game/session.js?v=67"></script>
 <script src="./game/pwa.js"></script>
 <script>

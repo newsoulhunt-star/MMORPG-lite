@@ -241,9 +241,10 @@ if(mode==='material'){
  data.buttons=count>0?[{action:'sell_mat',label:L('Продать','Sell'),primary:true}]:[{action:'close',label:L('Закрыть','Close'),primary:true}];
  handlers.sell_mat=()=>sellMaterial(opts.matId,1);
 } else if(mode==='quest'){
- const qid=opts.questId||'scroll';
- const q=qid==='scroll'
-  ?{id:'scroll',name:L('Древний свиток рун','Ancient Rune Scroll'),icon:'📜',desc:L('Отнесите Магистру Алдрику.','Take it to Magister Aldric.')}
+ const qid=opts.questId||'';
+ const qDef=QUESTS[qid];
+ const q=qDef
+  ?{id:qid,name:qDef.name,icon:'📜',desc:qDef.desc||''}
   :{id:qid,name:qid,icon:'📜',desc:''};
  cardItem={id:q.id,name:q.name,nameEn:q.name,icon:q.icon,slot:'quest',desc:q.desc,descEn:q.desc};
  const descLines=itemCardDescLines(cardItem,lang).slice();
@@ -308,7 +309,7 @@ if(mode==='material'){
   sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon')+' '+escapeItemHtml(itemCardLocalizedName(src)):escapeItemHtml(recipe.sourceItemId))+': '+have+'/1</span>';
  }
  const goldCost=getRecipeGold(recipe);
- const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(state.credits||0)+'/'+goldCost+'</span>':'';
+ const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(typeof formatFullGold==='function'?formatFullGold(state.credits||0):String(state.credits||0))+'/'+formatFullGold(goldCost)+'</span>':'';
  let reason='';
  if(recipe.sourceItemId&&countRecipeSource(recipe)<1)reason=L('Нужен исходный предмет','Source item required');
  else if((state.credits||0)<getRecipeGold(recipe))reason=L('Недостаточно золота','Not enough gold');

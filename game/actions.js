@@ -60,13 +60,13 @@ function openShopVendor(vendorId){
  shopVendor=v;shopSelectedOffer=null;
  const def=SHOP_VENDORS[v];
  shopTab=def&&def.tabs&&def.tabs[0]?def.tabs[0].id:'';
- shopFilters={category:'all',subtype:'all',grade:'all'};
+ shopFilters={category:'all',subtype:'all',grade:'all',armorType:'all'};
  showScreen('shop');
  renderShop();
 }
 function leaveShop(){
  shopSelectedOffer=null;
- shopFilters={category:'all',subtype:'all',grade:'all'};
+ shopFilters={category:'all',subtype:'all',grade:'all',armorType:'all'};
  enterCityLocation('trade');
 }
 function switchShopTab(tabId){
@@ -77,11 +77,11 @@ function switchShopTab(tabId){
  const isCategory=pool.some(o=>getTradeCategory(o)===tabId);
  const subEntry=pool.find(o=>getTradeSubtype(o)===tabId);
  if(isCategory){
-  shopFilters.category=tabId;shopFilters.subtype='all';
+  shopFilters.category=tabId;shopFilters.subtype='all';shopFilters.armorType='all';
  }else if(subEntry){
-  shopFilters.category=getTradeCategory(subEntry);shopFilters.subtype=tabId;
+  shopFilters.category=getTradeCategory(subEntry);shopFilters.subtype=tabId;shopFilters.armorType='all';
  }else{
-  shopFilters.category='all';shopFilters.subtype='all';
+  shopFilters.category='all';shopFilters.subtype='all';shopFilters.armorType='all';
  }
  shopFilters.grade='all';
  renderShop();
@@ -90,13 +90,13 @@ function getCraftNpcDef(npcId){return CRAFT_NPCS[npcId]||CRAFT_NPCS.crafter}
 function openCraftNpc(npcId){
 if(!CRAFT_NPCS[npcId])return;
 craftNpc=npcId;craftRecipeSelected=null;
-craftFilters={category:'all',subtype:'all',grade:'all'};
+craftFilters={category:'all',subtype:'all',grade:'all',armorType:'all'};
 showScreen('workshop');
 renderWorkshop();
 }
 function leaveWorkshop(){
 craftRecipeSelected=null;
-craftFilters={category:'all',subtype:'all',grade:'all'};
+craftFilters={category:'all',subtype:'all',grade:'all',armorType:'all'};
 enterCityLocation('craft');
 }
 function openHuntZone(zoneId){

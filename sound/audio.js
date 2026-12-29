@@ -1,11 +1,64 @@
 /* sound/audio.js — WebAudio-эффекты, музыка входа/города и выбор боевого звука. */
 let audioCtx=null;
 const MUTE_KEY='old_city_muted';
+const VOLUME_KEY='old_city_volumes';
 let soundMuted=false;
+let musicVolume=100,sfxVolume=100,notifyVolume=100;
 try{
 soundMuted=localStorage.getItem(MUTE_KEY)==='1';
 if(localStorage.getItem('rpg_muted')!==null)localStorage.removeItem('rpg_muted');
+const rawVol=localStorage.getItem(VOLUME_KEY);
+if(rawVol){
+ const v=JSON.parse(rawVol);
+ if(v&&typeof v==='object'){
+  const clamp=x=>Math.max(0,Math.min(100,Math.round(Number(x)||0)));
+  if(typeof v.musicVolume==='number')musicVolume=clamp(v.musicVolume);
+  if(typeof v.sfxVolume==='number')sfxVolume=clamp(v.sfxVolume);
+  if(typeof v.notifyVolume==='number')notifyVolume=clamp(v.notifyVolume);
+ }
+}
 }catch(e){}
+function saveVolumes(){
+ try{localStorage.setItem(VOLUME_KEY,JSON.stringify({musicVolume:musicVolume,sfxVolume:sfxVolume,notifyVolume:notifyVolume}))}catch(e){}
+}
+function applyMusicVolume(){
+ const me=Math.max(0,Math.min(100,musicVolume))/100;
+ if(menuMusicAudio){try{menuMusicAudio.volume=MENU_MUSIC_VOLUME*me}catch(e){}}
+ if(cityMusicAudio){try{cityMusicAudio.volume=CITY_MUSIC_VOLUME*me}catch(e){}}
+}
+function setMusicVolume(v){
+ musicVolume=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+ saveVolumes();applyMusicVolume();
+}
+function setSfxVolume(v){
+ sfxVolume=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+ saveVolumes();
+}
+function setNotifyVolume(v){
+ notifyVolume=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+ saveVolumes();
+}
+function getMusicVolume(){return musicVolume}
+function getSfxVolume(){return sfxVolume}
+function getNotifyVolume(){return notifyVolume}
+function playNotifySound(){
+ if(soundMuted||notifyVolume<=0)return;
+ initAudio();
+ if(!audioCtx)return;
+ ensureAudioOnGesture();
+ try{
+  const now=audioCtx.currentTime;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  osc.type='sine';
+  osc.frequency.setValueAtTime(760,now);
+  osc.frequency.exponentialRampToValueAtTime(980,now+0.07);
+  gain.gain.setValueAtTime(0.05*(notifyVolume/100),now);
+  gain.gain.exponentialRampToValueAtTime(0.001,now+0.13);
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  osc.start(now);osc.stop(now+0.14);
+ }catch(e){}
+}
 function initAudio(){
 if(audioCtx)return;
 try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){audioCtx=null}
@@ -31,23 +84,28 @@ if(!soundMuted)showToast(L('Звук включён','Sound on'));
 else showToast(L('Звук выключен','Sound off'));
 }
 function updateMuteIcon(){
-['btn-mute','btn-mute-auth'].forEach(id=>{
+['btn-mute','btn-mute-auth','btn-mute-settings'].forEach(id=>{
 const btn=document.getElementById(id);
 if(btn){
 btn.textContent=soundMuted?'🔇':'🔊';
 btn.classList.toggle('muted',soundMuted);
 }
 });
+const sbtn=document.getElementById('settings-mute-toggle');
+if(sbtn){
+sbtn.textContent=soundMuted?'🔇 '+L('Выкл','Off'):'🔊 '+L('Вкл','On');
+sbtn.classList.toggle('muted',soundMuted);
+}
 }
 function playTone(freq,dur,type,vol){
-if(soundMuted||!audioCtx)return;
+if(soundMuted||!audioCtx||sfxVolume<=0)return;
 try{
 const now=audioCtx.currentTime;
 const osc=audioCtx.createOscillator();
 const gain=audioCtx.createGain();
 osc.type=type||'sine';
 osc.frequency.setValueAtTime(freq,now);
-gain.gain.setValueAtTime(vol||0.1,now);
+gain.gain.setValueAtTime((vol||0.1)*(sfxVolume/100),now);
 gain.gain.exponentialRampToValueAtTime(0.001,now+dur);
 osc.connect(gain);
 gain.connect(audioCtx.destination);
@@ -56,7 +114,7 @@ osc.stop(now+dur);
 }catch(e){}
 }
 function playNoise(dur,freqStart,freqEnd,vol){
-if(soundMuted||!audioCtx)return;
+if(soundMuted||!audioCtx||sfxVolume<=0)return;
 try{
 const now=audioCtx.currentTime;
 const bufferSize=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
@@ -70,7 +128,7 @@ filter.type='bandpass';
 filter.frequency.setValueAtTime(freqStart,now);
 filter.frequency.exponentialRampToValueAtTime(freqEnd,now+dur);
 const gain=audioCtx.createGain();
-gain.gain.setValueAtTime(vol||0.1,now);
+gain.gain.setValueAtTime((vol||0.1)*(sfxVolume/100),now);
 gain.gain.exponentialRampToValueAtTime(0.001,now+dur);
 source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);
 source.start(now);source.stop(now+dur);
@@ -88,7 +146,7 @@ try{
 menuMusicAudio=new Audio(MENU_MUSIC_SRC);
 menuMusicAudio.loop=true;
 menuMusicAudio.preload='auto';
-menuMusicAudio.volume=MENU_MUSIC_VOLUME;
+menuMusicAudio.volume=MENU_MUSIC_VOLUME*(musicVolume/100);
 }catch(e){menuMusicAudio=null}
 return menuMusicAudio;
 }
@@ -100,7 +158,7 @@ if(soundMuted||isStoredMuted())return null;
 const a=getMenuMusicAudio();if(!a)return null;
 try{
 a.muted=false;
-a.volume=MENU_MUSIC_VOLUME;
+a.volume=MENU_MUSIC_VOLUME*(musicVolume/100);
 if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
 }catch(e){}
 return a;
@@ -126,7 +184,7 @@ try{
 cityMusicAudio=new Audio(CITY_MUSIC_SRC);
 cityMusicAudio.loop=true;
 cityMusicAudio.preload='auto';
-cityMusicAudio.volume=CITY_MUSIC_VOLUME;
+cityMusicAudio.volume=CITY_MUSIC_VOLUME*(musicVolume/100);
 cityMusicAudio.onerror=()=>{cityMusicError=true;cityMusicAudio=null};
 }catch(e){cityMusicError=true;cityMusicAudio=null}
 return cityMusicAudio;
@@ -135,7 +193,7 @@ function startCityMusic(){
 if(soundMuted||!isCityMusicScreen())return;
 const a=getCityMusicAudio();if(!a)return;
 try{
-a.volume=CITY_MUSIC_VOLUME;
+a.volume=CITY_MUSIC_VOLUME*(musicVolume/100);
 if(a.paused){const p=a.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
 }catch(e){}
 }

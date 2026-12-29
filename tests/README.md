@@ -1,6 +1,6 @@
 # Тесты проекта
 
-- Полный прогон: `npm test` (`node tests/run-all.js`) — инварианты (`doctor.js`) + 43 синтаксические проверки (42 скрипта из `index.html` + `sw.js`) + 21 тест (20 jsdom-сценариев включая `sim-fast.js` + `pwa.js`). Тесты идут в пуле из 4 постоянных воркеров (`tests/lib/test-worker.js`): `jsdom` грузится один раз на воркер, тесты выполняются по одному через IPC; таймаут файла 180 с с перезапуском воркера. Конкурентность: `--concurrency=N` или `TEST_CONCURRENCY` (1–8).
+- Полный прогон: `npm test` (`node tests/run-all.js`) — инварианты (`doctor.js`) + 43 синтаксические проверки (42 скрипта из `index.html` + `sw.js`) + 22 теста (21 jsdom-сценарий включая `sim-fast.js` + `pwa.js`). Тесты идут в пуле из 4 постоянных воркеров (`tests/lib/test-worker.js`): `jsdom` грузится один раз на воркер, тесты выполняются по одному через IPC; таймаут файла 180 с с перезапуском воркера. Конкурентность: `--concurrency=N` или `TEST_CONCURRENCY` (1–8).
 - Быстро по изменениям: `npm run test:changed` (`node tests/run-all.js --changed`) — читает `git status` и берёт гранулярную карту `tests/lib/test-map.js`: `FILE_TESTS` по модулям, группы `UI_TESTS`/`COMBAT_TESTS`/`GAME_TESTS`/`I18N_TESTS`; общие файлы (`data.js`, `data/*`, `index.html`, `state/core|validate|init|items|derived`) запускают все тесты; `.md`, `.txt` и `docs/` тесты не запускают.
 - Точечно: `node tests/run-all.js --filter=lang,enchant` или `node tests/<файл>.js`; список — `node tests/run-all.js --list`.
 - Быстрые проверки: `npm run doctor` (оболочка/PWA/SW_CACHE/тесты/карта `--changed`/ссылки/`docs/symbols.md`), `npm run check` (синтаксис + doctor), `npm run symbols` (перегенерировать `docs/symbols.md`).
@@ -27,6 +27,7 @@
 | `test-mystic.js` | Мистические предметы (27 + таблицы +0..+10), `scroll_mystic`, контейнеры/сокеты, миграции, крафт/квесты/дропы, UI, RU/EN |
 | `test-item-card.js` | Карточка предмета L2 и модалка заточки: CSS, открытие из инвентаря/куклы/лавки/крафта, кнопки/действия/блокировки, заточка/сет, EN |
 | `test-codex.js` | Справочник: 207 предметов с источниками и фильтрами, монстры 13 зон + арена + 4 будущие зоны, 10 классов/профессий и 30 талантов, навигация/блокировка в бою, RU/EN |
+| `test-redesign.js` | Редизайн UI: однострочный HUD и формат золота, настройки с громкостями/языком/сбросом, навигация «Назад», NPC-чипы и модалки, drill-down категорий/сетов, описание зоны |
 | `test-modal-reset.js` | Блокировка перехода в город в бою, модалка сброса прогресса, очистка сейва/возврат на логин |
 | `hud-nick.js` | Ник/уровень в HUD, разметка и CSS блока персонажа, сохранение ника |
 | `pwa.js` | `index.html` (манифест/иконки/установка), `manifest.json`, `sw.js` (`SW_SHELL`, `SW_CACHE` синхронно с тестом), загрузка всех скриптов из `index.html` |

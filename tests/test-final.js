@@ -39,17 +39,19 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  assert($('modal-body').textContent.includes('+1% к шансу дропа'),'luk effect in modal');
  w.closeModal();
  // HUD
- assert($('hdr-reset')&&$('hdr-reset').onclick!==null || true,'reset button exists');
- assert($('hdr-reset').textContent.includes('♻'),'reset icon in HUD');
+ assert(!$('hdr-city')&&!$('hdr-reset')&&!$('btn-mute')&&!$('btn-lang'),'старые кнопки города/сброса/звука/языка убраны из HUD');
  assert(/^\d+$/.test($('hdr-char-lvl').textContent),'level in HUD is a plain number');
  assert($('hud-name')&&$('hud-name').textContent===ev('state.nick'),'HUD shows saved nickname');
  assert($('hud-avatar').textContent==='🧍','full-body character model in HUD');
- assert($('hdr-city').parentElement.classList.contains('hud-right')&&$('hdr-city').parentElement.firstElementChild===$('hdr-city'),'city button is first in HUD right group');
+ const right=q('.hud-right');
+ assert(right&&right.lastElementChild===$('btn-codex')&&$('btn-codex').textContent.includes('📖'),'справочник — крайняя правая кнопка HUD');
  const settings=$('hud-settings');
- assert(settings&&settings.classList.contains('hud-settings')&&settings.previousElementSibling===$('hdr-city'),'settings group sits right of city button');
- assert(settings.children.length===6&&settings.children[0]===$('btn-fullscreen')&&settings.children[1]===$('btn-mute')&&settings.children[2]===$('btn-lang'),'top settings row: fullscreen, mute, language (right-top corner)');
- assert(settings.children[3]===$('hdr-reset')&&settings.children[4].id==='quest-tracker'&&settings.children[5].classList.contains('hud-gold'),'second row: reset, quest tracker, gold (right edge)');
- assert($('hud-settings').querySelector('.hud-gold .coin-icon')&&!$('hud-settings').querySelector('.hud-gold').textContent.includes('💰'),'gold in HUD uses shiny coin icon, not old emoji');
+ assert(settings&&settings.classList.contains('hud-settings')&&settings.previousElementSibling===null&&settings.parentElement===right,'блок настроек — первый в правой группе HUD');
+ assert(settings.children.length===4&&settings.children[0]===$('btn-settings')&&settings.children[0].textContent.includes('⚙️')&&settings.children[1]===$('btn-fullscreen')&&settings.children[2].id==='quest-tracker'&&settings.children[3].classList.contains('hud-gold'),'HUD справа: настройки, полный экран, трекер, золото');
+ assert(settings.querySelector('.hud-gold .coin-icon')&&!settings.querySelector('.hud-gold').textContent.includes('💰'),'gold in HUD uses shiny coin icon, not old emoji');
+ $('btn-settings').click();
+ assert($('modal-backdrop').style.display==='flex'&&$('modal-body').querySelectorAll('.settings-slider').length===3,'кнопка настроек открывает модалку L2 с 3 ползунками громкости');
+ w.closeModal();
  // tavern free heal
  w.closeCharacter();
  w.switchTab('tavern');
@@ -93,8 +95,8 @@ const assert=(c,m)=>{if(!c){console.error('FAIL:',m);process.exitCode=1}else log
  const css=fs.readFileSync(path.join(dir,'style.css'),'utf8');
  assert(css.includes('.hud-avatar{') && css.includes('font-size:1.6rem'),'avatar enlarged');
  assert(css.includes('.hud-city{font-size:2.34rem;padding:6px 14px'),'city button is 3× larger (0.78rem → 2.34rem)');
- assert(css.includes('.hud-settings{display:grid;grid-template-columns:29px 29px minmax(29px,max-content);grid-template-rows:26px 26px'),'settings grid is 3×2 with enlarged buttons');
- assert(css.includes('.hud-settings .hud-btn{width:29px;height:26px'),'settings buttons enlarged ~1.2× (24×22 → 29×26)');
+ assert(css.includes('.hud-settings{display:flex;align-items:center;gap:2px;flex-shrink:0;min-width:0;flex-wrap:nowrap}'),'settings group is a compact single-row flex');
+ assert(css.includes('.hud-settings .hud-btn{width:26px;height:26px'),'settings buttons sized 26×26 for single-row HUD');
  assert(css.includes('.coin-icon{')&&css.includes('@keyframes coinGlint'),'shiny coin icon styles present');
  const uiSrc=readGroup('ui'),combatSrc=readGroup('combat');
  assert(!uiSrc.includes('💰')&&!combatSrc.includes('💰')&&uiSrc.includes('COIN_ICON')&&combatSrc.includes('COIN_ICON'),'old gold emoji replaced by coin icon in UI and combat');

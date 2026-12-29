@@ -54,7 +54,7 @@ const passiveEl=document.getElementById('passive-skills-list');
 if(!infoEl||!activeEl||!passiveEl)return;
 const cls=getClassDef();
 if(!cls)return;
-infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+(cls.titleIcon||cls.icon)+' '+tr(cls.title)+'</strong>'+(cls.profession?' <span style="color:var(--muted)">('+tr(cls.role||'')+')</span>':'')+' • '+L('Золото: ','Gold: ')+'<strong style="color:var(--accent)">'+(state.credits||0)+'</strong>';
+infoEl.innerHTML=L('Класс: ','Class: ')+'<strong>'+(cls.titleIcon||cls.icon)+' '+tr(cls.title)+'</strong>'+(cls.profession?' <span style="color:var(--muted)">('+tr(cls.role||'')+')</span>':'')+' • '+L('Золото: ','Gold: ')+'<strong style="color:var(--accent)" title="'+(typeof formatFullGold==='function'?formatFullGold(state.credits||0):String(state.credits||0))+'">'+(typeof formatShortGold==='function'?formatShortGold(state.credits||0):String(state.credits||0))+'</strong>';
 const titleEl=document.getElementById('passive-col-title');
 if(titleEl)titleEl.textContent=L('Пассивные (изученные работают)','Passive (learned active)');
 renderQueueSlots();

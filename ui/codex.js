@@ -1,13 +1,13 @@
 /* ui/codex.js — справочник (кодекс): предметы, монстры и классы. */
 let codexTab='items';
-let codexFilters={category:'all',grade:'all'};
+let codexFilters={category:'all',subtype:'all',armorType:'all',grade:'all'};
 let codexSearch={items:'',mobs:'',classes:''};
 let codexCatalogCache=null;
 let codexCatalogMap=null;
 
 function resetCodexUi(){
  codexTab='items';
- codexFilters={category:'all',grade:'all'};
+ codexFilters={category:'all',subtype:'all',armorType:'all',grade:'all'};
  codexSearch={items:'',mobs:'',classes:''};
 }
 
@@ -91,7 +91,7 @@ function codexItemDisplayName(id){
 }
 
 function codexCategoryLabel(cat){
- const map={all:['Все','All'],weapon:['Оружие','Weapon'],armor:['Броня','Armor'],jewelry:['Бижутерия','Jewelry'],scroll:['Свитки','Scrolls'],crystal:['Кристаллы','Crystals'],consumable:['Расходники','Consumables'],material:['Материалы','Materials']};
+ const map={all:['Все','All'],weapon:['Оружие','Weapon'],armor:['Броня','Armor'],jewelry:['Аксессуары','Accessories'],scroll:['Свитки','Scrolls'],crystal:['Кристаллы','Crystals'],consumable:['Расходники','Consumables'],material:['Материалы','Materials']};
  const p=map[cat]||[String(cat),String(cat)];
  return L(p[0],p[1]);
 }
@@ -124,22 +124,89 @@ function codexLocalizedMatch(parts,q){
  return hay.indexOf(q)>=0;
 }
 
+const CODEX_TOP_CATEGORY_ORDER=['weapon','armor','jewelry','consumables','other'];
+const CODEX_GRADE_ORDER=['NG','D','C','B','A','S','MYSTIC'];
+function getCodexTopCategory(entry){
+ const c=entry&&entry.category;
+ if(c==='weapon'||c==='armor'||c==='jewelry')return c;
+ if(c==='scroll'||c==='crystal'||c==='consumable')return 'consumables';
+ return 'other';
+}
+function codexTopCategoryLabel(cat){
+ const map={weapon:['Оружие','Weapon'],armor:['Броня','Armor'],jewelry:['Аксессуары','Accessories'],consumables:['Расходники','Consumables'],other:['Прочее','Other']};
+ const p=map[cat]||[String(cat),String(cat)];
+ return L(p[0],p[1]);
+}
+function codexArmorTypeOf(entry){
+ const item=(entry&&entry.item)||{};
+ const t=typeof getArmorType==='function'?getArmorType(item):null;
+ if(t==='heavy')return 'heavy';
+ if(t==='magic'||t==='robe'||t==='cloth')return 'magic';
+ return 'light';
+}
+function codexArmorTypeLabel(t){
+ if(t==='heavy')return L('Тяжёлая','Heavy');
+ if(t==='magic')return L('Роба','Robe');
+ return L('Лёгкая','Light');
+}
+function codexSubtypeOf(entry,top){
+ const item=(entry&&entry.item)||{};
+ if(top==='weapon')return typeof getTradeSubtype==='function'?getTradeSubtype(item):(item.weaponType||'weapon');
+ if(top==='jewelry')return typeof getTradeSubtype==='function'?getTradeSubtype(item):(item.slot||'jewelry');
+ return 'all';
+}
+function codexSubtypeLabel(top,sub){
+ if(typeof tradeSubtypeLabel==='function')return tradeSubtypeLabel(top,sub);
+ return String(sub);
+}
+function codexTierLabel(tier){
+ if(tier==='low')return L('Начальный набор','Low set');
+ if(tier==='mid')return L('Средний набор','Mid set');
+ if(tier==='top')return L('Высший набор','Top set');
+ return L('Набор','Set');
+}
+function getCodexCategoryEntries(cat){
+ const c=cat||codexFilters.category||'all';
+ return getCodexCatalog().filter(e=>c==='all'||getCodexTopCategory(e)===c);
+}
+function getCodexSubtypeValues(top,entries){
+ const seen=[];
+ (entries||[]).forEach(e=>{const s=codexSubtypeOf(e,top);if(seen.indexOf(s)<0)seen.push(s)});
+ if(typeof sortTradeSubtypes==='function')return sortTradeSubtypes(top,seen);
+ return seen;
+}
+function getCodexArmorTypeValues(entries){
+ const have=[];
+ (entries||[]).forEach(e=>{const t=codexArmorTypeOf(e);if(have.indexOf(t)<0)have.push(t)});
+ const order=['light','heavy','magic'];
+ return have.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+}
+function getCodexGradesFor(entries){
+ const have={};
+ (entries||[]).forEach(e=>{if(e.grade)have[e.grade]=true});
+ const out=CODEX_GRADE_ORDER.filter(g=>have[g]);
+ Object.keys(have).forEach(g=>{if(out.indexOf(g)<0)out.push(g)});
+ return out;
+}
 function getCodexFilteredItems(){
  const cat=codexFilters.category||'all';
  const grade=codexFilters.grade||'all';
  const q=String(codexSearch.items||'').trim().toLowerCase();
+ if(q){
+  return getCodexCatalog().filter(e=>{
+   const loc=typeof itemCardLocalizedName==='function'?itemCardLocalizedName(e.item,e.grade):(e.item.name||'');
+   return codexMatchesQuery([e.id,e.item.name,e.item.nameEn,loc],q);
+  });
+ }
  return getCodexCatalog().filter(e=>{
-  if(cat!=='all'&&e.category!==cat)return false;
+  if(cat!=='all'&&getCodexTopCategory(e)!==cat)return false;
   if(grade!=='all'){
    if(grade==='none'){if(e.grade)return false}
    else if(e.grade!==grade)return false;
   }
-  if(!q)return true;
-  const loc=typeof itemCardLocalizedName==='function'?itemCardLocalizedName(e.item,e.grade):(e.item.name||'');
-  return codexMatchesQuery([e.id,e.item.name,e.item.nameEn,loc],q);
+  return true;
  });
 }
-
 function codexUniqueLines(lines){
  const seen={},out=[];
  lines.forEach(l=>{if(!seen[l]){seen[l]=1;out.push(l)}});
@@ -276,19 +343,66 @@ function buildCodexItemSourcesHtml(entry){
  return html;
 }
 
+function codexItemButtonHtml(e){
+ const grade=e.grade;
+ const nm=typeof itemCardLocalizedName==='function'?itemCardLocalizedName(e.item,grade):(e.item.name||e.id);
+ const icon=typeof iconWithGradeHtml==='function'?iconWithGradeHtml(e.item.icon||'',grade,'ci-icon'):codexEsc(e.item.icon||'');
+ return '<button type="button" class="compact-item codex-item" data-codex-item="'+codexEsc(e.id)+'" data-codex-cat="'+codexEsc(getCodexTopCategory(e))+'" data-codex-grade="'+codexEsc(grade||'none')+'" onclick="openCodexItem(this.dataset.codexItem)" title="'+codexEsc(nm)+'">'+icon+'<span class="codex-item-name">'+codexEsc(nm)+'</span></button>';
+}
 function buildCodexItemsHtml(list){
  if(!list.length)return '<div class="codex-empty">'+L('Ничего не найдено','Nothing found')+'</div>';
  let html='<div class="compact-grid codex-grid">';
- list.forEach(e=>{
-  const grade=e.grade;
-  const nm=typeof itemCardLocalizedName==='function'?itemCardLocalizedName(e.item,grade):(e.item.name||e.id);
-  const icon=typeof iconWithGradeHtml==='function'?iconWithGradeHtml(e.item.icon||'',grade,'ci-icon'):codexEsc(e.item.icon||'');
-  html+='<button type="button" class="compact-item codex-item" data-codex-item="'+codexEsc(e.id)+'" data-codex-cat="'+codexEsc(e.category)+'" data-codex-grade="'+codexEsc(grade||'none')+'" onclick="openCodexItem(this.dataset.codexItem)" title="'+codexEsc(nm)+'">'+icon+'<span class="codex-item-name">'+codexEsc(nm)+'</span></button>';
+ list.forEach(e=>{html+=codexItemButtonHtml(e)});
+ html+='</div>';
+ return html;
+}
+function codexDrillGroupKey(entry,top){
+ const item=(entry&&entry.item)||{};
+ const grade=entry.grade||'';
+ if(grade==='MYSTIC'){
+  if(top==='armor')return {key:'mystic_armor',label:L('Мистическая броня','Mystic armor')};
+  const slot=item.slot||'';
+  if(slot==='gem')return {key:'mystic_gems',label:L('Камни','Gems')};
+  if(slot==='talisman')return {key:'mystic_talismans',label:L('Талисманы','Talismans')};
+  if(slot==='agathion')return {key:'mystic_agathions',label:L('Агатионы','Agathions')};
+  if(['brooch','bracelet','bracelet1','bracelet2','pendant'].indexOf(slot)>=0)return {key:'mystic_containers',label:L('Мистические контейнеры','Mystic containers')};
+  return {key:'mystic_other',label:L('Мистические предметы','Mystic items')};
+ }
+ if(item.setId&&typeof SETS!=='undefined'&&SETS[item.setId]){
+  return {key:item.setId,label:tr(SETS[item.setId].name)};
+ }
+ if(top==='jewelry'){
+  const js=typeof getJewelrySetDef==='function'?getJewelrySetDef(item):null;
+  if(js)return {key:'jew_'+(item.grade||grade||'')+'_'+(item.tier||''),label:tr(js.name)};
+ }
+ return {key:(item.setId||('tier_'+(item.tier||grade||'set')+'_'+(top||''))),label:item.setId?String(item.setId):codexTierLabel(item.tier)};
+}
+function codexDrillGroups(entries,top){
+ if(top==='weapon'){
+  const byGrade={};
+  (entries||[]).forEach(e=>{const g=e.grade||'none';if(!byGrade[g])byGrade[g]=[];byGrade[g].push(e)});
+  const order=CODEX_GRADE_ORDER.filter(g=>byGrade[g]).concat(Object.keys(byGrade).filter(g=>CODEX_GRADE_ORDER.indexOf(g)<0));
+  return order.map(g=>({key:'grade_'+g,label:g==='none'?codexGradeLabel('none'):g,entries:byGrade[g]}));
+ }
+ const groups=[],map={};
+ (entries||[]).forEach(e=>{
+  const info=codexDrillGroupKey(e,top);
+  if(!map[info.key]){map[info.key]={key:info.key,label:info.label,entries:[]};groups.push(map[info.key]);}
+  map[info.key].entries.push(e);
+ });
+ return groups;
+}
+function buildCodexDrillGroupsHtml(groups){
+ if(!groups||!groups.length)return '<div class="codex-empty">'+L('Ничего не найдено','Nothing found')+'</div>';
+ let html='<div class="codex-drill-groups">';
+ groups.forEach(g=>{
+  html+='<div class="codex-drill-group" data-codex-group="'+codexEsc(g.key)+'"><div class="codex-drill-group-title">'+codexEsc(g.label)+'</div><div class="compact-grid codex-grid">';
+  g.entries.forEach(e=>{html+=codexItemButtonHtml(e)});
+  html+='</div></div>';
  });
  html+='</div>';
  return html;
 }
-
 function openCodexItem(itemId){
  const entry=getCodexEntry(itemId);
  if(!entry)return;
@@ -610,31 +724,109 @@ function buildCodexControlsHtml(){
  const placeholder=tab==='items'?L('Поиск предметов…','Search items…'):(tab==='mobs'?L('Поиск монстров…','Search monsters…'):L('Поиск классов…','Search classes…'));
  html+='<div class="codex-search-row"><input class="codex-search" id="codex-search" type="search" autocomplete="off" oninput="applyCodexSearch(this.value)" placeholder="'+codexEsc(placeholder)+'" aria-label="'+codexEsc(placeholder)+'" value="'+codexEsc(searchVal)+'"><span class="codex-count" id="codex-count"></span></div>';
  if(tab==='items'){
+  const q=String(searchVal||'').trim().toLowerCase();
+  const catalog=getCodexCatalog();
+  const cats=CODEX_TOP_CATEGORY_ORDER.filter(c=>catalog.some(e=>getCodexTopCategory(e)===c));
+  if(codexFilters.category==='all'&&cats.indexOf('all')>=0)cats.unshift('all');
+  if(codexFilters.category!=='all'&&cats.indexOf(codexFilters.category)<0){codexFilters.category='all';codexFilters.subtype='all';codexFilters.armorType='all';codexFilters.grade='all';}
+  const top=codexFilters.category;
+  if(top!=='all'&&!q){
+   const parts=[codexTopCategoryLabel(top)];
+   if(top==='weapon'&&codexFilters.subtype!=='all')parts.push(codexSubtypeLabel('weapon',codexFilters.subtype));
+   if(top==='armor'&&codexFilters.armorType!=='all')parts.push(codexArmorTypeLabel(codexFilters.armorType));
+   if(top==='jewelry'&&codexFilters.subtype!=='all')parts.push(codexSubtypeLabel('jewelry',codexFilters.subtype));
+   if((top==='armor'||top==='jewelry')&&codexFilters.grade!=='all')parts.push(codexGradeLabel(codexFilters.grade));
+   html+='<div class="codex-crumbs" id="codex-crumbs"><button type="button" class="filter-chip drill-back" data-codex-back="1" onclick="codexDrillBack()">← '+L('Назад','Back')+'</button><span class="drill-path">'+parts.map(x=>codexEsc(x)).join(' → ')+'</span></div>';
+  }
   html+='<div class="trade-filter-row" id="codex-cats">';
-  ['all','weapon','armor','jewelry','scroll','crystal','consumable','material'].forEach(cat=>{
-   html+='<button type="button" class="filter-chip'+(codexFilters.category===cat?' active':'')+'" data-codex-cat="'+cat+'" onclick="setCodexCategory(\''+cat+'\')">'+codexEsc(codexCategoryLabel(cat))+'</button>';
+  cats.forEach(cat=>{
+   html+='<button type="button" class="filter-chip'+(codexFilters.category===cat?' active':'')+'" data-codex-cat="'+cat+'" data-filter-category="'+cat+'" onclick="setCodexCategory(\''+cat+'\')">'+codexEsc(codexTopCategoryLabel(cat))+'</button>';
   });
   html+='</div>';
-  html+='<div class="trade-filter-row trade-grade-row" id="codex-grades">';
-  getCodexGrades().forEach(g=>{
-   const cls=(g==='all'||g==='none')?'':' grade-'+g.toLowerCase();
-   html+='<button type="button" class="filter-chip grade-chip'+cls+(codexFilters.grade===g?' active':'')+'" data-codex-grade="'+g+'" onclick="setCodexGrade(\''+g+'\')">'+codexEsc(codexGradeLabel(g))+'</button>';
-  });
-  html+='</div>';
+  if(top!=='all'&&!q){
+   const catEntries=getCodexCategoryEntries(top);
+   if(top==='weapon'){
+    const subtypes=getCodexSubtypeValues('weapon',catEntries);
+    html+='<div class="trade-filter-row" id="codex-subtypes">';
+    subtypes.forEach(sub=>{
+     html+='<button type="button" class="filter-chip'+(codexFilters.subtype===sub?' active':'')+'" data-codex-subtype="'+codexEsc(sub)+'" data-filter-subtype="'+codexEsc(sub)+'" onclick="setCodexSubtype(\''+codexEsc(sub)+'\')">'+codexEsc(codexSubtypeLabel('weapon',sub))+'</button>';
+    });
+    html+='</div>';
+   }else if(top==='armor'){
+    const types=getCodexArmorTypeValues(catEntries);
+    html+='<div class="trade-filter-row" id="codex-subtypes">';
+    types.forEach(t=>{
+     html+='<button type="button" class="filter-chip'+(codexFilters.armorType===t?' active':'')+'" data-codex-armor-type="'+t+'" data-filter-subtype="'+t+'" onclick="setCodexArmorType(\''+t+'\')">'+codexEsc(codexArmorTypeLabel(t))+'</button>';
+    });
+    html+='</div>';
+    if(codexFilters.armorType!=='all'){
+     const typeEntries=catEntries.filter(e=>codexArmorTypeOf(e)===codexFilters.armorType);
+     const grades=getCodexGradesFor(typeEntries);
+     html+='<div class="trade-filter-row trade-grade-row" id="codex-grades">';
+     grades.forEach(g=>{
+      const cls=(g==='none')?'':' grade-'+g.toLowerCase();
+      html+='<button type="button" class="filter-chip grade-chip'+cls+(codexFilters.grade===g?' active':'')+'" data-codex-grade="'+g+'" data-filter-grade="'+g+'" onclick="setCodexGrade(\''+g+'\')">'+codexEsc(codexGradeLabel(g))+'</button>';
+     });
+     html+='</div>';
+    }
+   }else if(top==='jewelry'){
+    const subtypes=getCodexSubtypeValues('jewelry',catEntries);
+    html+='<div class="trade-filter-row" id="codex-subtypes">';
+    subtypes.forEach(sub=>{
+     html+='<button type="button" class="filter-chip'+(codexFilters.subtype===sub?' active':'')+'" data-codex-subtype="'+codexEsc(sub)+'" data-filter-subtype="'+codexEsc(sub)+'" onclick="setCodexSubtype(\''+codexEsc(sub)+'\')">'+codexEsc(codexSubtypeLabel('jewelry',sub))+'</button>';
+    });
+    html+='</div>';
+    if(codexFilters.subtype!=='all'){
+     const subEntries=catEntries.filter(e=>codexSubtypeOf(e,'jewelry')===codexFilters.subtype);
+     const grades=getCodexGradesFor(subEntries);
+     html+='<div class="trade-filter-row trade-grade-row" id="codex-grades">';
+     grades.forEach(g=>{
+      const cls=(g==='none')?'':' grade-'+g.toLowerCase();
+      html+='<button type="button" class="filter-chip grade-chip'+cls+(codexFilters.grade===g?' active':'')+'" data-codex-grade="'+g+'" data-filter-grade="'+g+'" onclick="setCodexGrade(\''+g+'\')">'+codexEsc(codexGradeLabel(g))+'</button>';
+     });
+     html+='</div>';
+    }
+   }
+  }
  }
  return html;
 }
 
 function setCodexCategory(cat){
  codexFilters.category=cat||'all';
+ codexFilters.subtype='all';codexFilters.armorType='all';codexFilters.grade='all';
  renderCodex();
 }
-
+function setCodexSubtype(sub){
+ codexFilters.subtype=sub||'all';
+ codexFilters.grade='all';
+ renderCodex();
+}
+function setCodexArmorType(t){
+ codexFilters.armorType=t||'all';
+ codexFilters.grade='all';
+ codexFilters.subtype='all';
+ renderCodex();
+}
 function setCodexGrade(grade){
  codexFilters.grade=grade||'all';
  renderCodex();
 }
-
+function codexDrillBack(){
+ const top=codexFilters.category;
+ if(top==='all')return;
+ if(top==='armor'){
+  if(codexFilters.grade!=='all'){codexFilters.grade='all';renderCodex();return;}
+  if(codexFilters.armorType!=='all'){codexFilters.armorType='all';renderCodex();return;}
+ }else if(top==='jewelry'){
+  if(codexFilters.grade!=='all'){codexFilters.grade='all';renderCodex();return;}
+  if(codexFilters.subtype!=='all'){codexFilters.subtype='all';renderCodex();return;}
+ }else if(top==='weapon'){
+  if(codexFilters.subtype!=='all'){codexFilters.subtype='all';renderCodex();return;}
+ }
+ codexFilters.category='all';codexFilters.subtype='all';codexFilters.armorType='all';codexFilters.grade='all';
+ renderCodex();
+}
 function applyCodexSearch(val){
  codexSearch[codexTab]=String(val==null?'':val);
  renderCodexContent();
@@ -645,10 +837,73 @@ function renderCodexContent(){
  if(!content)return;
  const countEl=document.getElementById('codex-count');
  if(codexTab==='items'){
-  const list=getCodexFilteredItems();
+  const q=String(codexSearch.items||'').trim();
   const total=getCodexCatalog().length;
-  if(countEl)countEl.textContent=L('Найдено: ','Found: ')+list.length+' / '+total;
-  content.innerHTML=buildCodexItemsHtml(list);
+  if(q){
+   const list=getCodexFilteredItems();
+   if(countEl)countEl.textContent=L('Найдено: ','Found: ')+list.length+' / '+total;
+   content.innerHTML=buildCodexItemsHtml(list);
+   return;
+  }
+  const cat=codexFilters.category||'all';
+  if(cat==='all'){
+   if(countEl)countEl.textContent=L('Всего: ','Total: ')+total;
+   content.innerHTML='<div class="codex-empty">'+L('Выберите категорию','Choose a category')+'</div>';
+   return;
+  }
+  const catEntries=getCodexCategoryEntries(cat);
+  if(cat==='consumables'||cat==='other'){
+   if(countEl)countEl.textContent=L('Найдено: ','Found: ')+catEntries.length+' / '+total;
+   content.innerHTML=buildCodexItemsHtml(catEntries);
+   return;
+  }
+  if(cat==='weapon'){
+   if(codexFilters.subtype==='all'){
+    if(countEl)countEl.textContent=catEntries.length+'';
+    content.innerHTML='<div class="codex-empty">'+L('Выберите подкатегорию','Choose a subcategory')+'</div>';
+    return;
+   }
+   const entries=catEntries.filter(e=>codexSubtypeOf(e,'weapon')===codexFilters.subtype);
+   if(countEl)countEl.textContent=L('Найдено: ','Found: ')+entries.length+' / '+total;
+   content.innerHTML=buildCodexDrillGroupsHtml(codexDrillGroups(entries,'weapon'));
+   return;
+  }
+  if(cat==='armor'){
+   if(codexFilters.armorType==='all'){
+    if(countEl)countEl.textContent=catEntries.length+'';
+    content.innerHTML='<div class="codex-empty">'+L('Выберите тип брони','Choose an armor type')+'</div>';
+    return;
+   }
+   const typeEntries=catEntries.filter(e=>codexArmorTypeOf(e)===codexFilters.armorType);
+   if(codexFilters.grade==='all'){
+    if(countEl)countEl.textContent=typeEntries.length+'';
+    content.innerHTML='<div class="codex-empty">'+L('Выберите грейд','Choose a grade')+'</div>';
+    return;
+   }
+   const entries=typeEntries.filter(e=>(e.grade||'none')===codexFilters.grade);
+   if(countEl)countEl.textContent=L('Найдено: ','Found: ')+entries.length+' / '+total;
+   content.innerHTML=buildCodexDrillGroupsHtml(codexDrillGroups(entries,'armor'));
+   return;
+  }
+  if(cat==='jewelry'){
+   if(codexFilters.subtype==='all'){
+    if(countEl)countEl.textContent=catEntries.length+'';
+    content.innerHTML='<div class="codex-empty">'+L('Выберите подкатегорию','Choose a subcategory')+'</div>';
+    return;
+   }
+   const subEntries=catEntries.filter(e=>codexSubtypeOf(e,'jewelry')===codexFilters.subtype);
+   if(codexFilters.grade==='all'){
+    if(countEl)countEl.textContent=subEntries.length+'';
+    content.innerHTML='<div class="codex-empty">'+L('Выберите грейд','Choose a grade')+'</div>';
+    return;
+   }
+   const entries=subEntries.filter(e=>(e.grade||'none')===codexFilters.grade);
+   if(countEl)countEl.textContent=L('Найдено: ','Found: ')+entries.length+' / '+total;
+   content.innerHTML=buildCodexDrillGroupsHtml(codexDrillGroups(entries,'jewelry'));
+   return;
+  }
+  if(countEl)countEl.textContent=catEntries.length+'';
+  content.innerHTML=buildCodexItemsHtml(catEntries);
  }else if(codexTab==='mobs'){
   const res=buildCodexMobsHtml();
   if(countEl)countEl.textContent=L('Монстров: ','Monsters: ')+res.count;

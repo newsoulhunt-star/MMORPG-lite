@@ -17,9 +17,10 @@ function renderTrade(){
   wrap.appendChild(card);
  });
 }
-function renderTradeFilterChips(el,options,active,dataAttr,onPick){
+function renderDrillChipRow(el,options,active,dataAttr,onPick){
  if(!el)return;
  el.innerHTML='';
+ el.style.display=options.length?'':'none';
  options.forEach(opt=>{
   const btn=document.createElement('button');
   btn.type='button';
@@ -30,33 +31,187 @@ function renderTradeFilterChips(el,options,active,dataAttr,onPick){
   el.appendChild(btn);
  });
 }
-function renderTradeFilterBar(ids,pool,filters,onChange){
- const wrap=document.getElementById(ids.wrap);
- if(wrap)wrap.style.display=pool.length?'':'none';
- if(!pool.length){
-  [ids.category,ids.subtype,ids.grade].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});
+function tradeDrillArmorType(entry){
+ const item=getTradeSortItem(entry);
+ const t=typeof getArmorType==='function'?getArmorType(item):null;
+ return t||'light';
+}
+function tradeDrillArmorTypeLabel(t){
+ if(t==='heavy')return L('Тяжёлая','Heavy');
+ if(t==='magic')return L('Роба','Robe');
+ return L('Лёгкая','Light');
+}
+function tradeDrillTierLabel(tier){
+ if(tier==='low')return L('Начальный набор','Low set');
+ if(tier==='mid')return L('Средний набор','Mid set');
+ if(tier==='top')return L('Высший набор','Top set');
+ return L('Набор','Set');
+}
+function tradeDrillMysticGroup(item){
+ const slot=item&&item.slot;
+ if(slot==='gem')return {key:'mystic_gems',label:L('Камни','Gems')};
+ if(slot==='talisman')return {key:'mystic_talismans',label:L('Талисманы','Talismans')};
+ if(slot==='agathion')return {key:'mystic_agathions',label:L('Агатионы','Agathions')};
+ if(slot==='brooch'||slot==='bracelet'||slot==='bracelet1'||slot==='bracelet2')return {key:'mystic_containers',label:L('Мистические контейнеры','Mystic containers')};
+ if(slot==='pendant')return {key:'mystic_pendants',label:L('Подвески','Pendants')};
+ if(slot==='bracelet'||slot==='bracelet2')return {key:'mystic_bracelets',label:L('Браслеты','Bracelets')};
+ return {key:'mystic_other',label:L('Мистические предметы','Mystic items')};
+}
+function tradeDrillGradeOrder(pool,filterFn){
+ const order=['NG','D','C','B','A','S','MYSTIC'];
+ const have=[];
+ (Array.isArray(pool)?pool:[]).forEach(e=>{
+  if(filterFn&&!filterFn(e))return;
+  const g=getOfferGrade(e)||'none';
+  if(have.indexOf(g)<0)have.push(g);
+ });
+ return order.filter(g=>have.indexOf(g)>=0).concat(have.filter(g=>order.indexOf(g)<0));
+}
+function tradeDrillGroupEntries(entries,cat,grade){
+ const map={},order=[];
+ entries.forEach(entry=>{
+  const item=getTradeSortItem(entry)||{};
+  let key,label;
+  if(cat==='armor'){
+   if(item.grade==='MYSTIC'){key='mystic_armor';label=L('Мистическая броня','Mystic armor');}
+   else if(item.setId&&typeof SETS!=='undefined'&&SETS[item.setId]){key=item.setId;label=tr(SETS[item.setId].name);}
+   else {key='set_'+(item.setId||item.tier||(item.grade||'')+'_'+(item.slot||''));label=item.setId?item.setId:tradeDrillTierLabel(item.tier);}
+  }else if(cat==='jewelry'){
+   if(item.grade==='MYSTIC'){const mg=tradeDrillMysticGroup(item);key=mg.key;label=mg.label;}
+   else if(item.setId&&typeof SETS!=='undefined'&&SETS[item.setId]){key=item.setId;label=tr(SETS[item.setId].name);}
+   else {const js=getJewelrySetDef(item);key='jew_'+(item.grade||grade||'')+'_'+(item.tier||'');label=js?tr(js.name):tradeDrillTierLabel(item.tier);}
+  }else{
+   key='all';label='';
+  }
+  if(!map[key]){map[key]={key:key,label:label,entries:[]};order.push(key);}
+  map[key].entries.push(entry);
+ });
+ return order.map(k=>map[k]);
+}
+function tradeDrillRender(pool,filters,ids,rerender,buildCell){
+ const tabsEl=document.getElementById(ids.tabs);
+ const subEl=document.getElementById(ids.subtype);
+ const gradeEl=document.getElementById(ids.grade);
+ const crumbsEl=document.getElementById(ids.crumbs);
+ const grid=document.getElementById(ids.grid);
+ if(grid)grid.innerHTML='';
+ filters.armorType=filters.armorType||'all';
+ if(!filters.subtype)filters.subtype='all';
+ if(!filters.grade)filters.grade='all';
+ const allEntries=Array.isArray(pool)?pool:[];
+ const cats=TRADE_CATEGORY_ORDER.filter(c=>allEntries.some(e=>getTradeCategory(e)===c));
+ if(allEntries.some(e=>getTradeCategory(e)==='other')&&cats.indexOf('other')<0)cats.push('other');
+ if(filters.category!=='all'&&cats.indexOf(filters.category)<0)filters.category='all';
+ const cat=filters.category;
+ if(cat==='all'){filters.subtype='all';filters.armorType='all';filters.grade='all';}
+ const catPool=cat==='all'?[]:allEntries.filter(e=>getTradeCategory(e)===cat);
+ if(subEl)subEl.innerHTML='';
+ if(gradeEl)gradeEl.innerHTML='';
+ /* Категории (уровень 1): только непустые */
+ renderDrillChipRow(tabsEl,cats.map(c=>({value:c,label:tradeCategoryLabel(c)})),cat,'data-filter-category',function(v){
+  filters.category=v;filters.subtype='all';filters.armorType='all';filters.grade='all';rerender();
+ });
+ if(crumbsEl){
+  if(cat==='all'){
+   crumbsEl.innerHTML='';
+   crumbsEl.style.display='none';
+  }else{
+   const parts=[tradeCategoryLabel(cat)];
+   if(cat==='weapon'&&filters.subtype!=='all')parts.push(tradeSubtypeLabel('weapon',filters.subtype));
+   if(cat==='armor'&&filters.armorType!=='all')parts.push(tradeDrillArmorTypeLabel(filters.armorType));
+   if(cat==='jewelry'&&filters.subtype!=='all')parts.push(tradeSubtypeLabel('jewelry',filters.subtype));
+   if(gradeEl&&filters.grade!=='all'&&(cat==='armor'||cat==='jewelry'))parts.push(filters.grade);
+   crumbsEl.style.display='flex';
+   crumbsEl.innerHTML='<button type="button" class="filter-chip drill-back" data-drill-back="1">← '+L('Назад','Back')+'</button><span class="drill-path">'+parts.map(x=>String(x).replace(/</g,'&lt;')).join(' → ')+'</span>';
+   const back=crumbsEl.querySelector('[data-drill-back]');
+   if(back)back.onclick=function(){
+    if(cat==='armor'){
+     if(filters.grade!=='all')filters.grade='all';
+     else if(filters.armorType!=='all')filters.armorType='all';
+     else filters.category='all';
+    }else if(cat==='jewelry'){
+     if(filters.grade!=='all')filters.grade='all';
+     else if(filters.subtype!=='all')filters.subtype='all';
+     else filters.category='all';
+    }else if(cat==='weapon'){
+     if(filters.subtype!=='all')filters.subtype='all';
+     else filters.category='all';
+    }else filters.category='all';
+    rerender();
+   };
+  }
+ }
+ if(!grid)return;
+ grid.classList.remove('drill-groups');
+ if(cat==='all')return;
+ const finish=function(entries,grouped){
+  if(!entries.length)return;
+  if(!grouped){
+   entries.forEach(e=>grid.appendChild(buildCell(e)));
+   return;
+  }
+  grid.classList.add('drill-groups');
+  grouped.forEach(group=>{
+   const wrap=document.createElement('div');
+   wrap.className='drill-group';
+   wrap.setAttribute('data-drill-group',group.key);
+   const title=document.createElement('div');
+   title.className='drill-group-title';
+   title.textContent=group.label;
+   const inner=document.createElement('div');
+   inner.className='compact-grid';
+   group.entries.forEach(e=>inner.appendChild(buildCell(e)));
+   wrap.appendChild(title);wrap.appendChild(inner);grid.appendChild(wrap);
+  });
+ };
+ if(cat==='consumables'||cat==='other'){
+  finish(catPool.slice(),null);
   return;
  }
- const opts=normalizeTradeFilters(filters,pool);
- const catEl=document.getElementById(ids.category);
- renderTradeFilterChips(catEl,[{value:'all',label:tradeCategoryLabel('all')}].concat(opts.categories.map(c=>({value:c,label:tradeCategoryLabel(c)}))),filters.category,'data-filter-category',function(v){
-  filters.category=v;filters.subtype='all';onChange();
- });
- const subEl=document.getElementById(ids.subtype);
- if(subEl){
-  const subtypeCat=opts.subtypeCategory;
-  const show=!!subtypeCat&&opts.subtypes.length>0;
-  subEl.style.display=show?'':'none';
-  renderTradeFilterChips(subEl,show?[{value:'all',label:tradeSubtypeLabel(subtypeCat,'all')}].concat(opts.subtypes.map(s=>({value:s,label:tradeSubtypeLabel(subtypeCat,s)}))):[],filters.subtype,'data-filter-subtype',function(v){
-   filters.subtype=v;onChange();
-  });
+ if(cat==='weapon'){
+  const subtypes=sortTradeSubtypes('weapon',Array.from(new Set(catPool.map(e=>getTradeSubtype(e)))));
+  if(filters.subtype==='all'){
+   if(subEl)renderDrillChipRow(subEl,subtypes.map(s=>({value:s,label:tradeSubtypeLabel('weapon',s)})),'all','data-filter-subtype',function(v){filters.subtype=v;filters.grade='all';rerender();});
+   return;
+  }
+  if(subtypes.indexOf(filters.subtype)<0){filters.subtype='all';rerender();return;}
+  if(subEl)renderDrillChipRow(subEl,subtypes.map(s=>({value:s,label:tradeSubtypeLabel('weapon',s)})),filters.subtype,'data-filter-subtype',function(v){filters.subtype=v;filters.grade='all';rerender();});
+  const entries=catPool.filter(e=>getTradeSubtype(e)===filters.subtype);
+  const grades=tradeDrillGradeOrder(entries);
+  const groups=grades.map(g=>({key:g,label:g,entries:entries.filter(e=>(getOfferGrade(e)||'none')===g)})).filter(g=>g.entries.length);
+  finish(entries,groups);
+  return;
  }
- const gradeEl=document.getElementById(ids.grade);
- if(gradeEl){
-  const gradeOpts=[{value:'all',label:L('Все','All')}].concat(opts.grades.map(g=>({value:g,label:g,grade:true})));
-  renderTradeFilterChips(gradeEl,gradeOpts,filters.grade,'data-filter-grade',function(v){
-   filters.grade=v;onChange();
-  });
+ if(cat==='armor'){
+  const types=[];
+  catPool.forEach(e=>{const t=tradeDrillArmorType(e);if(types.indexOf(t)<0)types.push(t);});
+  const typeOrder=['light','heavy','magic'];
+  types.sort((a,b)=>{const ia=typeOrder.indexOf(a),ib=typeOrder.indexOf(b);return (ia<0?9:ia)-(ib<0?9:ib);});
+  if(subEl)renderDrillChipRow(subEl,types.map(t=>({value:t,label:tradeDrillArmorTypeLabel(t)})),filters.armorType,'data-filter-armor-type',function(v){filters.armorType=v;filters.grade='all';rerender();});
+  if(filters.armorType==='all')return;
+  if(types.indexOf(filters.armorType)<0){filters.armorType='all';rerender();return;}
+  const typeEntries=catPool.filter(e=>tradeDrillArmorType(e)===filters.armorType);
+  const grades=tradeDrillGradeOrder(typeEntries);
+  if(gradeEl)renderDrillChipRow(gradeEl,grades.map(g=>({value:g,label:g,grade:true})),filters.grade,'data-filter-grade',function(v){filters.grade=v;rerender();});
+  if(filters.grade==='all')return;
+  if(grades.indexOf(filters.grade)<0){filters.grade='all';rerender();return;}
+  const gradeEntries=typeEntries.filter(e=>(getOfferGrade(e)||'none')===filters.grade);
+  finish(gradeEntries,tradeDrillGroupEntries(gradeEntries,'armor',filters.grade));
+  return;
+ }
+ if(cat==='jewelry'){
+  const subtypes=sortTradeSubtypes('jewelry',Array.from(new Set(catPool.map(e=>getTradeSubtype(e)))));
+  if(subEl)renderDrillChipRow(subEl,subtypes.map(s=>({value:s,label:tradeSubtypeLabel('jewelry',s)})),filters.subtype,'data-filter-subtype',function(v){filters.subtype=v;filters.grade='all';rerender();});
+  if(filters.subtype==='all')return;
+  if(subtypes.indexOf(filters.subtype)<0){filters.subtype='all';rerender();return;}
+  const subEntries=catPool.filter(e=>getTradeSubtype(e)===filters.subtype);
+  const grades=tradeDrillGradeOrder(subEntries);
+  if(gradeEl)renderDrillChipRow(gradeEl,grades.map(g=>({value:g,label:g,grade:true})),filters.grade,'data-filter-grade',function(v){filters.grade=v;rerender();});
+  if(filters.grade==='all')return;
+  if(grades.indexOf(filters.grade)<0){filters.grade='all';rerender();return;}
+  const gradeEntries=subEntries.filter(e=>(getOfferGrade(e)||'none')===filters.grade);
+  finish(gradeEntries,tradeDrillGroupEntries(gradeEntries,'jewelry',filters.grade));
+  return;
  }
 }
 /* Компактная цена в нижней плашке ячейки: 57600 → «57 600» */
@@ -66,7 +221,6 @@ function formatCellPrice(n){
 }
 function renderShop(){
  const def=getShopVendorDef(shopVendor);
- if(!def.tabs.some(t=>t.id===shopTab)&&def.tabs.length)shopTab=def.tabs[0].id;
  const title=document.getElementById('shop-title');
  if(title)title.textContent=def.icon+' '+L(def.nameRu,def.nameEn);
  const back=document.getElementById('shop-back-btn');
@@ -80,12 +234,10 @@ function renderShop(){
  const viDesc=document.getElementById('shop-vendor-info-desc');
  if(viDesc)viDesc.textContent=L(def.descRu,def.descEn);
  const pool=getVendorShopOffers(def.id);
- renderTradeFilterBar({wrap:'shop-filters',category:'shop-tabs',subtype:'shop-subtypes',grade:'shop-grades'},pool,shopFilters,renderShop);
- const grid=document.getElementById('shop-grid');
- if(!grid)return;
- grid.innerHTML='';
- filterTradeEntries(pool,shopFilters).forEach(offer=>{
+ tradeDrillRender(pool,shopFilters,{tabs:'shop-tabs',subtype:'shop-subtypes',grade:'shop-grades',crumbs:'shop-crumbs',grid:'shop-grid'},renderShop,function(entry){
+  const offer=entry;
   const btn=document.createElement('button');
+  btn.type='button';
   btn.className='compact-item'+(shopSelectedOffer===offer.id?' selected':'');
   btn.setAttribute('data-offer-id',offer.id);
   btn.setAttribute('data-item-type',getItemTradeType(offer));
@@ -95,8 +247,8 @@ function renderShop(){
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop();if(typeof showItemModal==='function')showItemModal(null,{mode:'shop',offer:offer})};
   btn.title=offerDisplayName(offer);
   btn.setAttribute('aria-label',offerDisplayName(offer)+' — '+formatCellPrice(offer.price)+' '+L('золота','gold'));
-  btn.innerHTML=iconWithGradeHtml(offer.icon,getOfferGrade(offer),'ci-icon')+'<span class="ci-bottom ci-price">'+COIN_ICON+'<span>'+formatCellPrice(offer.price)+'</span></span>';
-  grid.appendChild(btn);
+  btn.innerHTML=iconWithGradeHtml(offer.icon||(offer.item&&offer.item.icon),getOfferGrade(offer),'ci-icon')+'<span class="ci-bottom ci-price">'+COIN_ICON+'<span>'+formatCellPrice(offer.price)+'</span></span>';
+  return btn;
  });
 }
 function renderMaterialsStrip(elId){
@@ -152,16 +304,13 @@ if(viDesc)viDesc.textContent=L(n.descRu,n.descEn);
 renderMaterialsStrip('workshop-materials');
 const recipes=sortRecipesByTypeAndGrade(typeof getCraftNpcRecipes==='function'?getCraftNpcRecipes(craftNpc):(Array.isArray(n.recipes)?n.recipes:[]));
 const pool=recipes.map(recipe=>({recipe:recipe,item:getRecipeDisplayItem(recipe)}));
-renderTradeFilterBar({wrap:'workshop-filters',category:'workshop-categories',subtype:'workshop-subtypes',grade:'workshop-grades'},pool,craftFilters,renderWorkshop);
-const grid=document.getElementById('workshop-recipe-grid');
-if(!grid)return;
-grid.innerHTML='';
-filterTradeEntries(pool,craftFilters).forEach(entry=>{
+tradeDrillRender(pool,craftFilters,{tabs:'workshop-categories',subtype:'workshop-subtypes',grade:'workshop-grades',crumbs:'workshop-crumbs',grid:'workshop-recipe-grid'},renderWorkshop,function(entry){
 const recipe=entry.recipe;
 const item=entry.item;
 const canCraft=canCraftRecipe(recipe);
 const gold=getRecipeGold(recipe);
 const btn=document.createElement('button');
+btn.type='button';
 btn.className='compact-item craft-cell'+(craftRecipeSelected===recipe.id?' selected':'')+(canCraft?' craft-ready':' craft-locked');
 btn.setAttribute('data-recipe-id',recipe.id);
 btn.setAttribute('data-item-type',getItemTradeType(item));
@@ -172,7 +321,7 @@ btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop();if(typeof 
 btn.title=itemCellName(item)+' — '+(canCraft?L('доступно','available'):L('не хватает материалов или золота','missing materials or gold'));
 btn.setAttribute('aria-label',btn.title);
 btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-bottom ci-craft '+(canCraft?'is-ready':'is-locked')+'">'+COIN_ICON+'<span>'+formatCellPrice(gold)+'</span></span>';
-grid.appendChild(btn);
+return btn;
 });
 }
 function renderMine(){
@@ -279,6 +428,6 @@ btnHtml;
 listEl.appendChild(card);
 });
 const noteEl=document.getElementById('forest-note');
-if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn)+' '+L('Редкий элитный противник (3%): усиленные статы, двойное золото и опыт ×1.5. Штраф фарма ниже уровня: разница 3–5 — ×0.5 опыт/лут, 6+ — 0.','Rare elite enemy (3%): boosted stats, double gold and ×1.5 XP. Low-level farming penalty: 3–5 difference — ×0.5 XP/loot, 6+ — none.');
+if(noteEl)noteEl.textContent=L(zone.descRu,zone.descEn);
 }
 
