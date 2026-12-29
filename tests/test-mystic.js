@@ -17,14 +17,14 @@ function newChar(w){
   const {w,errs,close}=mountGame();
   const ev=c=>w.eval(c);
   newChar(w);
-  assert(ev('MYSTIC_ITEMS.length===27&&Object.keys(MYSTIC_CATALOG).length===27&&MYSTIC_ITEMS.every(i=>i.grade==="MYSTIC"&&MYSTIC_TABLES[i.id].length===11&&i.reqLevel>0)'),'27 мистических предметов: грейд MYSTIC, 11 строк таблицы +0..+10, reqLevel');
+  assert(ev('MYSTIC_ITEMS.length===27&&Object.keys(MYSTIC_CATALOG).length===27&&MYSTIC_ITEMS.every(i=>i.grade==="SPECIAL"&&MYSTIC_TABLES[i.id].length===11&&i.reqLevel>0)'),'27 предметов особого снаряжения: грейд SPECIAL, 11 строк таблицы +0..+10, reqLevel');
   assert(ev('[0,1,2,3,4,5,6,7,8,9,10].map(l=>getContainerSocketCapacity({id:"brooch_ashengard",slot:"brooch",enchant:l})).join(",")')==='2,2,3,3,4,4,5,5,6,6,7','контейнеры: ёмкость 2..7 ячеек на +0..+10');
   assert(ev('(()=>{const r=MYSTIC_TABLES.brooch_ashengard;return r[4].pDef===40&&r[4].mDef===40&&r[4].hp===80&&MYSTIC_TABLES.bracelet_talisman[4].mDef===34&&MYSTIC_TABLES.bracelet_talisman[4].hp===150})()'),'исправлены опечатки спеки: Брошь +4 (Ф/М защита 40, HP 80) и Браслет +4 (М защита 34, HP 150)');
   assert(ev('MYSTIC_CATALOG.pendant_dragon.reqLevel===20&&MYSTIC_CATALOG.belt_guardian.reqLevel===10&&MYSTIC_CATALOG.crown_hero.reqLevel>=40'),'требования уровней мистических предметов заданы через reqLevel');
   assert(ev('isItemGradeLocked(MYSTIC_CATALOG.crown_hero,44)&&!isItemGradeLocked(MYSTIC_CATALOG.crown_hero,45)&&!isItemGradeLocked(MYSTIC_CATALOG.belt_guardian,10)'),'блокировка по reqLevel, а не по грейду');
   assert(ev('ENCHANT_SCROLLS.scroll_mystic&&ENCHANT_SHOP_OFFERS.some(o=>o.scrollId==="scroll_mystic"&&o.vendor==="wonder"&&o.price===25000)&&isStackDefId("scroll_mystic")'),'scroll_mystic: определение стопки и оффер в Лавке чудес');
   assert(ev('getEnchantScrollId(MYSTIC_CATALOG.brooch_ashengard)==="scroll_mystic"&&getEnchantScrollId(MYSTIC_CATALOG.gem_ruby)==="scroll_mystic"&&getEnchantScrollId(MYSTIC_CATALOG.mask_piercing)==="scroll_mystic"'),'все мистические предметы заточаются scroll_mystic');
-  assert(ev('isEnchantSafeGrade("MYSTIC")&&!isEnchantRiskyGrade("MYSTIC")&&willEnchantDestroy({id:"brooch_ashengard",slot:"brooch",grade:"MYSTIC",enchant:7})===false')&&ev('getEnchantChance({id:"brooch_ashengard",slot:"brooch",grade:"MYSTIC",enchant:3})')===65,'MYSTIC — безопасная заточка, шансы бижутерии (65% на +4)');
+  assert(ev('isEnchantSafeGrade("SPECIAL")&&isEnchantSafeGrade("MYSTIC")&&!isEnchantRiskyGrade("SPECIAL")&&willEnchantDestroy({id:"brooch_ashengard",slot:"brooch",grade:"SPECIAL",enchant:7})===false')&&ev('getEnchantChance({id:"brooch_ashengard",slot:"brooch",grade:"SPECIAL",enchant:3})')===65,'SPECIAL — безопасная заточка, шансы бижутерии (65% на +4), старый MYSTIC совместим');
   assert(ev('(()=>{const b=MYSTIC_CATALOG.brooch_ashengard;const f4=getEnchantFlatStats(Object.assign({},b,{enchant:4}));const e4=getEffectiveItemStats(Object.assign({},b,{enchant:4}));return f4.pDef===30&&f4.mDef===30&&f4.hp===80&&e4.pDef===40&&e4.mDef===40&&e4.hp===80&&Object.keys(getEnchantFlatStats(Object.assign({},b,{enchant:0}))).length===0})()'),'табличная заточка: прирост +4 = разница строк (+0 → +4), эффективные статы совпадают со строкой +4');
   assert(ev('(()=>{const lines=getEnchantStatPreviewLines(MYSTIC_CATALOG.bracelet_talisman,4);return lines.length>=2&&lines.every(l=>l.after>=l.before&&l.delta>=0)&&lines.some(l=>l.key==="mDef")})()'),'предпросмотр заточки показывает все изменяющиеся статы таблицы');
   assert(ev('MYSTIC_CATALOG.gem_ruby&&MYSTIC_CATALOG.gem_ruby.slot==="gem"&&MYSTIC_CATALOG.talisman_valendor.slot==="talisman"&&MYSTIC_CATALOG.agathion_ignis.slot==="agathion"'),'камни/талисманы/агатионы имеют типы вставок');
@@ -151,7 +151,7 @@ function newChar(w){
   w.document.querySelector('.equip-slot[data-doll-slot="brooch"]').click();
   w.document.querySelector('.equip-slot[data-doll-slot="brooch"]').click();
   q('.item-card-btn[data-card-action="enchant"]').click();
-  assert($('modal-body').textContent.includes('Безопасная заточка')&&$('modal-body').textContent.includes('Мистический свиток модификации')&&$('modal-body').textContent.includes('в наличии: 5'),'окно заточки: безопасная заточка, строка свитка и остаток 5');
+  assert($('modal-body').textContent.includes('Безопасная заточка')&&$('modal-body').textContent.includes('Свиток модификации особого снаряжения')&&$('modal-body').textContent.includes('в наличии: 5'),'окно заточки: безопасная заточка, строка свитка и остаток 5');
   const statLines=qa('.enchant-stat-line').map(el=>el.textContent).join(' | ');
   assert(statLines.includes('Ф. защита')&&statLines.includes('М. защита')&&q('.enchant-level-row').textContent.includes('+3'),'предпросмотр +3 показывает изменяющиеся статы таблицы');
   w.Math.random=()=>0;
@@ -195,7 +195,7 @@ function newChar(w){
   w.document.querySelector('.equip-slot[data-doll-slot="brooch"]').click();
   q('.item-card-btn[data-card-action="enchant"]').click();
   const enBody=$('modal-body');
-  assert(!cyr.test(enBody.textContent)&&enBody.textContent.includes('Safe enchant')&&enBody.textContent.includes('Mystic Enchant Scroll')&&qa('.enchant-stat-line').length>=2,'EN-окно заточки мистического предмета без кириллицы, со строкой свитка и предпросмотром');
+  assert(!cyr.test(enBody.textContent)&&enBody.textContent.includes('Safe enchant')&&enBody.textContent.includes('Special Equipment Modification Scroll')&&qa('.enchant-stat-line').length>=2,'EN-окно заточки мистического предмета без кириллицы, со строкой свитка и предпросмотром');
   w.closeModal();
   w.setLang('ru');
   w.Math.random=origRandom;

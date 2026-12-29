@@ -49,16 +49,15 @@ function tradeDrillTierLabel(tier){
 }
 function tradeDrillMysticGroup(item){
  const slot=item&&item.slot;
- if(slot==='gem')return {key:'mystic_gems',label:L('Камни','Gems')};
- if(slot==='talisman')return {key:'mystic_talismans',label:L('Талисманы','Talismans')};
- if(slot==='agathion')return {key:'mystic_agathions',label:L('Агатионы','Agathions')};
- if(slot==='brooch'||slot==='bracelet'||slot==='bracelet1'||slot==='bracelet2')return {key:'mystic_containers',label:L('Мистические контейнеры','Mystic containers')};
- if(slot==='pendant')return {key:'mystic_pendants',label:L('Подвески','Pendants')};
- if(slot==='bracelet'||slot==='bracelet2')return {key:'mystic_bracelets',label:L('Браслеты','Bracelets')};
- return {key:'mystic_other',label:L('Мистические предметы','Mystic items')};
+ if(slot==='gem')return {key:'special_gems',label:L('Особое снаряжение: камни','Special Equipment: gems')};
+ if(slot==='talisman')return {key:'special_talismans',label:L('Особое снаряжение: талисманы','Special Equipment: talismans')};
+ if(slot==='agathion')return {key:'special_agathions',label:L('Особое снаряжение: агатионы','Special Equipment: agathions')};
+ if(slot==='brooch'||slot==='bracelet'||slot==='bracelet1'||slot==='bracelet2')return {key:'special_containers',label:L('Особое снаряжение: контейнеры','Special Equipment: containers')};
+ if(slot==='pendant')return {key:'special_pendants',label:L('Особое снаряжение: подвески','Special Equipment: pendants')};
+ return {key:'special_other',label:L('Особое снаряжение','Special Equipment')};
 }
 function tradeDrillGradeOrder(pool,filterFn){
- const order=['NG','D','C','B','A','S','MYSTIC'];
+ const order=['NG','D','C','B','A','S','SPECIAL'];
  const have=[];
  (Array.isArray(pool)?pool:[]).forEach(e=>{
   if(filterFn&&!filterFn(e))return;
@@ -73,11 +72,11 @@ function tradeDrillGroupEntries(entries,cat,grade){
   const item=getTradeSortItem(entry)||{};
   let key,label;
   if(cat==='armor'){
-   if(item.grade==='MYSTIC'){key='mystic_armor';label=L('Мистическая броня','Mystic armor');}
+   if(item.grade==='SPECIAL'){key='special_armor';label=L('Особое снаряжение','Special Equipment');}
    else if(item.setId&&typeof SETS!=='undefined'&&SETS[item.setId]){key=item.setId;label=tr(SETS[item.setId].name);}
    else {key='set_'+(item.setId||item.tier||(item.grade||'')+'_'+(item.slot||''));label=item.setId?item.setId:tradeDrillTierLabel(item.tier);}
   }else if(cat==='jewelry'){
-   if(item.grade==='MYSTIC'){const mg=tradeDrillMysticGroup(item);key=mg.key;label=mg.label;}
+   if(item.grade==='SPECIAL'){const mg=tradeDrillMysticGroup(item);key=mg.key;label=mg.label;}
    else if(item.setId&&typeof SETS!=='undefined'&&SETS[item.setId]){key=item.setId;label=tr(SETS[item.setId].name);}
    else {const js=getJewelrySetDef(item);key='jew_'+(item.grade||grade||'')+'_'+(item.tier||'');label=js?tr(js.name):tradeDrillTierLabel(item.tier);}
   }else{
@@ -247,7 +246,7 @@ function renderShop(){
   btn.onclick=function(){shopSelectedOffer=offer.id;renderShop();if(typeof showItemModal==='function')showItemModal(null,{mode:'shop',offer:offer})};
   btn.title=offerDisplayName(offer);
   btn.setAttribute('aria-label',offerDisplayName(offer)+' — '+formatCellPrice(offer.price)+' '+L('золота','gold'));
-  btn.innerHTML=iconWithGradeHtml(offer.icon||(offer.item&&offer.item.icon),getOfferGrade(offer),'ci-icon')+'<span class="ci-bottom ci-price">'+COIN_ICON+'<span>'+formatCellPrice(offer.price)+'</span></span>';
+  btn.innerHTML=iconWithGradeHtml(offer.icon||(offer.item&&offer.item.icon),getOfferGrade(offer),'ci-icon',{item:offer.item||offer})+'<span class="ci-bottom ci-price">'+COIN_ICON+'<span>'+formatCellPrice(offer.price)+'</span></span>';
   return btn;
  });
 }
@@ -320,7 +319,7 @@ btn.setAttribute('data-grade',item.grade||'');
 btn.onclick=function(){craftRecipeSelected=recipe.id;renderWorkshop();if(typeof showItemModal==='function')showItemModal(null,{mode:'craft',recipe:recipe})};
 btn.title=itemCellName(item)+' — '+(canCraft?L('доступно','available'):L('не хватает материалов или золота','missing materials or gold'));
 btn.setAttribute('aria-label',btn.title);
-btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon')+'<span class="ci-bottom ci-craft '+(canCraft?'is-ready':'is-locked')+'">'+COIN_ICON+'<span>'+formatCellPrice(gold)+'</span></span>';
+btn.innerHTML=iconWithGradeHtml(item.icon,item.grade,'ci-icon',{item:item})+'<span class="ci-bottom ci-craft '+(canCraft?'is-ready':'is-locked')+'">'+COIN_ICON+'<span>'+formatCellPrice(gold)+'</span></span>';
 return btn;
 });
 }

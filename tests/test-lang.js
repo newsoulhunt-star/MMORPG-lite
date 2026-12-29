@@ -128,7 +128,7 @@ const cyr=/[А-Яа-яЁё]/;
    q('#workshop-categories [data-filter-category="armor"]').click();
    assert($('workshop-subtypes').textContent.includes('Light')&&!cyr.test($('workshop-subtypes').textContent),'типы брони EN');
    q('#workshop-subtypes .filter-chip').click();
-   assert($('workshop-grades').textContent.includes('MYSTIC')&&!cyr.test($('workshop-grades').textContent),'грейды брони EN');
+   assert($('workshop-grades').textContent.includes('SPECIAL')&&!cyr.test($('workshop-grades').textContent),'грейды брони EN');
    q('#workshop-grades [data-filter-grade="NG"]').click();
    assert($('workshop-recipe-grid').querySelectorAll('.compact-item').length===5&&!cyr.test($('workshop-recipe-grid').textContent),'список рецептов EN: crafter');
   }else{

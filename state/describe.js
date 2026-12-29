@@ -106,8 +106,13 @@ function itemCoreLines(item,lang){
   const lines=itemBonusLines(stats,l);
   const grade=getItemGrade(item);
   if(grade){
-   const req=GRADE_LEVELS[grade]||0;
-   lines.push(l==='en'?'Grade: '+grade+(req>0?' (requires level '+req+')':' (no level requirement)'):'Грейд: '+grade+(req>0?' (требуется уровень '+req+')':' (без ограничения по уровню)'));
+   if(grade==='SPECIAL'){
+    const req=typeof itemCardReqLevel==='function'?itemCardReqLevel(item):0;
+    lines.push(l==='en'?'Special Equipment'+(req>0?' (requires level '+req+')':''):'Особое снаряжение'+(req>0?' (требуется уровень '+req+')':''));
+   }else{
+    const req=GRADE_LEVELS[grade]||0;
+    lines.push(l==='en'?'Grade: '+grade+(req>0?' (requires level '+req+')':' (no level requirement)'):'Грейд: '+grade+(req>0?' (требуется уровень '+req+')':' (без ограничения по уровню)'));
+   }
   }
   const wt=getWeaponTypeDef(item);
   if(wt){
@@ -176,6 +181,8 @@ function makeExceptionalItem(item){
 function itemCardEscapeAttr(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function itemCardTier(item){
  if(!item||typeof item!=='object')return 'low';
+ if(typeof isMysticItem==='function'&&isMysticItem(item))return 'special';
+ if(typeof getItemTier==='function'&&item.tier==null){const t=getItemTier(item);if(t)return t}
  if(typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(item.tier)>=0)return item.tier;
  const baseId=(typeof getItemBaseId==='function'?getItemBaseId(item):'')||item.id;
  if(baseId&&typeof NG_CATALOG!=='undefined'&&NG_CATALOG[baseId]&&typeof CATALOG_TIERS!=='undefined'&&CATALOG_TIERS.indexOf(NG_CATALOG[baseId].tier)>=0)return NG_CATALOG[baseId].tier;
@@ -220,7 +227,7 @@ function itemCardTypeLine(item,lang){
   const def=typeof getStackDef==='function'?getStackDef(item.id):null;
   const st=def&&def.scrollType;
   let sub='';
-  if(st==='mystic')return en?'Mystic Enchant Scroll':'Мистический свиток модификации';
+  if(st==='mystic')return en?'Special Equipment Modification Scroll':'Свиток модификации особого снаряжения';
   if(st==='weapon')sub=en?'Weapon':'Оружие';
   else if(st==='armor')sub=en?'Armor':'Броня';
   return (en?'Enchant scroll':'Свиток заточки')+(sub?' / '+sub:'');
@@ -432,7 +439,7 @@ function buildItemCardHtml(data){
  let html='<div class="item-card tier-'+escapeItemHtml(tier)+'">';
  /* фиксированная шапка */
  html+='<div class="item-card-head skill-modal-head">';
- html+='<div class="item-card-icon-box">'+iconWithGradeHtml(item.icon||'',null,'item-card-icon')+'</div>';
+ html+='<div class="item-card-icon-box">'+iconWithGradeHtml(item.icon||'',null,'item-card-icon',{item:item,badge:false})+'</div>';
  html+='<div class="item-card-head-main">';
  html+='<div class="item-card-name skill-modal-title">'+
   (enchantLvl>0?'<span class="item-card-ench '+itemCardEnchantBadgeClass(enchantLvl)+'">+'+enchantLvl+'</span> ':'')+
@@ -444,7 +451,7 @@ function buildItemCardHtml(data){
  html+='<div class="item-card-sub skill-modal-sub">'+sub+'</div>';
  html+='</div>';
  html+='<div class="item-card-head-side">';
- if(grade)html+='<span class="item-card-head-grade grade-'+String(grade).toLowerCase()+'">['+escapeItemHtml(grade)+']</span>';
+ if(grade&&grade!=='SPECIAL')html+='<span class="item-card-head-grade grade-'+String(grade).toLowerCase()+'">['+escapeItemHtml(grade)+']</span>';
  html+='<button type="button" class="item-card-close" data-card-action="close" aria-label="'+itemCardEscapeAttr(en?'Close':'Закрыть')+'">✕</button>';
  html+='</div></div>';
  /* прокручиваемое тело */

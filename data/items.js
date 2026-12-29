@@ -1,6 +1,6 @@
 /* Грейды предметов: NG без ограничений по уровню, D/C/B/A/S — с 10/25/40/50/60 ур. */
 const ITEM_GRADES=['NG','D','C','B','A','S'];
-const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60,MYSTIC:0};
+const GRADE_LEVELS={NG:0,D:10,C:25,B:40,A:50,S:60,SPECIAL:0};
 /* Каталог NG–A: 15 кинжалов, 15 кожаных сетов по 5 частей, 15 наборов бижутерии по 3 предмета и 15 луков.
    ID присваиваются последовательно ng_1…ng_150 (луки добавлены в конец ng_136…ng_150), иконки — по типу слота/оружия. */
 const ITEM_ICONS={dagger:'🗡',bow:'🏹',helmet:'🪖',armor:'👕',pants:'👖',gloves:'🧤',boots:'🥾',ring:'💍',earring:'💎',amulet:'📿'};
@@ -214,7 +214,7 @@ const ENCHANT_SHOP_OFFERS=[];
 });
 
 /* ============ АШЕНГАРД: МИСТИЧЕСКИЕ ПРЕДМЕТЫ (27 шт., заточка +0…+10) ============ */
-/* Грейд MYSTIC вне шкалы NG–A: уровни доступа задаются item.reqLevel, заточка — свитком scroll_mystic. */
+/* Особое снаряжение (грейд SPECIAL) вне шкалы NG–A: уровни доступа задаются item.reqLevel, заточка — свитком scroll_mystic. */
 const MYSTIC_SOCKET_COUNTS=[2,2,3,3,4,4,5,5,6,6,7];
 const MYSTIC_CONTAINER_KIND={brooch:'gem',bracelet:'talisman',bracelet1:'talisman',bracelet2:'agathion'};
 const MYSTIC_ITEMS=[];
@@ -222,7 +222,7 @@ const MYSTIC_CATALOG={};
 const MYSTIC_TABLES={};
 function defineMysticItem(def,rows){
  const base=Object.assign({},rows[0]);
- const item={id:def.id,name:def.name,nameEn:def.nameEn,icon:def.icon,slot:def.slot,grade:'MYSTIC',reqLevel:def.reqLevel||45,desc:def.desc||'',descEn:def.descEn||''};
+ const item={id:def.id,name:def.name,nameEn:def.nameEn,icon:def.icon,slot:def.slot,grade:'SPECIAL',reqLevel:def.reqLevel||45,desc:def.desc||'',descEn:def.descEn||''};
  Object.assign(item,base);
  if(def.armorType)item.armorType=def.armorType;
  MYSTIC_ITEMS.push(item);MYSTIC_CATALOG[item.id]=item;MYSTIC_TABLES[item.id]=rows;
@@ -282,7 +282,7 @@ defineMysticItem({id:'agathion_joy',name:'Агатион Радости',nameEn:
  {hp:40,bonusXp:0.02},{hp:80,bonusXp:0.03},{hp:130,bonusXp:0.04},{hp:190,bonusXp:0.06,healingEff:0.02},{hp:260,bonusXp:0.08,healingEff:0.04},{hp:340,bonusXp:0.10,healingEff:0.06},{hp:430,bonusXp:0.12,healingEff:0.08,lifesteal:0.005},{hp:530,bonusXp:0.15,healingEff:0.10,lifesteal:0.01},{hp:650,bonusXp:0.18,healingEff:0.12,lifesteal:0.015},{hp:780,bonusXp:0.21,healingEff:0.15,lifesteal:0.02},{hp:950,bonusXp:0.25,healingEff:0.18,lifesteal:0.03}]);
 defineMysticItem({id:'agathion_dragon_egg',name:'Агатион Яйцо Дракона',nameEn:'Dragon Egg Agathion',icon:'🥚',slot:'agathion',reqLevel:45,desc:'Эндгейм-агатион: универсальные атака, защита и HP.',descEn:'Endgame agathion: universal attack, defense and HP.'},[
  {pAtk:6,mAtk:6,pDef:6,mDef:6,hp:50},{pAtk:12,mAtk:12,pDef:12,mDef:12,hp:100},{pAtk:19,mAtk:19,pDef:19,mDef:19,hp:160},{pAtk:28,mAtk:28,pDef:28,mDef:28,hp:230},{pAtk:38,mAtk:38,pDef:38,mDef:38,hp:310,critResist:2},{pAtk:50,mAtk:50,pDef:50,mDef:50,hp:400,critResist:4},{pAtk:64,mAtk:64,pDef:64,mDef:64,hp:510,critResist:6,critPowerPct:0.02},{pAtk:80,mAtk:80,pDef:80,mDef:80,hp:640,critResist:8,critPowerPct:0.04},{pAtk:98,mAtk:98,pDef:98,mDef:98,hp:790,critResist:10,critPowerPct:0.06},{pAtk:118,mAtk:118,pDef:118,mDef:118,hp:960,critResist:12,critPowerPct:0.08},{pAtk:145,mAtk:145,pDef:145,mDef:145,hp:1150,critResist:15,critPowerPct:0.10}]);
-function isMysticItem(item){return !!(item&&typeof item==='object'&&item.slot!=='scroll'&&(item.grade==='MYSTIC'||MYSTIC_CATALOG[String(item.baseId||item.id||'').replace(/_exc$/,'')]))}
+function isMysticItem(item){return !!(item&&typeof item==='object'&&item.slot!=='scroll'&&(item.grade==='SPECIAL'||item.grade==='MYSTIC'||MYSTIC_CATALOG[String(item.baseId||item.id||'').replace(/_exc$/,'')]))}
 function isMysticContainerSlot(slot){return slot==='brooch'||slot==='bracelet'||slot==='bracelet1'||slot==='bracelet2'}
 function getMysticTableRows(item){
  if(!item||typeof item!=='object')return null;
@@ -302,11 +302,11 @@ function getSocketArrayKey(slot){
  if(slot==='bracelet'||slot==='bracelet1')return 'braceletSockets';
  return null;
 }
-defineMysticItem({id:'scroll_mystic',name:'Мистический свиток модификации',nameEn:'Mystic Enchant Scroll',icon:'🌟',slot:'scroll',reqLevel:1,desc:'',descEn:''},[{}]);
+defineMysticItem({id:'scroll_mystic',name:'Свиток модификации особого снаряжения',nameEn:'Special Equipment Modification Scroll',icon:'🌟',slot:'scroll',reqLevel:1,desc:'',descEn:''},[{}]);
 /* scroll_mystic — отдельный свиток заточки (не предмет-экипировка) */
 MYSTIC_ITEMS.pop();delete MYSTIC_CATALOG.scroll_mystic;delete MYSTIC_TABLES.scroll_mystic;
-ENCHANT_SCROLLS.scroll_mystic={id:'scroll_mystic',grade:'MYSTIC',scrollType:'mystic',icon:'🌟',name:'Мистический свиток модификации',nameEn:'Mystic Enchant Scroll',desc:'Затачивает мистические предметы Ашенгарда до +10. При неудаче свиток сгорает, предмет сохраняется.',descEn:'Enchants Ashengard mystic items up to +10. On failure the scroll burns and the item is kept.',sellPrice:8000,slot:'scroll',stackable:true};
-ENCHANT_SHOP_OFFERS.push({id:'shop_scroll_mystic',name:ENCHANT_SCROLLS.scroll_mystic.name,nameEn:ENCHANT_SCROLLS.scroll_mystic.nameEn,icon:ENCHANT_SCROLLS.scroll_mystic.icon,grade:'MYSTIC',price:25000,type:'scroll',scrollId:'scroll_mystic',vendor:'wonder',tab:'consumables',desc:ENCHANT_SCROLLS.scroll_mystic.desc,descEn:ENCHANT_SCROLLS.scroll_mystic.descEn});
+ENCHANT_SCROLLS.scroll_mystic={id:'scroll_mystic',grade:'SPECIAL',scrollType:'mystic',icon:'🌟',name:'Свиток модификации особого снаряжения',nameEn:'Special Equipment Modification Scroll',desc:'Затачивает предметы особого снаряжения Ашенгарда до +10. При неудаче свиток сгорает, предмет сохраняется.',descEn:'Enchants Ashengard Special Equipment items up to +10. On failure the scroll burns and the item is kept.',sellPrice:8000,slot:'scroll',stackable:true};
+ENCHANT_SHOP_OFFERS.push({id:'shop_scroll_mystic',name:ENCHANT_SCROLLS.scroll_mystic.name,nameEn:ENCHANT_SCROLLS.scroll_mystic.nameEn,icon:ENCHANT_SCROLLS.scroll_mystic.icon,grade:'SPECIAL',price:25000,type:'scroll',scrollId:'scroll_mystic',vendor:'wonder',tab:'consumables',desc:ENCHANT_SCROLLS.scroll_mystic.desc,descEn:ENCHANT_SCROLLS.scroll_mystic.descEn});
 const MYSTIC_SHOP_ITEMS=[];
 function addMysticShopOffer(itemId,price,vendor,tab){
  const it=MYSTIC_CATALOG[itemId];if(!it)return;
@@ -327,7 +327,7 @@ const MYSTIC_RECIPES=[];
  const add=(id,npc,mat,qty,gold)=>{
   const it=MYSTIC_CATALOG[id];if(!it)return;
   const cost={};cost[mat]=qty;
-  MYSTIC_RECIPES.push({id:'mystic_craft_'+id,name:it.name,nameEn:it.nameEn,icon:it.icon,desc:'Создание мистического предмета Ашенгарда: редкие материалы и золото.',descEn:'Craft an Ashengard mystic item: rare materials and gold.',npc:npc,result:it,cost:cost,gold:gold});
+  MYSTIC_RECIPES.push({id:'mystic_craft_'+id,name:it.name,nameEn:it.nameEn,icon:it.icon,desc:'Создание предмета особого снаряжения Ашенгарда: редкие материалы и золото.',descEn:'Craft an Ashengard Special Equipment item: rare materials and gold.',npc:npc,result:it,cost:cost,gold:gold});
  };
  add('brooch_ashengard','jeweler','mat_a',5,60000);
  add('bracelet_talisman','jeweler','mat_a',5,60000);

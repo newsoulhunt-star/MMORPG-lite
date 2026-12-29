@@ -306,7 +306,7 @@ if(mode==='material'){
  let sourceHtml='';
  if(recipe.sourceItemId){
   const src=NG_CATALOG[recipe.sourceItemId];const have=countRecipeSource(recipe);
-  sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon')+' '+escapeItemHtml(itemCardLocalizedName(src)):escapeItemHtml(recipe.sourceItemId))+': '+have+'/1</span>';
+  sourceHtml='<span class="recipe-cost-item '+(have>=1?'have-enough':'not-enough')+'">'+(src?iconWithGradeHtml(src.icon,getItemGrade(src),'recipe-cost-icon',{item:src})+' '+escapeItemHtml(itemCardLocalizedName(src)):escapeItemHtml(recipe.sourceItemId))+': '+have+'/1</span>';
  }
  const goldCost=getRecipeGold(recipe);
  const goldHtml=goldCost?'<span class="recipe-cost-item '+((state.credits||0)>=goldCost?'have-enough':'not-enough')+'">'+COIN_ICON+' '+L('Золото','Gold')+': '+(typeof formatFullGold==='function'?formatFullGold(state.credits||0):String(state.credits||0))+'/'+formatFullGold(goldCost)+'</span>':'';

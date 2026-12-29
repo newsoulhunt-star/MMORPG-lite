@@ -36,7 +36,8 @@ function getItemStats(item){
 }
 function normalizeGrade(grade){
  if(typeof grade!=='string'||!grade.trim())return null;
- const k=grade.trim().toUpperCase();
+ let k=grade.trim().toUpperCase();
+ if(k==='MYSTIC')k='SPECIAL';
  return Object.prototype.hasOwnProperty.call(GRADE_LEVELS,k)?k:null;
 }
 function getItemGrade(item){
@@ -54,7 +55,7 @@ function isItemGradeLocked(item,level){
 }
 function itemGradePrefix(item){
  const g=getItemGrade(item);
- if(!g||g==='MYSTIC')return '';
+ if(!g||g==='SPECIAL')return '';
  return '['+g+'] ';
 }
 function itemDisplayName(item){
@@ -68,7 +69,7 @@ function getOfferGrade(offer){
 function offerDisplayName(offer){
  if(!offer)return '';
  const g=getOfferGrade(offer);
- return (g?'['+g+'] ':'')+tr(offer.name||'');
+ return (g&&g!=='SPECIAL'?'['+g+'] ':'')+tr(offer.name||'');
 }
 /* Названия ячеек в сетках торговли/крафта: без префикса [Грейд], он уже на иконке */
 function itemCellName(item){
@@ -79,7 +80,8 @@ function offerCellName(offer){
 }
 function itemGradeBadgeHtml(grade){
  const g=normalizeGrade(grade);
- return g?'<span class="grade-badge grade-'+g.toLowerCase()+'">'+g+'</span>':'';
+ if(!g||g==='SPECIAL')return '';
+ return '<span class="grade-badge grade-'+g.toLowerCase()+'">'+g+'</span>';
 }
 function itemEnchantBadgeHtml(enchant){
  const lvl=Math.max(0,Math.floor(Number(enchant)||0));
@@ -89,17 +91,44 @@ function itemCountBadgeHtml(count){
  const n=Math.max(0,Math.floor(Number(count)||0));
  return n>0?'<span class="icon-count-badge">'+(n>999?'999+':n)+'</span>':'';
 }
+function getItemTier(item){
+ if(!item||typeof item!=='object')return null;
+ if(typeof isEquipmentItem==='function'&&!isEquipmentItem(item))return null;
+ const grade=getItemGrade(item);
+ if(grade==='SPECIAL')return 'special';
+ if(!grade)return null;
+ const tiers=typeof CATALOG_TIERS!=='undefined'?CATALOG_TIERS:['low','mid','top'];
+ if(tiers.indexOf(item.tier)>=0)return item.tier;
+ const baseId=(typeof getItemBaseId==='function'?getItemBaseId(item):'')||item.id;
+ if(typeof NG_CATALOG!=='undefined'){
+  const cat=NG_CATALOG[baseId]||NG_CATALOG[item.id];
+  if(cat&&tiers.indexOf(cat.tier)>=0)return cat.tier;
+ }
+ /* Запасной вариант для предметов без tier: позиция в своём грейде/слоте (1-й low, 2-й mid, 3-й top). */
+ const pool=typeof NG_ITEMS!=='undefined'?NG_ITEMS.filter(x=>x&&getItemGrade(x)===grade):[];
+ const sameSlot=pool.filter(x=>x.slot===item.slot&&(!item.weaponType||x.weaponType===item.weaponType));
+ const list=sameSlot.length?sameSlot:pool;
+ const idx=list.findIndex(x=>x.id===item.id||(baseId&&x.id===baseId));
+ if(idx>=0)return tiers[Math.min(tiers.length-1,idx)]||'low';
+ return 'low';
+}
 /* Единый шаблон слота иконки: квадратная тёмная основа задаётся контейнером,
-   грейд — в левом верхнем углу, заточка/количество — в правом нижнем. */
+   грейд — в левом верхнем углу, заточка/количество — в правом нижнем,
+   рамка tier-low/mid/top/special — класс на общей обёртке. */
 function iconWithGradeHtml(icon,grade,iconClass,opts){
  opts=opts||{};
+ const item=opts.item||null;
+ const hasItem=!!(item&&typeof item==='object');
+ const effectiveGrade=grade!=null?normalizeGrade(grade):(hasItem?getItemGrade(item):null);
+ const tier=opts.tier||(hasItem?getItemTier(item):null);
  const inner='<span'+(iconClass?' class="'+iconClass+'"':'')+'>'+(icon||'')+'</span>';
- const badge=itemGradeBadgeHtml(grade);
+ const badge=opts.badge===false?'':itemGradeBadgeHtml(effectiveGrade);
  const enchant=Math.max(0,Math.floor(Number(opts.enchant)||0));
  const enchHtml=itemEnchantBadgeHtml(enchant);
  const countHtml=!enchant?itemCountBadgeHtml(opts.count):'';
- if(!badge&&!enchHtml&&!countHtml)return inner;
- return '<span class="icon-grade-wrap">'+inner+badge+enchHtml+countHtml+'</span>';
+ const frameCls=tier?' tier-'+tier:'';
+ if(!badge&&!enchHtml&&!countHtml&&!frameCls)return inner;
+ return '<span class="icon-grade-wrap'+frameCls+'">'+inner+badge+enchHtml+countHtml+'</span>';
 }
 function itemIconHtml(item,iconClass,opts){
  opts=opts||{};
@@ -107,7 +136,7 @@ function itemIconHtml(item,iconClass,opts){
  let enchant=opts.enchant;
  if(enchant==null)enchant=(item&&!stack&&typeof getEnchantLevel==='function')?getEnchantLevel(item):0;
  const count=opts.count!=null?opts.count:(stack&&item&&item.count!=null?item.count:0);
- return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass,{enchant:enchant,count:count});
+ return iconWithGradeHtml(item&&item.icon,getItemGrade(item),iconClass,Object.assign({},opts,{item:item,enchant:enchant,count:count}));
 }
 /* ============ ЕДИНЫЙ ПОРЯДОК ПРЕДМЕТОВ В ТОРГОВЛЕ И КРАФТЕ ============ */
 const TRADE_TYPE_ORDER=['light','heavy','robe','weapon','jewelry','other'];
@@ -136,7 +165,7 @@ function getTradeGradeRank(entry){
  const item=getTradeSortItem(entry);
  const grade=getItemGrade(item);
  if(!grade)return -1;
- if(grade==='MYSTIC')return typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length+1:99;
+ if(grade==='SPECIAL')return typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length+1:99;
  const idx=typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.indexOf(grade):-1;
  return idx>=0?idx:(typeof ITEM_GRADES!=='undefined'?ITEM_GRADES.length:99);
 }
@@ -275,7 +304,7 @@ function normalizeTradeFilters(filters,entries){
  }else filters.subtype='all';
  const base=list.filter(e=>(filters.category==='all'||getTradeCategory(e)===filters.category)&&(filters.subtype==='all'||getTradeSubtype(e)===filters.subtype));
  const gradeList=(typeof CATALOG_GRADES!=='undefined'?CATALOG_GRADES:ITEM_GRADES).filter(g=>base.some(e=>getOfferGrade(e)===g));
- if(base.some(e=>getOfferGrade(e)==='MYSTIC')&&gradeList.indexOf('MYSTIC')<0)gradeList.push('MYSTIC');
+ if(base.some(e=>getOfferGrade(e)==='SPECIAL')&&gradeList.indexOf('SPECIAL')<0)gradeList.push('SPECIAL');
  if(!filters.grade||filters.grade==='all'||gradeList.indexOf(filters.grade)<0)filters.grade='all';
  return {categories,subtypes,subtypeCategory,grades:gradeList};
 }
@@ -306,12 +335,12 @@ function getEnchantKind(item){
  return null;
 }
 function isEquipmentItem(item){return !!getEnchantKind(item)}
-function isEnchantableGrade(item){const g=getItemGrade(item);if(g==='MYSTIC')return true;return !!(g&&Object.prototype.hasOwnProperty.call(ENCHANT_WEAPON_STEP,g))}
+function isEnchantableGrade(item){const g=getItemGrade(item);if(g==='SPECIAL')return true;return !!(g&&Object.prototype.hasOwnProperty.call(ENCHANT_WEAPON_STEP,g))}
 function getEnchantLevel(item){
  const n=Math.floor(Number(item&&item.enchant)||0);
  return Math.max(0,Math.min(ENCHANT_MAX,isFinite(n)?n:0));
 }
-function isEnchantSafeGrade(grade){const g=normalizeGrade(grade);return g==='MYSTIC'||ENCHANT_SAFE_GRADES.indexOf(g)>=0}
+function isEnchantSafeGrade(grade){const g=normalizeGrade(grade);return g==='SPECIAL'||ENCHANT_SAFE_GRADES.indexOf(g)>=0}
 function isEnchantRiskyGrade(grade){return ENCHANT_RISKY_GRADES.indexOf(normalizeGrade(grade))>=0}
 function getEnchantStep(item){
  const kind=getEnchantKind(item);

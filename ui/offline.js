@@ -47,7 +47,7 @@ Object.keys(mats).forEach(id=>{
 const items=(report.drops&&report.drops.items)||{};
 Object.keys(items).forEach(id=>{
  const count=items[id];if(!count)return;
- const item=(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])||null;
+ const item=(typeof NG_CATALOG!=='undefined'&&NG_CATALOG[id])||(typeof MYSTIC_CATALOG!=='undefined'&&MYSTIC_CATALOG[id])||null;
  const label=item?(itemIconHtml(item)+' '+itemDisplayName(item)):id;
  lootParts.push('<span class="or-loot-item">'+label+' <strong>×'+count+'</strong></span>');
 });
