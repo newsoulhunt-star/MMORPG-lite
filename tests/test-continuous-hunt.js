@@ -287,7 +287,7 @@ ev(`(()=>{
  combat.currentTime=1000;
  combatTick();
 })()`);
-assert(ev('window.__tok.aggro')===false&&ev('window.__mob.nextActionAt')===0,'спокойный моб на дистанции 50 (>48) не агрится и не бьёт');
+assert(ev('window.__tok.aggro')===false&&ev('window.__mob.nextActionAt')===ev('combat.currentTime'),'спокойный моб на дистанции 50 (>48) не агрится и не бьёт');
 assert(ev('battleMap.playerToken.x')===270&&ev('battleMap.playerToken.y')===400,'игрок не двигался в этом сценарии');
 ev('window.__tok.x=270;window.__tok.y=447;combat.currentTime=1400;combatTick();');
 assert(ev('window.__tok.aggro')===true&&ev('window.__mob.nextActionAt')>ev('combat.currentTime'),'в пределах 48 px моб агрится и атакует');
@@ -309,7 +309,7 @@ ev(`(()=>{
  window.__tok.x=270;window.__tok.y=445;
 })()`);
 ev('combat.currentTime=2000;combatTick();');
-assert(ev('window.__mob.nextActionAt')===0,'моб не атакует, пока дистанция больше его attackRange');
+assert(ev('window.__mob.nextActionAt')===ev('combat.currentTime'),'моб не атакует, пока дистанция больше его attackRange');
 ev('window.__tok.x=270;window.__tok.y=435;combat.currentTime=2200;combatTick();');
 assert(ev('window.__mob.nextActionAt')>ev('combat.currentTime'),'в пределах attackRange атака моба разрешена');
 ev('window.__mob.attackRange=54;');
@@ -324,7 +324,7 @@ ev(`(()=>{
 })()`);
 assert(ev('window.__tok.returning')===true&&ev('window.__tok.aggro')===false&&ev('window.__tok.attackFirst')===false&&ev('window.__mob.attackFirst')===false,'при уходе игрока >144 px от спавна моб прекращает агро и возвращается');
 ev('combat.currentTime=3000;combatTick();');
-assert(ev('window.__mob.nextActionAt')===0,'возвращающийся моб не атакует даже при nextActionAt=0');
+assert(ev('window.__mob.nextActionAt')===ev('combat.currentTime'),'возвращающийся моб не атакует даже при nextActionAt=0');
 ev('for(let i=0;i<250&&(window.__tok.returning||Math.hypot(window.__tok.x-window.__leashSpawn[0],window.__tok.y-window.__leashSpawn[1])>3);i++)battleMapUpdate(120);');
 assert(ev('window.__tok.returning')===false&&near(ev('window.__tok.x'),ev('window.__leashSpawn[0]'),0.01)&&near(ev('window.__tok.y'),ev('window.__leashSpawn[1]'),0.01),'моб доходит до базового спавна и успокаивается');
 assert(ev('window.__tok.aggro===false&&window.__tok.attackFirst===false'),'после возврата моб снова спокоен');
@@ -495,6 +495,194 @@ ev(`(()=>{
  window.__ultAfterSwitch={pending:!!battleMap.pendingUltimate,gauge:p.gauge};
 })()`);
 assert(ev('window.__ultBeforeSwitch===true&&window.__ultAfterSwitch.pending===false&&window.__ultAfterSwitch.gauge===100'),'смена цели во время подхода к ульте отменяет отложенный каст и сохраняет шкалу');
+
+/* 16. Замах мобов: урон не раньше полного интервала, сброс/перезапуск и отмена анимации/снарядов */
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const p=combat.allies[0],e=combat.enemies[0];
+ p.maxHp=100000;p.hp=100000;
+ window.__mobA=e;window.__hpA=p.hp;window.__tokA=battleMapFindToken(e.id);
+ const el=document.querySelector('[data-combat-id="'+e.id+'"]');
+ window.__initA={next:e.nextActionAt,wind:e._attackWindup,start:e._attackWindupStart,min:e._attackWindupMinAt,cls:el?el.className:'',dur:el?el.style.getPropertyValue('--atk-dur'):''};
+})()`);
+assert(ev('window.__initA.next===2800&&window.__initA.wind===true&&window.__initA.start===0&&window.__initA.min===2800&&window.__initA.cls.includes("attacking-left")&&window.__initA.dur==="2800ms"'),'стартовый замах крысы начинается в t=0 с полным интервалом 2800 мс и анимацией');
+for(let i=0;i<13;i++)ev('combatTick()');
+assert(ev('combat.currentTime===2600&&combat.allies[0].hp===window.__hpA&&window.__mobA._attackWindup===true'),'до 2800 мс крыса не наносит урон и не сбрасывает замах');
+ev('combatTick()');
+assert(ev('combat.currentTime===2800&&combat.allies[0].hp<window.__hpA&&window.__mobA.nextActionAt===5600'),'на 2800 мс крыса бьёт и начинает следующий полный замах до 5600 мс');
+ev('window.__hpA=combat.allies[0].hp;window.__mobA.nextActionAt=2900;combatTick();');
+assert(ev('combat.currentTime===3000&&combat.allies[0].hp===window.__hpA&&window.__mobA.nextActionAt===5800&&window.__mobA._attackWindupMinAt===5800&&window.__mobA._attackWindupStart===3000'),'сокращённый дедлайн (< minAt) перезапускает полный замах и не бьёт сразу');
+assert(ev('(()=>{const el=document.querySelector(\'[data-combat-id="rat_0"]\');return el&&el.classList.contains("attacking-left")&&el.style.getPropertyValue("--atk-dur")==="2800ms"})()'),'перезапуск замаха заново включает анимацию и --atk-dur');
+ev('window.__mobA.nextActionAt=0;combatTick();');
+assert(ev('combat.currentTime===3200&&combat.allies[0].hp===window.__hpA&&window.__mobA.nextActionAt===6000&&window.__mobA._attackWindupStart===3200'),'просроченный nextActionAt=0 перезапускает полный замах, а не бьёт мгновенно');
+
+/* 17. Капкан замедляет текущий замах: minAt и дедлайн сдвигаются, удар не раньше 3500 мс */
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const p=combat.allies[0],e=combat.enemies[0];
+ p.maxHp=100000;p.hp=100000;window.__hpT=p.hp;window.__mobT=e;
+ applyTrap(p,e,{trapDurationMs:8000,trapDefShred:0.2,trapSlowPct:0.25,trapExplodePct:1},1);
+ window.__trapInit={next:e.nextActionAt,min:e._attackWindupMinAt,wind:e._attackWindup};
+})()`);
+assert(ev('window.__trapInit.next===3500&&window.__trapInit.min===3500&&window.__trapInit.wind===true'),'капкан продлевает текущий замах крысы с 2800 до 3500 мс и поднимает minAt');
+for(let i=0;i<17;i++)ev('combatTick()');
+assert(ev('combat.currentTime===3400&&combat.allies[0].hp===window.__hpT'),'замедленный замах не бьёт до 3500 мс');
+ev('combatTick()');
+assert(ev('combat.currentTime===3600&&combat.allies[0].hp<window.__hpT&&window.__mobT.nextActionAt>3600'),'на тике после 3500 мс крыса бьёт и уходит в новый замедленный замах');
+
+/* 18. Кастер: дальность 96 / агро 48; отмена замаха, анимации и снаряда при спокойствии, дистанции и лише */
+freshCombat('gnoll_camp','gnoll_shaman');
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const p=combat.allies[0],e=combat.enemies[0],t=battleMapFindToken(e.id),pt=battleMap.playerToken;
+ p.maxHp=100000;p.hp=100000;
+ t.spawnX=100;t.spawnY=300;t.homeX=100;t.homeY=300;t.x=100;t.y=300;t.aggro=false;t.attackFirst=false;t.returning=false;e.attackFirst=false;
+ pt.x=172;pt.y=300;
+ window.__gnoll=e;window.__gtok=t;window.__gpt=pt;window.__ghp=p.hp;
+ const el=document.querySelector('[data-combat-id="'+e.id+'"]');
+ window.__gnollInit={range:e.attackRange,aggro:e.aggroRange,wind:e._attackWindup,proj:battleMap.projectiles.filter(x=>x.fromId===e.id).length,cls:el?el.className:''};
+})()`);
+assert(ev('window.__gnollInit.range===96&&window.__gnollInit.aggro===48&&window.__gnollInit.wind===true&&window.__gnollInit.proj===1&&window.__gnollInit.cls.includes("attacking-left")'),'кастер-моб имеет дальность 96, агро 48; стартовый замах создаёт снаряд и анимацию');
+ev('combatTick();');
+assert(ev(`combat.currentTime===200&&combat.allies[0].hp===window.__ghp&&window.__gnoll._attackWindup===false&&window.__gnoll.nextActionAt===combat.currentTime&&window.__gtok.swingStart===-1&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===0&&!document.querySelector('[data-combat-id="'+window.__gnoll.id+'"]').classList.contains("attacking-left")`),'спокойный моб на 72 px (>агро 48, но <дальности 96) отменяет замах, анимацию и снаряд');
+ev('window.__gpt.x=145;window.__gpt.y=300;combatTick();');
+assert(ev(`combat.currentTime===400&&window.__gtok.aggro===true&&window.__gnoll._attackWindup===true&&window.__gnoll.nextActionAt===2800&&window.__gtok.swingStart>=0&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===1&&document.querySelector('[data-combat-id="'+window.__gnoll.id+'"]').classList.contains("attacking-left")&&combat.allies[0].hp===window.__ghp`),'в пределах агро 48 моб начинает полный замах 2400 мс со снарядом и анимацией, но не бьёт сразу');
+ev('window.__gpt.x=200;window.__gpt.y=300;combatTick();');
+assert(ev(`combat.currentTime===600&&combat.allies[0].hp===window.__ghp&&window.__gnoll._attackWindup===false&&window.__gnoll.nextActionAt===combat.currentTime&&window.__gtok.swingStart===-1&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===0&&!document.querySelector('[data-combat-id="'+window.__gnoll.id+'"]').classList.contains("attacking-left")`),'выход за attackRange 96 отменяет замах, снаряд и анимацию, готовность = currentTime');
+ev('window.__gpt.x=160;window.__gpt.y=300;combatTick();');
+assert(ev('combat.currentTime===800&&window.__gnoll._attackWindup===true&&window.__gnoll.nextActionAt===3200&&window.__gnoll._attackWindupMinAt===3200&&window.__gnoll._attackWindupStart===800&&window.__gtok.swingStart>=0&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===1&&combat.allies[0].hp===window.__ghp'),'возврат в дальность запускает новый полный замах до 3200 мс');
+ev('while(combat.currentTime<3000)combatTick();');
+assert(ev('combat.currentTime===3000&&combat.allies[0].hp===window.__ghp'),'новый замах не бьёт раньше 3200 мс');
+ev('combatTick();');
+assert(ev('combat.currentTime===3200&&combat.allies[0].hp<window.__ghp&&window.__gnoll._attackWindup===true&&window.__gnoll.nextActionAt===5600&&window.__gtok.swingStart>=0&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===1'),'на 3200 мс дальний удар проходит и начинается следующий замах');
+ev('window.__ghp=combat.allies[0].hp;window.__gpt.x=300;window.__gpt.y=300;combatTick();');
+assert(ev(`combat.currentTime===3400&&window.__gtok.returning===true&&window.__gtok.aggro===false&&window.__gnoll.attackFirst===false&&window.__gnoll._attackWindup===false&&window.__gnoll.nextActionAt===combat.currentTime&&window.__gtok.swingStart===-1&&battleMap.projectiles.filter(x=>x.fromId===window.__gnoll.id).length===0&&combat.allies[0].hp===window.__ghp&&(()=>{const el=document.querySelector('[data-combat-id="'+window.__gnoll.id+'"]');return !el||!el.classList.contains("attacking-left");})()`),'лиш (>144 px от спавна) отменяет замах, анимацию и снаряд и переводит моба в возврат');
+
+/* 19. Далёкий nextActionAt (1e9) сохраняется и отключает атаку; force-выравнивание сбрасывает в currentTime+interval */
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const p=combat.allies[0],e=combat.enemies[0];
+ p.maxHp=100000;p.hp=100000;
+ combat.currentTime=1000;
+ clearMobAttackWindup(e);e.nextActionAt=1e9;
+ window.__hpF=p.hp;
+ processMobAttackTick(e,p,true);
+ window.__far1={wind:e._attackWindup,next:e.nextActionAt,hp:p.hp,swing:battleMapFindToken(e.id).swingStart};
+ combat.currentTime=5000;
+ processMobAttackTick(e,p,true);
+ window.__far2={wind:e._attackWindup,next:e.nextActionAt,hp:p.hp};
+ alignMobAttackReadiness(e);
+ window.__far3={wind:e._attackWindup,next:e.nextActionAt};
+ alignMobAttackReadiness(e,{force:true});
+ window.__far4={wind:e._attackWindup,next:e.nextActionAt};
+})()`);
+assert(ev('window.__far1.wind===false&&window.__far1.next===1e9&&window.__far1.hp===window.__hpF&&window.__far1.swing===-1'),'дальний дедлайн 1e9 не запускает замах и не бьёт');
+assert(ev('window.__far2.wind===false&&window.__far2.next===1e9&&window.__far2.hp===window.__hpF'),'дальний дедлайн 1e9 сохраняется между тиками');
+assert(ev('window.__far3.wind===false&&window.__far3.next===1e9&&window.__far4.wind===false&&window.__far4.next===7800'),'выравнивание сохраняет 1e9, а force-режим ставит готовность currentTime+2800');
+
+/* 20. Отмена замаха/снарядов по юниту и id, в том числе без токена */
+freshCombat();
+ev(`(()=>{
+ const e=combat.enemies[0],tok=battleMapFindToken(e.id);
+ battleMap.projectiles=[{id:11,fromId:e.id,toId:'player',kind:'orb',start:0,dur:1000},{id:12,fromId:'ghost',toId:'player',kind:'arrow',start:0,dur:1000},{id:13,fromId:e.id,toId:'player',kind:'orb',start:0,dur:1000}];
+ tok.swingStart=7;tok.swingDur=900;tok.swingKind='orb';tok.swingTargetId='player';
+ window.__cancel1=battleMapCancelAttackSwing(e);
+ window.__cancelAfter1={swingStart:tok.swingStart,swingDur:tok.swingDur,swingKind:tok.swingKind,swingTargetId:tok.swingTargetId,proj:battleMap.projectiles.map(p=>p.id)};
+ battleMap.projectiles.push({id:14,fromId:e.id,toId:'player',kind:'orb',start:0,dur:1000});
+ tok.swingStart=7;
+ window.__cancel2=battleMapCancelAttackSwing(e.id);
+ window.__cancelNoTok=battleMapCancelAttackSwing('ghost');
+ window.__cancelAfter2={swingStart:tok.swingStart,proj:battleMap.projectiles.map(p=>p.id)};
+ window.__cancelBad=battleMapCancelAttackSwing(null);
+})()`);
+assert(ev('window.__cancel1===true&&window.__cancelAfter1.swingStart===-1&&window.__cancelAfter1.swingDur===0&&window.__cancelAfter1.swingKind==="melee"&&window.__cancelAfter1.swingTargetId===null&&JSON.stringify(window.__cancelAfter1.proj)==="[12]"'),'battleMapCancelAttackSwing сбрасывает замах токена и удаляет только снаряды этого юнита');
+assert(ev('window.__cancel2===true&&window.__cancelNoTok===true&&window.__cancelAfter2.swingStart===-1&&window.__cancelAfter2.proj.length===0&&window.__cancelBad===false'),'отмена работает по id и без токена, а null безопасен');
+
+/* 21. Респавн, повышение резерва и канонический fallback: свежая готовность без мгновенного удара, 1e9 сохраняется */
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const e=combat.enemies[0],tok=battleMapFindToken(e.id);
+ combat.currentTime=5000;
+ e.hp=0;e._deathHandled=true;e.nextActionAt=1e9;
+ tok.swingStart=10;tok.swingDur=2800;tok.swingKind='orb';tok.swingTargetId='player';
+ battleMap.projectiles=[{id:1,fromId:e.id,toId:'player',kind:'orb',start:0,dur:2800},{id:2,fromId:'other',toId:'player',kind:'arrow',start:0,dur:2800}];
+ continuousRespawnMob(e);
+ window.__resp1={hp:e.hp,max:e.maxHp,wind:e._attackWindup,next:e.nextActionAt,swing:tok.swingStart,proj:battleMap.projectiles.map(p=>p.id)};
+ e.hp=0;e._deathHandled=true;e.nextActionAt=4000;tok.aggro=true;
+ combat.currentTime=6000;
+ continuousRespawnMob(e);
+ window.__resp2={hp:e.hp,max:e.maxHp,wind:e._attackWindup,next:e.nextActionAt,swing:tok.swingStart,aggro:tok.aggro};
+})()`);
+assert(ev('window.__resp1.hp===window.__resp1.max&&window.__resp1.wind===false&&window.__resp1.next===1e9&&window.__resp1.swing===-1&&JSON.stringify(window.__resp1.proj)==="[2]"'),'респавн сохраняет валидный дальний nextActionAt=1e9, снимает замах и чистит снаряды');
+assert(ev('window.__resp2.hp===window.__resp2.max&&window.__resp2.wind===false&&window.__resp2.next===8800&&window.__resp2.swing===-1&&window.__resp2.aggro===false'),'респавн со старым дедлайном ставит готовность currentTime+2800 и спокойное состояние');
+
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const rt=battleMap.mobs.find(t=>t.isReserve&&t.unit&&t.unit.hp>0),r=rt.unit;
+ combat.currentTime=1000;
+ r._attackWindup=true;r._attackWindupStart=0;r._attackWindupMinAt=2800;r.nextActionAt=2800;
+ rt.swingStart=5;rt.swingDur=2800;rt.swingKind='orb';rt.swingTargetId='player';
+ battleMap.projectiles=[{id:31,fromId:r.id,toId:'player',kind:'orb',start:0,dur:2800},{id:32,fromId:'other',toId:'player',kind:'arrow',start:0,dur:1000}];
+ window.__promoteOk=battleMapPromoteReserve(r);
+ const el=document.querySelector('[data-combat-id="'+r.id+'"]');
+ window.__promote={active:combat.enemies[0]===r,wind:r._attackWindup,next:r.nextActionAt,swing:rt.swingStart,proj:battleMap.projectiles.map(p=>p.id),cls:el?el.className:''};
+})()`);
+assert(ev('window.__promoteOk===true&&window.__promote.active===true&&window.__promote.wind===false&&window.__promote.next===3800&&window.__promote.swing===-1&&JSON.stringify(window.__promote.proj)==="[32]"&&!window.__promote.cls.includes("attacking-left")'),'повышение резерва сбрасывает старый замах/снаряд и ставит готовность currentTime+2800 без анимации');
+
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const rt=battleMap.mobs.find(t=>t.isReserve&&t.unit&&t.unit.hp>0),r=rt.unit;
+ combat.currentTime=1000;
+ r._attackWindup=false;r._attackWindupStart=0;r._attackWindupMinAt=0;r.nextActionAt=1e9;
+ rt.swingStart=7;rt.swingDur=2800;rt.swingKind='orb';rt.swingTargetId='player';
+ battleMap.projectiles=[{id:41,fromId:r.id,toId:'player',kind:'orb',start:0,dur:2800}];
+ window.__promoteFarOk=battleMapPromoteReserve(r);
+ window.__promoteFar={active:combat.enemies[0]===r,wind:r._attackWindup,next:r.nextActionAt,swing:rt.swingStart,proj:battleMap.projectiles.filter(p=>p.fromId===r.id).length};
+})()`);
+assert(ev('window.__promoteFarOk===true&&window.__promoteFar.active===true&&window.__promoteFar.wind===false&&window.__promoteFar.next===1e9&&window.__promoteFar.swing===-1&&window.__promoteFar.proj===0'),'повышение резерва сохраняет дальний nextActionAt=1e9 и чистит снаряд');
+
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const rt=battleMap.mobs.find(t=>t.isReserve&&t.unit&&t.unit.hp>0),r=rt.unit;
+ combat.currentTime=1000;
+ r._attackWindup=true;r._attackWindupStart=0;r._attackWindupMinAt=2800;r.nextActionAt=2800;
+ rt.swingStart=9;rt.swingDur=2800;rt.swingKind='orb';rt.swingTargetId='player';
+ battleMap.projectiles=[{id:51,fromId:r.id,toId:'player',kind:'orb',start:0,dur:2800}];
+ const orig=battleMapPromoteReserve;battleMapPromoteReserve=()=>false;
+ let ok=false;try{ok=continuousHuntSetCanonical(r);}finally{battleMapPromoteReserve=orig;}
+ window.__canon={ok,active:combat.enemies[0]===r,wind:r._attackWindup,next:r.nextActionAt,swing:rt.swingStart,proj:battleMap.projectiles.filter(p=>p.fromId===r.id).length};
+})()`);
+assert(ev('window.__canon.ok===true&&window.__canon.active===true&&window.__canon.wind===false&&window.__canon.next===3800&&window.__canon.swing===-1&&window.__canon.proj===0'),'канонический fallback сбрасывает старый замах/снаряд и ставит готовность currentTime+2800');
+
+/* 22. Миньон босса получает полный замах с анимацией и не бьёт раньше интервала */
+freshCombat();
+ev(`(()=>{
+ combat.playerNextActionAt=1e9;combat.playerPending=null;
+ const p=combat.allies[0],active=combat.enemies[0];
+ p.maxHp=100000;p.hp=100000;
+ clearMobAttackWindup(active);active.nextActionAt=1e9;
+ combat.currentTime=1000;
+ const def=HUNT_ZONES.swamps.enemies.find(x=>x.id==='swamp_mother').mechanic;
+ window.__minion=spawnBossMinion(def,active);
+ const at=battleMapFindToken(window.__minion.id),pt=battleMap.playerToken;
+ at.x=pt.x;at.y=pt.y-40;at.spawnX=at.x;at.spawnY=at.y;at.homeX=at.x;at.homeY=at.y;
+ at.aggro=false;at.attackFirst=false;window.__minion.attackFirst=false;
+ const el=document.querySelector('[data-combat-id="'+window.__minion.id+'"]');
+ window.__minionInit={wind:window.__minion._attackWindup,start:window.__minion._attackWindupStart,min:window.__minion._attackWindupMinAt,next:window.__minion.nextActionAt,iv:getAttackIntervalMs(null,window.__minion),swing:at.swingStart,cls:el?el.className:'',dur:el?el.style.getPropertyValue('--atk-dur'):''};
+ window.__minionHp=p.hp;
+})()`);
+assert(ev('window.__minionInit.wind===true&&window.__minionInit.iv===1350&&window.__minionInit.next===2350&&window.__minionInit.start===1000&&window.__minionInit.min===2350&&window.__minionInit.swing>=0&&window.__minionInit.cls.includes("attacking-left")&&window.__minionInit.dur==="1400ms"'),'призыв босса запускает свежий полный замах миньона с анимацией и дедлайном currentTime+интервал');
+for(let i=0;i<6;i++)ev('combatTick()');
+assert(ev('combat.currentTime===2200&&combat.allies[0].hp===window.__minionHp&&window.__minion._attackWindup===true'),'миньон не бьёт раньше полного интервала 1350 мс');
+ev('combatTick()');
+assert(ev('combat.currentTime===2400&&combat.allies[0].hp<window.__minionHp&&window.__minion.nextActionAt===3750&&window.__minion._attackWindup===true'),'миньон бьёт на первом тике после 2350 мс и начинает новый полный замах');
 
 assert(errs.length===0,'нет ошибок выполнения: '+errs.join(' | '));
 close();

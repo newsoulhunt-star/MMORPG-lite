@@ -295,8 +295,12 @@ function battleMapPromoteReserve(unit){
   const oldToken=battleMapFindToken(active.id);
   if(oldToken)oldToken.isReserve=true;
  }
- if(unit.nextActionAt==null||unit.nextActionAt<=combat.currentTime){
-  unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
+ if(typeof alignMobAttackReadiness==='function')alignMobAttackReadiness(unit);
+ else{
+  if(typeof clearMobAttackWindup==='function')clearMobAttackWindup(unit);
+  if(unit.nextActionAt==null||unit.nextActionAt<=combat.currentTime){
+   unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
+  }
  }
  combat.targetId=unit.id;
  battleMap.selectedTargetId=unit.id;
@@ -343,7 +347,8 @@ function battleMapSpawnReserves(){
   else if(typeof buildHuntEnemyDrops==='function')unit._huntDrops=buildHuntEnemyDrops(tpl,combat.source,!!active.isElite);
   if(Array.isArray(active._huntScrollDrops))unit._huntScrollDrops=active._huntScrollDrops.map(d=>Object.assign({},d));
   else if(typeof buildHuntScrollDrops==='function')unit._huntScrollDrops=buildHuntScrollDrops(tpl,!!active.isElite);
-  unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
+  if(typeof alignMobAttackReadiness==='function')alignMobAttackReadiness(unit,{force:true});
+  else unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
   const token=battleMapCreateTokenForUnit(unit,i,true);
   battleMap.mobs.push(token);
   battleMap.reserves.push(unit);
@@ -792,6 +797,25 @@ function battleMapAttackSwingAt(unit){
  if(!tok)return null;
  return tok;
 }
+function battleMapCancelAttackSwing(unitOrId){
+ const id=typeof unitOrId==='string'?unitOrId:(unitOrId&&unitOrId.id);
+ if(!id)return false;
+ let changed=false;
+ const tok=battleMapFindToken(id);
+ if(tok){
+  tok.swingStart=-1;
+  tok.swingDur=0;
+  tok.swingKind='melee';
+  tok.swingTargetId=null;
+  changed=true;
+ }
+ if(Array.isArray(battleMap.projectiles)&&battleMap.projectiles.length){
+  const before=battleMap.projectiles.length;
+  battleMap.projectiles=battleMap.projectiles.filter(p=>!p||p.fromId!==id);
+  if(battleMap.projectiles.length!==before)changed=true;
+ }
+ return changed;
+}
 function battleMapOnAttackSwing(unit,isPlayerSide,durationMs){
  if(!combat||combat.finished||!unit)return;
  if(battleMap.combatRef!==combat)return;
@@ -823,12 +847,14 @@ function battleMapOnAttackSwing(unit,isPlayerSide,durationMs){
 }
 function battleMapOnMobDeath(unit,respawnAt){
  if(!unit||!combat)return;
+ battleMapCancelAttackSwing(unit);
+ if(typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(unit);
  const tok=battleMapFindToken(unit.id);
  if(!tok)return;
  tok.respawnAt=respawnAt||0;
  tok.deadAt=battleMap.time;
  tok.aggro=false;tok.attackFirst=false;tok.returning=false;
- tok.swingStart=-1;tok.hitStart=-1;
+ tok.swingStart=-1;tok.swingDur=0;tok.swingTargetId=null;tok.hitStart=-1;
  tok.unit.attackFirst=false;
 }
 function battleMapRespawnMob(unit){
@@ -857,7 +883,9 @@ function battleMapRespawnMob(unit){
   battleMapClampToken(tok);
  }
  tok.deadAt=0;tok.respawnAt=0;tok.aggro=false;tok.attackFirst=false;tok.returning=false;
- tok.swingStart=-1;tok.hitStart=-1;
+ battleMapCancelAttackSwing(unit);
+ if(typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(unit);
+ tok.swingStart=-1;tok.swingDur=0;tok.swingTargetId=null;tok.hitStart=-1;
  tok.roamX=tok.x;tok.roamY=tok.y;
  tok.roamNextAt=battleMap.time+1+battleMapRand()*3;
  if(tok.unit)tok.unit.attackFirst=false;

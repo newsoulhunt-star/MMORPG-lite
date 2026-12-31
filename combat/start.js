@@ -156,7 +156,10 @@ if(playerUnit&&firstAct){
   }
  }else scheduleAttackSwing(playerUnit,true,firstAligned);
 }
-combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackSwing(e,false,Math.ceil(iv/TICK_MS)*TICK_MS)});
+combat.enemies.forEach(e=>{
+ if(!e||e.hp<=0)return;
+ startMobAttackWindup(e,{deadline:getAttackIntervalMs(null,e)});
+});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackSwing(a,true,Math.ceil(iv/TICK_MS)*TICK_MS)});
 if(!keepLogs){
 const logBox=document.getElementById('combat-log');
@@ -241,6 +244,94 @@ if(typeof stopBattleMapLoop==='function')stopBattleMapLoop();
 if(typeof battleMapStop==='function')battleMapStop();
 if(combat&&combat.tickTimer)combat.tickTimer=null;
 }
+/* ============ ЗАМАХ АТАКИ МОБОВ ============
+   nextActionAt — дедлайн удара; _attackWindupMinAt — минимальный момент готовности
+   после полного интервала с начала замаха. Пока моб не завершил полный замах,
+   урон не наносится. Невалидный/сокращённый дедлайн перезапускает полный замах. */
+function mobAttackIntervalMs(unit){
+ const iv=typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):((unit&&unit.attackIntervalMs)||2000);
+ return Math.max(1,Math.round(Number(iv)||2000));
+}
+function mobWindupDurationMs(startAt,deadline){
+ const span=Math.max(TICK_MS,(Number(deadline)||0)-(Number(startAt)||0));
+ return Math.max(TICK_MS,Math.ceil(span/TICK_MS)*TICK_MS);
+}
+function clearMobAttackWindup(unit,opts){
+ if(!unit)return;
+ unit._attackWindup=false;
+ unit._attackWindupStart=0;
+ unit._attackWindupMinAt=0;
+ if(opts&&opts.keepAnimation)return;
+ if(typeof battleMapCancelAttackSwing==='function')battleMapCancelAttackSwing(unit);
+ if(typeof cancelUnitAttackAnimation==='function')cancelUnitAttackAnimation(unit);
+}
+function startMobAttackWindup(unit,opts){
+ if(!unit||!combat)return false;
+ opts=opts||{};
+ const now=combat.currentTime;
+ const iv=mobAttackIntervalMs(unit);
+ const minAt=now+iv;
+ let deadline=opts.deadline!=null?Number(opts.deadline):Number(unit.nextActionAt);
+ if(!Number.isFinite(deadline)||deadline<minAt)deadline=minAt;
+ if(unit._attackWindup&&typeof battleMapCancelAttackSwing==='function')battleMapCancelAttackSwing(unit);
+ unit._attackWindup=true;
+ unit._attackWindupStart=now;
+ unit._attackWindupMinAt=minAt;
+ unit.nextActionAt=deadline;
+ if(typeof scheduleAttackSwing==='function')scheduleAttackSwing(unit,false,mobWindupDurationMs(now,deadline));
+ return true;
+}
+function alignMobAttackReadiness(unit,opts){
+ if(!unit)return 0;
+ opts=opts||{};
+ const now=combat&&typeof combat.currentTime==='number'?combat.currentTime:0;
+ const iv=mobAttackIntervalMs(unit);
+ const prev=Number(unit.nextActionAt);
+ clearMobAttackWindup(unit);
+ if(!opts.force&&Number.isFinite(prev)&&prev>now+iv+0.0001){
+  unit.nextActionAt=prev;
+ }else{
+  unit.nextActionAt=now+iv;
+ }
+ return unit.nextActionAt;
+}
+function processMobAttackTick(enemy,player,eligible){
+ if(!combat||!enemy||enemy.hp<=0||!player||player.hp<=0)return false;
+ const now=combat.currentTime;
+ if(!eligible){
+  const deadline=Number(enemy.nextActionAt);
+  if(enemy._attackWindup){
+   const iv=mobAttackIntervalMs(enemy);
+   clearMobAttackWindup(enemy);
+   enemy.nextActionAt=(Number.isFinite(deadline)&&deadline>now+iv)?deadline:now;
+  }else if(!Number.isFinite(deadline)||deadline<=now){
+   enemy.nextActionAt=now;
+  }
+  return false;
+ }
+ const iv=mobAttackIntervalMs(enemy);
+ if(!enemy._attackWindup){
+  let deadline=Number(enemy.nextActionAt);
+  if(!Number.isFinite(deadline))deadline=now;
+  if(deadline>now+iv+0.0001)return false;
+  startMobAttackWindup(enemy,{deadline:Math.max(deadline,now+iv)});
+  return false;
+ }
+ const startAt=Number(enemy._attackWindupStart);
+ const minAt=Number(enemy._attackWindupMinAt);
+ const deadline=Number(enemy.nextActionAt);
+ if(!Number.isFinite(startAt)||!Number.isFinite(minAt)||!Number.isFinite(deadline)||startAt>now+0.0001||minAt<startAt+1||deadline<minAt-0.0001){
+  startMobAttackWindup(enemy,{deadline:now+iv});
+  return false;
+ }
+ if(now+0.0001>=deadline&&now+0.0001>=minAt){
+  if(typeof executeUnitBasicAttack==='function')executeUnitBasicAttack(enemy);
+  if(!combat||combat.finished||enemy.hp<=0||player.hp<=0)return true;
+  startMobAttackWindup(enemy,{deadline:now+mobAttackIntervalMs(enemy)});
+  return true;
+ }
+ return false;
+}
 function combatTick(){
 if(!combat||combat.finished)return;
 combat.currentTime+=TICK_MS;
@@ -310,16 +401,11 @@ ally.nextActionAt=combat.currentTime+iv;
 scheduleAttackSwing(ally,true,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
-const hostileList=continuous?continuousHuntAllMobUnits().filter(u=>u&&u.hp>0):combat.enemies.filter(e=>e.hp>0);
+const hostileList=continuous?continuousHuntAllMobUnits().filter(u=>u&&u.hp>0):combat.enemies.filter(e=>e&&e.hp>0);
 hostileList.forEach(enemy=>{
-if(!enemy||enemy.hp<=0)return;
-if(combat.currentTime>=enemy.nextActionAt){
- if(continuous&&typeof continuousMobCanAttack==='function'&&!continuousMobCanAttack(enemy,player))return;
- executeUnitBasicAttack(enemy);
- const iv=getAttackIntervalMs(null,enemy);
- enemy.nextActionAt=combat.currentTime+iv;
- scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
-}
+ if(!enemy||enemy.hp<=0)return;
+ const eligible=continuous&&typeof continuousMobCanAttack==='function'?continuousMobCanAttack(enemy,player):true;
+ processMobAttackTick(enemy,player,eligible);
 });
 if(combat.bossMechanic)tickBossMechanic();
 const playerAlive=player&&player.hp>0;

@@ -61,6 +61,7 @@ aggroRange:aggroRange,
 weaponSound:template.weaponSound||'blunt_hit',
 weaponIcon:template.weaponIcon||(template.id==='ally_merc'?'⚔':''),
 nextActionAt:0,
+_attackWindup:false,_attackWindupStart:0,_attackWindupMinAt:0,
 isBoss:!!template.isBoss,
 isElite:elite,
 trophyMatId:template.trophy||null,
@@ -282,6 +283,9 @@ if(slow>0&&typeof target.nextActionAt==='number'&&target.nextActionAt>now){
  const prevSlow=(prevTrap&&prevTrap.expiresAt>now)?(prevTrap.slowPct||0):0;
  const factor=(1+slow)/(1+prevSlow);
  target.nextActionAt=now+Math.round((target.nextActionAt-now)*factor);
+ if(target._attackWindup&&typeof target._attackWindupMinAt==='number'){
+  target._attackWindupMinAt=Math.max(target._attackWindupMinAt,target.nextActionAt);
+ }
 }
 if(!Array.isArray(target.debuffs))target.debuffs=[];
 target.debuffs=target.debuffs.filter(d=>!d.isTrapDebuff);

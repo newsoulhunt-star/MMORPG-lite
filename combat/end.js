@@ -45,6 +45,7 @@ function continuousHuntSetCanonical(unit){
   combat.enemies=combat.enemies.filter(u=>u!==unit);
   if(combat.enemies.length===0)combat.enemies.push(unit);
   else combat.enemies[0]=unit;
+  if(typeof alignMobAttackReadiness==='function')alignMobAttackReadiness(unit);
   combat.targetId=unit.id;
   if(typeof renderCombatUI==='function'&&typeof currentScreen!=='undefined'&&currentScreen==='combat')renderCombatUI();
   return true;
@@ -60,7 +61,11 @@ function continuousRespawnMob(unit){
  delete unit.mark;delete unit.trap;
  unit.shield=0;unit.finisherTriggered=false;unit.nextAttackMult=1;unit.buffUntil=0;
  unit.attackFirst=false;unit.nextAttackCrit=false;
- unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
+ if(typeof alignMobAttackReadiness==='function')alignMobAttackReadiness(unit);
+ else{
+  if(typeof clearMobAttackWindup==='function')clearMobAttackWindup(unit);
+  unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
+ }
  let tok=null;
  if(typeof battleMapRespawnMob==='function')tok=battleMapRespawnMob(unit);
  if(tok){
@@ -118,6 +123,7 @@ function handleContinuousHuntKill(deadUnit){
  const respawnAt=combat.currentTime+HUNT_MOB_RESPAWN_MS;
  deadUnit._respawnAt=respawnAt;
  deadUnit.attackFirst=false;
+ if(typeof clearMobAttackWindup==='function')clearMobAttackWindup(deadUnit);
  if(typeof battleMapOnMobDeath==='function')battleMapOnMobDeath(deadUnit,respawnAt);
  const player=(combat.allies||[]).find(a=>a&&a.isPlayer);
  const reward=Math.max(0,deadUnit.rewardCredits||0);
