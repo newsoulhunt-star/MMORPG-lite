@@ -1506,3 +1506,33 @@ animation:coinGlint 2.6s ease-in-out infinite}
 @media (max-width:430px){
  .codex-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 }
+
+/* ============ ИНТЕРАКТИВНАЯ АРЕНА БОЯ (CANVAS) ============ */
+.combat-top>.combat-groups-wrap{display:none}
+.combat-arena{position:relative;flex:1 1 auto;min-height:160px;display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1f1a14,#0f0d0b);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+.battle-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
+.arena-topbar{position:absolute;top:5px;left:6px;right:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none;z-index:5}
+.arena-target-info{max-width:calc(100% - 80px);padding:3px 7px;border:1px solid rgba(224,180,104,.35);border-radius:5px;background:rgba(18,15,12,.78);color:#f2e3c8;font-size:0.62rem;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.arena-target-info:empty{display:none}
+.combat-auto-btn{pointer-events:auto;flex:0 0 auto;min-width:54px;padding:5px 9px;border-radius:5px;border:1px solid var(--border);background:var(--panel-light);color:var(--muted);font-size:0.62rem;font-weight:800;letter-spacing:.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.combat-auto-btn.auto{border-color:var(--accent);color:#ffd27a;background:#2e2820;box-shadow:0 0 0 1px rgba(200,157,84,.35)}
+.combat-auto-btn.manual{border-color:#68d391;color:#c9f0d4;background:#1c2e22}
+.combat-auto-btn:hover,.combat-auto-btn:focus-visible{outline:none;border-color:var(--accent)}
+.arena-controls{position:absolute;left:0;right:0;bottom:8px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 10px;pointer-events:none;z-index:6}
+.combat-joystick{position:relative;pointer-events:auto;width:82px;height:82px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(224,180,104,.45);background:radial-gradient(circle,rgba(45,41,37,.82),rgba(18,15,12,.72));touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:inset 0 0 12px rgba(0,0,0,.55)}
+.combat-joystick-knob{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid rgba(224,180,104,.8);background:radial-gradient(circle at 38% 32%,#e0b468,#6b4e26 70%,#2b2116);box-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
+.combat-attack-btn{pointer-events:auto;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:78px;height:78px;padding:0;border-radius:50%;border:2px solid var(--accent);background:radial-gradient(circle at 38% 30%,#4a3a24,#2a1f13 62%,#17110b);color:#ffe6a8;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;box-shadow:0 3px 12px rgba(0,0,0,.55),inset 0 0 10px rgba(224,180,104,.18);transition:transform .08s ease-out}
+.combat-attack-btn:active,.combat-attack-btn.pressed{transform:scale(.94);border-color:#ffe6a8;box-shadow:0 0 0 2px rgba(224,180,104,.35),0 2px 8px rgba(0,0,0,.6)}
+.combat-attack-btn .cab-icon{font-size:1.35rem;line-height:1}
+.combat-attack-btn .cab-label{font-size:0.56rem;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.combat-arena:not(.manual-mode) .combat-joystick,.combat-arena:not(.manual-mode) .combat-attack-btn{opacity:.32;pointer-events:none}
+@media (max-width:430px){
+ .combat-joystick{width:72px;height:72px}
+ .combat-joystick-knob{width:30px;height:30px;margin:-15px 0 0 -15px}
+ .combat-attack-btn{width:68px;height:68px}
+ .arena-target-info{font-size:0.58rem;max-width:calc(100% - 66px)}
+ .combat-auto-btn{min-width:48px;padding:4px 7px;font-size:0.58rem}
+}
+@media (prefers-reduced-motion:reduce){
+ .combat-attack-btn{transition:none}
+}

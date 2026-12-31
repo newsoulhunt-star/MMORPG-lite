@@ -30,6 +30,7 @@ const attackIntervalMs=Math.max(400,Math.round(baseInterval*(arch.intervalMult||
 const baseXpVal=template.xp!=null?template.xp:Math.round(baseXp(template.level||1)*(arch.xpMult||1));
 const xp=elite?Math.round(baseXpVal*ELITE_XP_MULT):baseXpVal;
 const rewardCredits=elite?Math.round((template.rewardCredits||0)*ELITE_CREDIT_MULT):(template.rewardCredits||0);
+const attackRange=typeof getMobAttackRange==='function'?getMobAttackRange(template):50;
 return {
 id:(template.id||'unit')+'_'+(index||0),
 templateId:template.id||null,
@@ -54,6 +55,8 @@ drops:template.drops||null,
 xp:xp,
 rewardCredits:rewardCredits,
 attackIntervalMs:attackIntervalMs,
+attackRange:attackRange,
+aggroRange:attackRange+200,
 weaponSound:template.weaponSound||'blunt_hit',
 weaponIcon:template.weaponIcon||(template.id==='ally_merc'?'⚔':''),
 nextActionAt:0,
@@ -67,6 +70,7 @@ function buildPlayerCombatant(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const cls=getClassDef();
 const weaponIcon=(state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔';
+const attackRange=typeof getWeaponAttackRange==='function'?getWeaponAttackRange(state.equipped&&state.equipped.weapon1):50;
 return {
 id:'player',isPlayer:true,name:state.nick||'Странник',
 classLabel:cls?cls.title:'Странник',
@@ -75,7 +79,7 @@ hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
 critRate:d.critRate,critPower:d.critPower,critResist:d.critResist||0,
 pPen:d.pPen,mPen:d.mPen,physSkillPower:d.physSkillPower,magSkillPower:d.magSkillPower,
-atkSpd:d.atkSpd,castSpd:d.castSpd,physCdRed:d.physCdRed,magCdRed:d.magCdRed,
+atkSpd:d.atkSpd,castSpd:d.castSpd,attackRange:attackRange,aggroRange:attackRange+200,physCdRed:d.physCdRed,magCdRed:d.magCdRed,
 doubleAttackChance:d.doubleAttackChance,doubleCastChance:d.doubleCastChance,
 healingEff:d.healingEff||1,hpRegen:d.hpRegen||0,
 dmgTakenReduction:d.dmgTakenReduction||0,lifesteal:d.lifesteal||0,

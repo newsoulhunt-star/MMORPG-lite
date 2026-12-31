@@ -90,6 +90,8 @@ isBoss:!!cfg.isBoss,
 playerQueue:[...state.skillQueue],
 playerNextActionAt:0,
 playerPending:null,
+autoMode:true,
+targetId:null,
 regenAcc:0,
 playerBlocking:false,
 blockReduction:0,
@@ -167,6 +169,7 @@ startCombatTick();
 function startCombatTick(){
 if(!combat)return;
 stopCombatTick();
+if(typeof startBattleMapLoop==='function')startBattleMapLoop();
 combat._tickAccum=0;
 combat._lastRealTick=combatNow();
 combat.tickTimer=1;
@@ -220,6 +223,8 @@ if(typeof requestAnimationFrame==='function'){
 function stopCombatTick(){
 if(combatTickRafId!=null&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(combatTickRafId);combatTickRafId=null}
 if(combatTickTimeoutId!=null){clearTimeout(combatTickTimeoutId);combatTickTimeoutId=null}
+if(typeof stopBattleMapLoop==='function')stopBattleMapLoop();
+if(typeof battleMapStop==='function')battleMapStop();
 if(combat&&combat.tickTimer)combat.tickTimer=null;
 }
 function combatTick(){
@@ -240,8 +245,8 @@ player.hp=Math.min(player.maxHp,player.hp+heal);
 tickCombatEffects();
 if(player&&player.hp>0&&state.autoPotion&&state.autoPotion.enabled)tryAutoPotion(player);
 if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt&&combat.enemies.some(e=>e.hp>0)){
-markCombatCastCompleted();
-executePlayerAutoAction();
+if(combat.autoMode!==false){markCombatCastCompleted();executePlayerAutoAction();}
+else if(combat.playerPending){markCombatCastCompleted();executePlayerAutoAction();}
 }
 combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
 if(combat.currentTime>=ally.nextActionAt){

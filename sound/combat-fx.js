@@ -178,6 +178,7 @@ function updateCombatAnimations(now){
 }
 function scheduleAttackSwing(unit,isPlayerSide,durationMs){
  if(!unit||!unit.id)return;
+ if(typeof battleMapOnAttackSwing==='function')battleMapOnAttackSwing(unit,isPlayerSide,durationMs);
  const el=getCombatUnitEl(unit);
  if(!el)return;
  if(unit._animTimer){clearTimeout(unit._animTimer);unit._animTimer=null}
@@ -321,6 +322,7 @@ if(unit&&typeof unit==='object'){
 }
 }
 function clearCombatAnimations(){
+if(typeof battleMapStop==='function')battleMapStop();
 if(typeof combat!=='undefined'&&combat){
 combat.allies.concat(combat.enemies).forEach(u=>cancelSwingAnim(u));
 }
@@ -339,6 +341,7 @@ combat.allies.concat(combat.enemies).forEach(u=>{u._swing=null;u._swingPose=null
 /* Бампающая тряска карточки: сила зависит от доли потерянного HP (слабый удар — лёгкий шейк, мощный — сильный).
    Без принудительного reflow: переключаем alt-имя анимации, чтобы повторный удар гарантированно перезапускал её. */
 function animateHit(unitId,isCrit,hpPct){
+if(typeof battleMapOnHit==='function')battleMapOnHit(unitId,isCrit,hpPct);
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
 const pct=Math.max(0,Math.min(1,Number(hpPct)||0));
@@ -358,6 +361,7 @@ el._hitTimer=setTimeout(()=>{
 spawnImpact(unitId,isCrit);
 }
 function spawnDamageNumber(unitId,amount,isCrit,isMiss,isHeal){
+if(typeof battleMapOnDamage==='function')battleMapOnDamage(unitId,amount,isCrit,isMiss,isHeal);
 const el=document.querySelector('[data-combat-id="'+unitId+'"]');
 if(!el)return;
 const p=unitContactPoint(el);

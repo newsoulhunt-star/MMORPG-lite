@@ -201,6 +201,7 @@ updateCombatBars();
 updateCombatActions();
 renderBossMechanicUI();
 if(typeof cacheCombatGeometry==='function')cacheCombatGeometry(true);
+if(typeof battleMapRefreshUI==='function')battleMapRefreshUI();
 }
 function buildCombatSide(containerId,units){
 const c=document.getElementById(containerId);
@@ -248,6 +249,7 @@ const text=unit.hp+' / '+unit.maxHp;
 const textEl=unit._hpTextEl||(unit._hpTextEl=el.querySelector('[data-hp-text]'));
 if(textEl&&textEl.textContent!==text)textEl.textContent=text;
 });
+if(typeof battleMapSyncTargetInfo==='function')battleMapSyncTargetInfo();
 }
 function renderFarmStrip(){
 const el=document.getElementById('farm-strip');

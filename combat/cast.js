@@ -13,7 +13,13 @@ slot.type='button';
 slot.className='combat-skill-slot '+(sk&&lv>0?'filled':'empty');
 slot.setAttribute('data-combat-slot',String(i));
 slot.title=L('Слот ','Slot ')+(i+1)+(sk?': '+tr(sk.name):L(' — нажмите, чтобы настроить',' — tap to configure'));
-slot.onclick=function(){openQueuePicker(i)};
+slot.onclick=function(){
+ if(typeof isManualCombat==='function'&&isManualCombat()&&sk&&lv>0){
+  if(typeof manualCombatCast==='function')manualCombatCast(i);
+  return;
+ }
+ openQueuePicker(i);
+};
 if(sk&&lv>0){
 slot.innerHTML=
 '<span class="css-num">'+(i+1)+'</span>'+
@@ -204,6 +210,13 @@ if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainB
 /* Враг мог умереть от этого удара: не запускаем каст/КД следующего умения по мёртвой цели. */
 if(!combat.enemies.some(e=>e.hp>0)){
  combat.playerPending=null;
+ updateCombatCast();
+ updateCombatSkillbar();
+ return;
+}
+if(combat.autoMode===false){
+ combat.playerPending=null;
+ combat.playerNextActionAt=combat.currentTime;
  updateCombatCast();
  updateCombatSkillbar();
  return;

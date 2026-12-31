@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Браузерная РПГ — Ашенгард</title>
-<link rel="stylesheet" href="./style.css?v=69">
+<link rel="stylesheet" href="./style.css?v=70">
 </head>
 <body class="in-auth">
 <div class="container">
@@ -526,6 +526,17 @@
 <div class="combat-wrap">
 <div class="combat-top">
 <div id="farm-strip" class="farm-strip" style="display:none"></div>
+<div id="combat-arena" class="combat-arena">
+<canvas id="battle-canvas" class="battle-canvas" aria-label="Арена боя: нажмите по мобу или по полю"></canvas>
+<div class="arena-topbar">
+<div id="arena-target-info" class="arena-target-info"></div>
+<button id="btn-combat-auto" class="combat-auto-btn auto" type="button" onclick="toggleCombatAuto()" aria-pressed="true" title="Автобой: переключить на ручное управление">АВТО</button>
+</div>
+<div class="arena-controls">
+<div id="combat-joystick" class="combat-joystick" aria-label="Джойстик движения"><span id="combat-joystick-knob" class="combat-joystick-knob"></span></div>
+<button id="btn-combat-attack" class="combat-attack-btn" type="button" aria-label="Атака: нажмите или удерживайте для серии ударов"><span class="cab-icon">⚔</span><span id="combat-attack-label" class="cab-label">Атака</span></button>
+</div>
+</div>
 <div class="combat-groups-wrap">
 <div class="combat-group">
 <div class="combat-group-label">ВЫ</div>
@@ -598,15 +609,16 @@
 <script src="./state/describe.js?v=67"></script>
 <script src="./state/init.js?v=68"></script>
 <script src="./sound/audio.js?v=69"></script>
-<script src="./sound/combat-fx.js?v=68"></script>
-<script src="./combat/core.js?v=70"></script>
+<script src="./sound/combat-fx.js?v=69"></script>
+<script src="./combat/core.js?v=71"></script>
 <script src="./combat/abilities.js?v=70"></script>
-<script src="./combat/start.js?v=62"></script>
-<script src="./combat/cast.js?v=70"></script>
+<script src="./combat/start.js?v=63"></script>
+<script src="./combat/cast.js?v=71"></script>
 <script src="./combat/strike.js?v=70"></script>
 <script src="./combat/offline.js?v=70"></script>
 <script src="./combat/end.js?v=62"></script>
-<script src="./combat/boss.js"></script>
+<script src="./combat/boss.js?v=71"></script>
+<script src="./combat/battle-map.js?v=1"></script>
 <script src="./ui/feedback.js?v=69"></script>
 <script src="./ui/hud.js?v=68"></script>
 <script src="./ui/inventory.js?v=68"></script>
