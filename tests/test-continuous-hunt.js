@@ -170,7 +170,7 @@ assert(ev('combat.enemies[0].id')===ev('window.__resId')&&ev('battleMap.selected
 assert(ev('battleMap.reserves.includes(battleMapFindToken(window.__oldActiveId).unit)&&battleMapFindToken(window.__resId).isReserve===false'),'резерв повышен до канонического, старый активный отправлен в резервы');
 assert(ev('battleMapFindToken(window.__resId).spawnX===window.__resSpawn[0]&&battleMapFindToken(window.__resId).spawnY===window.__resSpawn[1]'),'повышение резерва не перезаписывает его базовый spawn');
 
-/* 7. РУЧН: подход к цели вне дальности, остановка ровно на дальности и каст после готовности */
+/* 7. РУЧН: подход к цели вне дальности, остановка с запасом внутри дальности и каст после готовности */
 freshCombat();
 $('btn-combat-auto').click();
 ev(`(()=>{
@@ -183,11 +183,11 @@ ev(`(()=>{
  window.__manualStartOk=manualCombatCast(null,true);
 })()`);
 assert(ev('window.__manualStartOk')===false&&ev('!!battleMap.pendingManualAction')&&ev('combat.playerPending===null'),'ручная атака вне дальности не стартует, а запоминает подход');
-ev('for(let i=0;i<100&&battleMap.pendingManualAction&&Math.hypot(battleMap.playerToken.x-300,battleMap.playerToken.y-300)>54+0.0001;i++)battleMapUpdate(120);');
+ev('combat.playerNextActionAt=1e9;for(let i=0;i<100&&battleMap.pendingManualAction&&Math.hypot(battleMap.playerToken.x-300,battleMap.playerToken.y-300)>46+0.0001;i++)battleMapUpdate(120);');
 const stopDist=ev('Math.hypot(battleMap.playerToken.x-300,battleMap.playerToken.y-300)');
-assert(near(stopDist,54,0.02),'игрок останавливается ровно на границе дальности 54 px');
+assert(near(stopDist,46,0.02),'игрок останавливается с запасом 8 px внутри границы дальности 54 px');
 assert(ev('combat.playerPending===null&&!!battleMap.pendingManualAction'),'до следующего кадра каст ещё не стартовал');
-ev('battleMapUpdate(16);');
+ev('combat.playerNextActionAt=combat.currentTime;battleMapUpdate(16);');
 assert(ev('!!combat.playerPending&&combat.playerPending.sk.id==="w_slash"&&battleMap.pendingManualAction===null'),'в пределах дальности каст стартует и подход сбрасывается');
 const hpBefore=ev('combat.enemies[0].hp');
 ev('for(let i=0;i<20&&combat.playerPending;i++)combatTick();');
@@ -328,6 +328,50 @@ assert(ev('window.__mob.nextActionAt')===0,'возвращающийся моб 
 ev('for(let i=0;i<250&&(window.__tok.returning||Math.hypot(window.__tok.x-window.__leashSpawn[0],window.__tok.y-window.__leashSpawn[1])>3);i++)battleMapUpdate(120);');
 assert(ev('window.__tok.returning')===false&&near(ev('window.__tok.x'),ev('window.__leashSpawn[0]'),0.01)&&near(ev('window.__tok.y'),ev('window.__leashSpawn[1]'),0.01),'моб доходит до базового спавна и успокаивается');
 assert(ev('window.__tok.aggro===false&&window.__tok.attackFirst===false'),'после возврата моб снова спокоен');
+
+/* 11b. Спокойный бродячий моб не убегает: подход с запасом входит в агро, roam ограничен 48 px, каст стартует */
+freshCombat();
+ev(`(()=>{
+ combat.autoMode=true;combat.currentTime=1000;combat.playerNextActionAt=0;combat.playerPending=null;
+ const e=combat.enemies[0];e.maxHp=100000;e.hp=100000;e.nextActionAt=1e9;
+ battleMap.playerToken.x=270;battleMap.playerToken.y=552;
+ const all=continuousHuntAllMobUnits();
+ all.filter(u=>u!==e).forEach((u,i)=>{const ot=battleMapFindToken(u.id);ot.x=30+i*30;ot.y=60+i*20;ot.spawnX=ot.x;ot.spawnY=ot.y;ot.homeX=ot.x;ot.homeY=ot.y;ot.roamX=ot.x;ot.roamY=ot.y;ot.roamNextAt=1e12;ot.aggro=false;ot.attackFirst=false;u.attackFirst=false;});
+ const t=battleMapFindToken(e.id);
+ t.x=270;t.y=380;t.spawnX=270;t.spawnY=380;t.homeX=270;t.homeY=380;
+ t.roamX=270;t.roamY=300;t.roamNextAt=0;t.aggro=false;t.attackFirst=false;t.returning=false;e.attackFirst=false;
+ window.__calmHp0=e.hp;
+ let sim=0,lastTick=0,guard=0;
+ while(!combat.playerPending&&sim<4000&&guard++<400){
+  battleMapUpdate(16);sim+=16;
+  if(sim-lastTick>=200){lastTick+=200;combatTick();}
+ }
+ window.__calmState={pending:!!combat.playerPending,sk:combat.playerPending&&combat.playerPending.sk.id,dist:Math.hypot(battleMap.playerToken.x-t.x,battleMap.playerToken.y-t.y),aggro:t.aggro,ret:t.returning,hp:e.hp,sim};
+})()`);
+assert(ev('window.__calmState.pending&&window.__calmState.sk==="w_slash"&&window.__calmState.dist<=54+0.001&&window.__calmState.aggro&&!window.__calmState.ret&&window.__calmState.hp===window.__calmHp0'),'АВТО догоняет спокойного бродячего моба, входит в агро и начинает каст без дрейфа');
+freshCombat();
+ev(`(()=>{
+ const all=continuousHuntAllMobUnits();
+ const tok=battleMapFindToken(all.find(u=>u!==combat.enemies[0]).id);
+ tok.spawnX=270;tok.spawnY=350;tok.homeX=270;tok.homeY=350;tok.x=270;tok.y=350;
+ tok.aggro=false;tok.attackFirst=false;tok.returning=false;tok.unit.attackFirst=false;tok.roamNextAt=0;
+ battleMap.playerToken.x=40;battleMap.playerToken.y=650;
+ battleMapUpdate(16);
+ window.__roamDist=Math.hypot(tok.roamX-tok.spawnX,tok.roamY-tok.spawnY);
+})()`);
+assert(ev('window.__roamDist<=48+0.001'),'бродячий моб держится в радиусе 48 px от базового спавна');
+freshCombat();
+ev(`(()=>{
+ const e=combat.enemies[0];e.maxHp=100000;e.hp=100000;e.nextActionAt=1e9;
+ const t=battleMapFindToken(e.id);
+ battleMap.playerToken.x=100;battleMap.playerToken.y=300;
+ t.x=188;t.y=300;t.spawnX=188;t.spawnY=300;t.homeX=188;t.homeY=300;t.roamX=188;t.roamY=300;t.roamNextAt=1e12;t.aggro=false;t.attackFirst=false;t.returning=false;e.attackFirst=false;
+ battleMapEngageOnCastStart(e);
+ window.__rangedStart={first:t.attackFirst,unitFirst:e.attackFirst};
+ battleMapUpdate(16);
+ window.__rangedAfter={aggro:t.aggro,ret:t.returning};
+})()`);
+assert(ev('window.__rangedStart.first&&window.__rangedStart.unitFirst&&window.__rangedAfter.aggro&&!window.__rangedAfter.ret'),'старт каста по дальней спокойной цели агрит её без возврата на спавн');
 
 /* 12. DoT на резерве тикает и помечает атаку первым, даже пока резерв не канонический */
 freshCombat();

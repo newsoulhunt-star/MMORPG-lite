@@ -202,6 +202,12 @@ function startAutoActionCast(act,player){
  const aligned=Math.max(TICK_MS,Math.ceil(interval/TICK_MS)*TICK_MS);
  combat.playerNextActionAt=combat.currentTime+interval;
  combat.playerPending={sk:act.sk,lv:act.lv,startAt:combat.currentTime,startReal:combatNow(),duration:aligned};
+ if(typeof battleMapSkillIsSupport!=='function'||!battleMapSkillIsSupport(act.sk)){
+  if(typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof battleMapEngageOnCastStart==='function'&&typeof battleMapCastTargetToken==='function'){
+   const ct=battleMapCastTargetToken();
+   if(ct&&ct.unit)battleMapEngageOnCastStart(ct.unit);
+  }
+ }
  if(typeof startSkillCooldown==='function')startSkillCooldown(act.sk,player);
  if(typeof scheduleAttackSwing==='function')scheduleAttackSwing(player,true,aligned);
  if(typeof updateCombatCast==='function')updateCombatCast();

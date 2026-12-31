@@ -12,6 +12,7 @@ const BATTLE_MAP_MOB_SPEED_BOSS=41;
 const BATTLE_MAP_MOB_SPEED_FAST=46;
 const BATTLE_MAP_MOB_SPEED_NORMAL=32;
 const BATTLE_MAP_SPEED_ROAM=16;
+const BATTLE_MAP_APPROACH_MARGIN=8;
 const battleMap={
  canvas:null,ctx:null,wrap:null,width:540,height:690,cssWidth:360,cssHeight:460,dpr:1,zoom:BATTLE_MAP_ZOOM,
  bound:false,canvasW:0,canvasH:0,
@@ -713,6 +714,7 @@ function manualCombatCast(slotIndex,isBasic){
  battleMap.pendingManualAction=null;
  battleMap.pendingUltimate=null;
  battleMap.moveTarget=null;
+ if(!isSupport&&targetToken&&targetToken.unit&&typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof battleMapEngageOnCastStart==='function')battleMapEngageOnCastStart(targetToken.unit);
  const interval=getAttackIntervalMs(sk,player);
  const aligned=Math.max(TICK_MS,Math.ceil((interval||TICK_MS)/TICK_MS)*TICK_MS);
  combat.playerNextActionAt=combat.currentTime+(interval||TICK_MS);
@@ -734,6 +736,19 @@ function battleMapMoveToward(token,tx,ty,speed,dt){
  const step=Math.min(d,speed*dt/1000);
  token.x+=dx/d*step;token.y+=dy/d*step;
  return d;
+}
+function battleMapApproachStop(range){
+ if(!Number.isFinite(range))return 0;
+ return Math.max(0,range-Math.min(BATTLE_MAP_APPROACH_MARGIN,range*0.25));
+}
+function battleMapEngageOnCastStart(unit){
+ if(!combat||!unit||unit.isPlayer||unit.hp<=0)return;
+ const tok=battleMapFindToken(unit.id);
+ if(!tok||!tok.unit||tok.unit.hp<=0||tok.aggro||tok.returning)return;
+ const pt=battleMap.playerToken;
+ if(!pt)return;
+ const dist=battleMap.distance(tok.x,tok.y,pt.x,pt.y);
+ if(dist>battleMapUnitAggro(unit)+0.0001)battleMapMarkAttacked(unit.id);
 }
 function battleMapMoveTowardRange(token,tx,ty,speed,dt,stopDist){
  if(!token)return 0;
@@ -912,9 +927,10 @@ function battleMapUpdate(dtMs){
    battleMap.pendingUltimate=null;
   }else{
    const range=pu.range!=null?pu.range:battleMapSkillRange({school:'phys'},player);
+   const stop=battleMapApproachStop(range);
    const dx=ultTok.x-pt.x,dy=ultTok.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
-   if(isFinite(range)&&dist>range+0.0001){
-    battleMapMoveTowardRange(pt,ultTok.x,ultTok.y,manual?BATTLE_MAP_SPEED_PLAYER:BATTLE_MAP_SPEED_AUTO,dt,range);
+   if(isFinite(range)&&dist>stop+0.0001){
+    battleMapMoveTowardRange(pt,ultTok.x,ultTok.y,manual?BATTLE_MAP_SPEED_PLAYER:BATTLE_MAP_SPEED_AUTO,dt,stop);
    }else if(!combat.playerPending){
     battleMap.pendingUltimate=null;
     if(typeof useUltimate==='function')useUltimate();
@@ -927,8 +943,9 @@ function battleMapUpdate(dtMs){
  const target=manual?(selected||autoTarget):autoTarget;
  if(!ultBusy&&!manual&&target&&!combat.playerPending){
   const range=battleMapNextActionRange(player);
+  const stop=battleMapApproachStop(range);
   const dx=target.x-pt.x,dy=target.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
-  if(dist>range+0.0001) battleMapMoveTowardRange(pt,target.x,target.y,BATTLE_MAP_SPEED_AUTO,dt,range);
+  if(dist>stop+0.0001) battleMapMoveTowardRange(pt,target.x,target.y,BATTLE_MAP_SPEED_AUTO,dt,stop);
  }
  if(ultBusy){
   /* Пока игрок идёт на дистанцию ульты, обычные действия и движение не запускаются */
@@ -938,8 +955,9 @@ function battleMapUpdate(dtMs){
   if(!chaseToken||!chaseToken.unit||chaseToken.unit.hp<=0){battleMap.pendingManualAction=null}
   else{
    const range=act.range!=null?act.range:battleMapUnitRange(player);
+   const stop=battleMapApproachStop(range);
    const dx=chaseToken.x-pt.x,dy=chaseToken.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
-   if(isFinite(range)&&dist>range+0.0001) battleMapMoveTowardRange(pt,chaseToken.x,chaseToken.y,BATTLE_MAP_SPEED_PLAYER,dt,range);
+   if(isFinite(range)&&dist>stop+0.0001) battleMapMoveTowardRange(pt,chaseToken.x,chaseToken.y,BATTLE_MAP_SPEED_PLAYER,dt,stop);
    else if(combat.currentTime>=combat.playerNextActionAt&&!combat.playerPending){
     const ok=manualCombatCast(act.slotIndex,act.isBasic);
     if(ok)battleMap.pendingManualAction=null;
@@ -996,8 +1014,10 @@ function battleMapUpdate(dtMs){
   }else{
    if(battleMap.time>=tok.roamNextAt){
     tok.roamNextAt=battleMap.time+1800+battleMapRand()*2800;
-    tok.roamX=spawnX+(battleMapRand()*2-1)*Math.min(90,battleMap.width*0.22);
-    tok.roamY=spawnY+(battleMapRand()*2-1)*Math.min(70,battleMap.height*0.18);
+    const ang=battleMapRand()*Math.PI*2;
+    const rad=10+battleMapRand()*30;
+    tok.roamX=spawnX+Math.cos(ang)*rad;
+    tok.roamY=spawnY+Math.sin(ang)*rad;
    }
    const dx=tok.roamX-tok.x,dy=tok.roamY-tok.y;
    if(Math.abs(dx)>4||Math.abs(dy)>4)battleMapMoveToward(tok,tok.roamX,tok.roamY,BATTLE_MAP_SPEED_ROAM,dt);
