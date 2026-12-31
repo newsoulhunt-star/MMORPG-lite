@@ -611,8 +611,9 @@ overflow:hidden;cursor:pointer;color:var(--muted);font-size:0.6rem;line-height:1
 .cu-hp-fill{height:100%;width:100%;transform-origin:left center;transform:scaleX(1);background:linear-gradient(180deg,#c94a4a,#8f2626);transition:transform 0.16s ease-out;will-change:transform}
 .cu-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.62rem;line-height:1;color:#fff;font-weight:bold;text-shadow:1px 1px 1px #000;contain:layout paint style}
 /* Панель применяемого умения и прогресс каста */
-.combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px;position:relative}
-.combat-cast.hidden{display:none}
+.combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px;height:34px;position:relative}
+/* Высота панели каста зарезервирована всегда: появление/исчезновение не меняет размер арены */
+.combat-cast.hidden{visibility:hidden;opacity:0;pointer-events:none}
 .combat-cast-icon{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.05rem;line-height:1;background:linear-gradient(180deg,#3a3022,#1c1813);border:1px solid #7a6437;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,226,160,.2)}
 .combat-cast-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .combat-cast-name{font-size:0.64rem;font-weight:bold;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

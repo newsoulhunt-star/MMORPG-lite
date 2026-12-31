@@ -37,6 +37,8 @@ assert(pUnit.style.getPropertyValue('--atk-dur')==='1800ms','анимация д
 assert(eUnit.classList.contains('attacking-left')&&eUnit.style.getPropertyValue('--atk-dur')==='2800ms','крыса тоже анимирует удар 2800 мс');
 assert(ev('typeof updateCombatAnimations')==='function'&&ev('typeof swingPhasePose')==='function'&&ev('typeof swingKeyframes')==='function'&&ev('typeof startSwingAnimation')==='function','анимация удара ведётся WAAPI-композитором с rAF-fallback и подстраивается под длительность каста');
 assert(css.includes('.combat-cast-time{flex-shrink:0;font-size:0.62rem;color:var(--muted);font-variant-numeric:tabular-nums;width:34px;text-align:right;contain:layout paint style}')&&css.includes('.combat-skill-slot .css-cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,6,.68);color:#ffd27a;font-weight:bold;font-size:0.72rem;font-variant-numeric:tabular-nums;contain:layout paint style}'),'тик-тексты каста/КД изолированы contain без пересчёта layout всей боевой сцены');
+assert(css.includes('.combat-cast{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel-dark);border:1px solid var(--border);border-radius:5px;padding:3px 6px;min-height:34px;height:34px;position:relative}'),'панель каста имеет фиксированную высоту 34px');
+assert(css.includes('.combat-cast.hidden{visibility:hidden;opacity:0;pointer-events:none}')&&!css.includes('.combat-cast.hidden{display:none}'),'скрытая панель каста остаётся в потоке и резервирует место над скиллбаром');
 assert(css.includes('.combat-unit.swing-striking .cu-avatar::before{animation:strikeFlash')&&!css.includes('@keyframes weaponSwingRight')&&!css.includes('@keyframes bodySwingLeft'),'плавная rAF-анимация без старых keyframes + дешёвая вспышка удара');
 assert(!css.includes('.cu-weapon{transition:filter')&&!css.includes('.combat-unit.swing-striking .cu-weapon{filter:'),'анимация не трогает filter/box-shadow огромных emoji-слоёв');
 assert(!css.includes('.combat-unit.attacking-right .cu-body{animation'),'модель персонажа в атаке не двигается');
@@ -198,6 +200,10 @@ const castAnim2=animLog.filter(a=>a.target.id==='combat-cast-fill').pop();
 assert(castAnim2&&castAnim2!==castAnim&&castAnim2.options.duration===500&&!castAnim2.cancelled,'новый каст запускает свежую WAAPI-полоску с 0% на свою длительность');
 ev('clearCombatAnimations();');
 assert(castAnim2.cancelled,'clearCombatAnimations отменяет WAAPI-анимацию каста');
+ev('window.__castPending=combat.playerPending;combat.playerPending=null;updateCombatCast();');
+assert($('combat-cast').classList.contains('hidden'),'без активного каста панель скрыта классом, но место в статичном UI сохранено');
+ev('combat.playerPending=window.__castPending;window.__castPending=null;updateCombatCast();');
+assert(!$('combat-cast').classList.contains('hidden'),'при возобновлении атаки панель каста показывается без сдвига макета');
 w.stopCombatTick();
 delete w.Element.prototype.animate;
 /* Тайминг пары умений: интервал до следующего действия считается по СЛЕДУЮЩЕМУ умению, порядок не меняет сумму */

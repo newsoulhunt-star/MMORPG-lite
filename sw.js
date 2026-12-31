@@ -1,9 +1,9 @@
 /* Service worker: кэш оболочки для установки/PWA и офлайн-режима только в разработке/тестах. */
-const SW_CACHE='old-city-shell-v75';
+const SW_CACHE='old-city-shell-v76';
 const SW_SHELL=[
  './',
  './index.html',
- './style.css?v=70',
+ './style.css?v=71',
  './splash-bg.webp',
  './login-bg.webp',
  './data.js?v=70',
