@@ -189,11 +189,33 @@ combat.playerPending=null;
 if(typeof updateCombatCast==='function')updateCombatCast();
 if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
 }
+function combatAutoActionInRange(act,player){
+ if(!act||!act.sk)return false;
+ if(typeof battleMapSkillIsSupport==='function'&&battleMapSkillIsSupport(act.sk))return true;
+ if(typeof battleMapCanCastSkill!=='function')return true;
+ if(typeof battleMap==='undefined'||!battleMap.playerToken)return true;
+ return battleMapCanCastSkill(act.sk,player);
+}
+function startAutoActionCast(act,player){
+ if(!combat||combat.finished||!act||!act.sk||!player)return false;
+ const interval=getAttackIntervalMs(act.sk,player);
+ const aligned=Math.max(TICK_MS,Math.ceil(interval/TICK_MS)*TICK_MS);
+ combat.playerNextActionAt=combat.currentTime+interval;
+ combat.playerPending={sk:act.sk,lv:act.lv,startAt:combat.currentTime,startReal:combatNow(),duration:aligned};
+ if(typeof startSkillCooldown==='function')startSkillCooldown(act.sk,player);
+ if(typeof scheduleAttackSwing==='function')scheduleAttackSwing(player,true,aligned);
+ if(typeof updateCombatCast==='function')updateCombatCast();
+ if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
+ return true;
+}
 function executePlayerAutoAction(){
 if(!combat||combat.finished)return;
 const player=combat.allies.find(a=>a.isPlayer);
 if(!player||player.hp<=0)return;
-if(!combat.enemies.some(e=>e.hp>0)){
+const pendingBefore=combat.playerPending;
+const anyLiving=typeof combatHasLivingOpponents==='function'?combatHasLivingOpponents():combat.enemies.some(e=>e.hp>0);
+const pendingSupport=!!(pendingBefore&&pendingBefore.sk&&typeof battleMapSkillIsSupport==='function'&&battleMapSkillIsSupport(pendingBefore.sk));
+if(!anyLiving&&!pendingSupport){
  if(combat.playerPending)cancelPendingPlayerCast();
  else{updateCombatCast();updateCombatSkillbar()}
  return;
@@ -208,7 +230,8 @@ if(!combat||combat.finished)return;
 const gcls=getClassDef();
 if(gcls&&gcls.gauge)addPlayerGauge((!chosen.cd||chosen.isBasic)?gcls.gauge.gainBasic:gcls.gauge.gainSkill);
 /* Враг мог умереть от этого удара: не запускаем каст/КД следующего умения по мёртвой цели. */
-if(!combat.enemies.some(e=>e.hp>0)){
+const anyLivingAfter=typeof combatHasLivingOpponents==='function'?combatHasLivingOpponents():combat.enemies.some(e=>e.hp>0);
+if(!anyLivingAfter){
  combat.playerPending=null;
  updateCombatCast();
  updateCombatSkillbar();
@@ -222,6 +245,13 @@ if(combat.autoMode===false){
  return;
 }
 const nextAct=getPlayerAutoAction();
+if(nextAct&&!combatAutoActionInRange(nextAct,player)){
+ combat.playerPending=null;
+ combat.playerNextActionAt=combat.currentTime;
+ updateCombatCast();
+ updateCombatSkillbar();
+ return;
+}
 /* Интервал до следующего действия — время применения СЛЕДУЮЩЕГО умения (или базовой атаки),
    а не только что использованного: иначе порядок умений в очереди менял бы общее время пары ударов
    и полоска каста следующего умения шла бы по timeMult предыдущего. */

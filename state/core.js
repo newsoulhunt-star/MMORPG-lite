@@ -165,7 +165,13 @@ if(raw)return JSON.parse(raw);
 return getDefaultState();
 }
 function saveState(){
-try{state.version=SAVE_VERSION;localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}
+try{
+ if(typeof combat!=='undefined'&&combat&&!combat.finished&&Array.isArray(combat.allies)){
+  const p=combat.allies.find(a=>a&&a.isPlayer);
+  if(p&&p.hp>0)state.currentHp=Math.max(1,p.hp);
+ }
+ state.version=SAVE_VERSION;localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+}catch(e){}
 }
 /* Отслеживание активного непрерывного фарма для офлайн-отчёта */
 function setOfflineFarmActive(zoneId,templateId){

@@ -39,9 +39,10 @@ function evalEnemy(w,snap,enemy,source,n){
    let seed=(1000+i*7919)|0;Math.random=function(){seed=(seed+0x6D2B79F5)|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return ((x^x>>>14)>>>0)/4294967296;};
    startCombat(enemy,source);
    if(!combat){noCombat++;continue;}
+   const wins0=state.wins||0;
    let ticks=0;
-   while(ticks<3000&&combat&&!combat.finished){combatTick();ticks++;}
-   if(combat){const p=combat.allies.find(a=>a.isPlayer);const win=!!(combat.finished&&p&&p.hp>0&&combat.enemies.every(x=>x.hp<=0));if(win){wins++;t+=combat.currentTime;hp+=p.hp;const ratio=p.hp/p.maxHp;hpp+=ratio;if(ratio<minHp)minHp=ratio;}}
+   while(ticks<3000&&combat&&!combat.finished&&(state.wins||0)===wins0){combatTick();ticks++;}
+   if(combat){const p=combat.allies.find(a=>a.isPlayer);const win=!!(p&&p.hp>0&&((state.wins||0)>wins0||(combat.finished&&combat.enemies.every(x=>x.hp<=0))));if(win){wins++;t+=combat.currentTime;hp+=p.hp;const ratio=p.hp/p.maxHp;hpp+=ratio;if(ratio<minHp)minHp=ratio;}}
   }
   return {wr:wins/N,time:t/Math.max(1,wins)/1000,hp:hp/Math.max(1,wins),hpp:hpp/Math.max(1,wins),minHp,noCombat};
  })()`;

@@ -29,6 +29,25 @@ if((player.gauge||0)<max){showToast(L('Шкала ульты ещё не зап�
 const target=pickLivingEnemy();
 if(!target)return;
 const ult=cls.ult;
+if(typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof battleMapSkillRange==='function'&&typeof battleMap!=='undefined'&&battleMap.playerToken){
+ const range=battleMapSkillRange(ult,player);
+ const tok=typeof battleMapFindToken==='function'?battleMapFindToken(target.id):null;
+ if(tok&&tok.unit&&tok.unit.hp>0&&isFinite(range)){
+  const dist=battleMap.distance(battleMap.playerToken.x,battleMap.playerToken.y,tok.x,tok.y);
+  if(dist>range+0.0001){
+   battleMap.pendingUltimate={targetId:target.id,range:range};
+   battleMap.pendingManualAction=null;
+   battleMap.moveTarget=null;
+   if(combat.playerPending&&typeof cancelPendingPlayerCast==='function'){
+    cancelPendingPlayerCast();
+    combat.playerPending=null;
+    if(combat.playerNextActionAt>combat.currentTime)combat.playerNextActionAt=combat.currentTime;
+   }
+   return;
+  }
+ }
+}
+if(typeof battleMap!=='undefined'&&battleMap)battleMap.pendingUltimate=null;
 const lv=Math.min(10,Math.max(1,state.level));
 const school=ult.school||'phys';
 const power=school==='magic'?player.magSkillPower:player.physSkillPower;
@@ -82,7 +101,9 @@ addCombatLog(msg);
 saveState();
 updateCombatBars();
 updateCombatActions();
-if(!combat.enemies.some(e=>e.hp>0))endCombatVictory();
+if(isContinuousHuntCombat(combat)){
+ if(!continuousHuntAnyLiving()&&combat.playerPending)cancelPendingPlayerCast();
+}else if(!combat.enemies.some(e=>e.hp>0))endCombatVictory();
 }
 function useDefense(){
 if(!combat||combat.finished)return;

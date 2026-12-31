@@ -32,6 +32,8 @@ const elite=!!zone&&!template.isBoss&&levelDiff<FARM_ZERO_DIFF&&Math.random()<EL
 const enemy=buildCombatantFromTemplate(template,0,{elite});
 const drops=buildHuntEnemyDrops(template,source,elite);
 const scrollDrops=buildHuntScrollDrops(template,elite);
+enemy._huntDrops=drops;
+enemy._huntScrollDrops=scrollDrops;
 startGeneralCombat({
 source,mode:'1v1',
 allies:[player],enemies:[enemy],
@@ -125,10 +127,16 @@ if(playerUnit){
 if(Array.isArray(combat.enemies))combat.enemies.forEach(e=>{if(e)e.finisherTriggered=false});
 const firstInterval=playerUnit?getAttackIntervalMs(firstAct?firstAct.sk:null,playerUnit):0;
 const firstAligned=Math.ceil(firstInterval/TICK_MS)*TICK_MS;
+const continuousHunt=isContinuousHuntCombat(combat);
+if(!continuousHunt){
 combat.playerNextActionAt=playerUnit?firstInterval:0;
 combat.playerPending=playerUnit&&firstAct?{sk:firstAct.sk,lv:firstAct.lv,startAt:0,startReal:combatNow(),duration:firstAligned}:null;
 /* КД первого умения тоже стартует в момент начала его применения (в начале боя) */
 if(firstAct&&playerUnit)startSkillCooldown(firstAct.sk,playerUnit);
+}else{
+combat.playerNextActionAt=0;
+combat.playerPending=null;
+}
 combat._lastRealTick=combatNow();
 combat.enemies.forEach(e=>{e.nextActionAt=getAttackIntervalMs(null,e)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{a.nextActionAt=getAttackIntervalMs(null,a)});
@@ -141,7 +149,13 @@ const castFillInit=document.getElementById('combat-cast-fill');
 if(castFillInit)castFillInit.style.transform='scaleX(0)';
 updateCombatCast();
 startCastLoop();
-if(playerUnit&&firstAct)scheduleAttackSwing(playerUnit,true,firstAligned);
+if(playerUnit&&firstAct){
+ if(continuousHunt){
+  if(typeof startAutoActionCast==='function'){
+   if(combatAutoActionInRange(firstAct,playerUnit))startAutoActionCast(firstAct,playerUnit);
+  }
+ }else scheduleAttackSwing(playerUnit,true,firstAligned);
+}
 combat.enemies.forEach(e=>{const iv=getAttackIntervalMs(null,e);scheduleAttackSwing(e,false,Math.ceil(iv/TICK_MS)*TICK_MS)});
 combat.allies.filter(a=>!a.isPlayer).forEach(a=>{const iv=getAttackIntervalMs(null,a);scheduleAttackSwing(a,true,Math.ceil(iv/TICK_MS)*TICK_MS)});
 if(!keepLogs){
@@ -243,10 +257,50 @@ player.hp=Math.min(player.maxHp,player.hp+heal);
 }
 }
 tickCombatEffects();
+const continuous=isContinuousHuntCombat(combat);
+if(continuous)continuousHuntProcessRespawns();
 if(player&&player.hp>0&&state.autoPotion&&state.autoPotion.enabled)tryAutoPotion(player);
-if(player&&player.hp>0&&combat.currentTime>=combat.playerNextActionAt&&combat.enemies.some(e=>e.hp>0)){
-if(combat.autoMode!==false){markCombatCastCompleted();executePlayerAutoAction();}
-else if(combat.playerPending){markCombatCastCompleted();executePlayerAutoAction();}
+const anyLivingNow=typeof combatHasLivingOpponents==='function'?combatHasLivingOpponents():combat.enemies.some(e=>e.hp>0);
+const rangeGated=continuous||isManualCombat();
+if(player&&player.hp>0&&anyLivingNow){
+if(combat.autoMode!==false){
+ if(rangeGated){
+  if(continuous&&typeof battleMapEnsureAutoTarget==='function')battleMapEnsureAutoTarget();
+  const pending=combat.playerPending;
+  const ready=combat.currentTime>=combat.playerNextActionAt;
+  if(pending&&!combatAutoActionInRange({sk:pending.sk,lv:pending.lv},player)){
+   cancelPendingPlayerCast();
+   combat.playerNextActionAt=combat.currentTime;
+  }else if(ready){
+   const act=pending?{sk:pending.sk,lv:pending.lv}:getPlayerAutoAction();
+   if(act&&combatAutoActionInRange(act,player)){
+    if(pending){markCombatCastCompleted();executePlayerAutoAction();}
+    else startAutoActionCast(act,player);
+   }else{
+    if(pending)cancelPendingPlayerCast();
+    combat.playerNextActionAt=combat.currentTime;
+   }
+  }
+ }else if(combat.currentTime>=combat.playerNextActionAt){
+  markCombatCastCompleted();executePlayerAutoAction();
+ }
+}else if(combat.currentTime>=combat.playerNextActionAt&&combat.playerPending){
+ const pend=combat.playerPending;
+ const ptok=pend&&pend.manual&&pend.targetId&&typeof battleMapFindToken==='function'?battleMapFindToken(pend.targetId):null;
+ if(pend&&pend.manual&&pend.targetId&&(!ptok||!ptok.unit||ptok.unit.hp<=0)){
+  cancelPendingPlayerCast();
+  combat.playerNextActionAt=combat.currentTime;
+ }else{
+  markCombatCastCompleted();executePlayerAutoAction();
+ }
+}
+}else if(player&&player.hp>0&&!anyLivingNow){
+if(combat.autoMode!==false){
+ if(combat.playerPending)cancelPendingPlayerCast();
+ combat.playerNextActionAt=combat.currentTime;
+}else if(combat.playerPending&&combat.currentTime>=combat.playerNextActionAt){
+ markCombatCastCompleted();executePlayerAutoAction();
+}
 }
 combat.allies.filter(a=>!a.isPlayer&&a.hp>0).forEach(ally=>{
 if(combat.currentTime>=ally.nextActionAt){
@@ -256,17 +310,28 @@ ally.nextActionAt=combat.currentTime+iv;
 scheduleAttackSwing(ally,true,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
-combat.enemies.filter(e=>e.hp>0).forEach(enemy=>{
+const hostileList=continuous?continuousHuntAllMobUnits().filter(u=>u&&u.hp>0):combat.enemies.filter(e=>e.hp>0);
+hostileList.forEach(enemy=>{
+if(!enemy||enemy.hp<=0)return;
 if(combat.currentTime>=enemy.nextActionAt){
-executeUnitBasicAttack(enemy);
-const iv=getAttackIntervalMs(null,enemy);
-enemy.nextActionAt=combat.currentTime+iv;
-scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
+ if(continuous&&typeof continuousMobCanAttack==='function'&&!continuousMobCanAttack(enemy,player))return;
+ executeUnitBasicAttack(enemy);
+ const iv=getAttackIntervalMs(null,enemy);
+ enemy.nextActionAt=combat.currentTime+iv;
+ scheduleAttackSwing(enemy,false,Math.ceil(iv/TICK_MS)*TICK_MS);
 }
 });
 if(combat.bossMechanic)tickBossMechanic();
-const livingEnemies=combat.enemies.some(e=>e.hp>0);
 const playerAlive=player&&player.hp>0;
+if(continuous){
+ if(!playerAlive){endCombatDefeat();return}
+ updateCombatBars();
+ updateCombatCast();
+ updateCombatSkillbar();
+ updateCombatActions();
+ return;
+}
+const livingEnemies=combat.enemies.some(e=>e.hp>0);
 if(!livingEnemies){if(combat.playerPending&&typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast();endCombatVictory();return}
 if(!playerAlive){endCombatDefeat();return}
 updateCombatBars();

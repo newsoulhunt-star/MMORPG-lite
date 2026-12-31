@@ -34,23 +34,23 @@ assert(ev('combat.autoMode')===true&&ev('isManualCombat()')===false,'новый 
 assert(ev('battleMap.mobs.length')>=2&&ev('battleMap.reserves.length')>=1,'в зоне охоты на арене есть активный моб и резервные бродячие мобы');
 assert(ev('battleMap.playerToken&&battleMap.playerToken.unit.id')==='player','токен игрока создан');
 assert(ev('battleMap.mobs.filter(t=>!t.isReserve).length')===1,'канонический активный враг один, остальные — резервы');
-assert(ev('combat.allies[0].attackRange')===50&&ev('battleMapUnitRange(combat.allies[0])')===50,'воин с коротким мечом имеет ближнюю дальность 50');
-assert(ev('combat.enemies[0].attackRange')===50&&ev('combat.enemies[0].aggroRange')>=250,'у моба есть attackRange и aggroRange');
-assert(ev('getWeaponAttackRange("dagger")')===45&&ev('getWeaponAttackRange("bow")')===260&&ev('getWeaponAttackRange("magic")')===180,'дальности оружия: кинжал 45, лук 260, магия 180');
-assert(ev('getMobAttackRange(HUNT_ZONES.gnoll_camp.enemies.find(e=>e.archetype==="caster"))')===180,'дальность кастера-моба 180');
+assert(ev('combat.allies[0].attackRange')===54&&ev('battleMapUnitRange(combat.allies[0])')===54,'воин с коротким мечом имеет ближнюю дальность 54');
+assert(ev('combat.enemies[0].attackRange')===54&&ev('combat.enemies[0].aggroRange')===48,'у моба есть attackRange 54 и aggroRange 48');
+assert(ev('getWeaponAttackRange("dagger")')===54&&ev('getWeaponAttackRange("bow")')===96&&ev('getWeaponAttackRange("magic")')===96,'дальности оружия: ближнее 54, лук/магия 96');
+assert(ev('getMobAttackRange(HUNT_ZONES.gnoll_camp.enemies.find(e=>e.archetype==="caster"))')===96,'дальность кастера-моба 96');
 assert(ev('battleMap.selectedTargetId')===ev('combat.enemies[0].id')&&ev('battleMapSelectedToken().isReserve')===false,'в АВТО выбрана каноническая активная цель');
 const farReserve=ev('battleMap.mobs.find(t=>t.isReserve).x=10,battleMap.mobs.find(t=>t.isReserve).y=30,battleMap.selectedTargetId');
-assert(ev('battleMapSelectedToken().unit.id')===ev('combat.enemies[0].id')&&ev('battleMapNearestActiveEnemyToken().isReserve')===false,'АВТО игнорирует резерв даже вблизи игрока');
+assert(ev('battleMapSelectedToken().unit.id')===ev('combat.enemies[0].id')&&ev('battleMapNearestActiveEnemyToken().isReserve')===false,'АВТО игнорирует далёкий резерв, пока активный враг ближе');
 void farReserve;
 
 /* Дальность от экипированного оружия */
 ev('window.__origWeapon1=state.equipped.weapon1;');
 ev('state.equipped.weapon1=NG_ITEMS.find(i=>i.weaponType==="bow");');
 const rangedPlayer=ev('buildPlayerCombatant()');
-assert(rangedPlayer.attackRange===260,'buildPlayerCombatant выводит attackRange из надетого лука');
+assert(rangedPlayer.attackRange===96,'buildPlayerCombatant выводит attackRange 96 из надетого лука');
 ev('state.equipped.weapon1=NG_ITEMS.find(i=>i.id==="st_short_sword"||i.weaponType==="sword");');
 const meleePlayer=ev('buildPlayerCombatant()');
-assert(meleePlayer.attackRange===50,'лук сменён на меч — дальность снова 50');
+assert(meleePlayer.attackRange===54,'лук сменён на меч — дальность снова 54');
 ev('state.equipped.weapon1=window.__origWeapon1;');
 
 /* Хуки эффектов: снаряды, всплывающие цифры, импакт; canvas в jsdom безопасен */
@@ -80,8 +80,10 @@ assert(ev('combat.currentTime')===5200,'тик боя продолжает ид�
 
 /* Ручное перемещение: тап по пустому полю и джойстик */
 ev('battleMap.playerToken.x=180;battleMap.playerToken.y=300;battleMap.mobs.forEach(t=>{t.x=330;t.y=80;t.homeX=330;t.homeY=80});battleMap.moveTarget=null;');
-pointer($('battle-canvas'),'pointerdown',30,330);
-pointer($('battle-canvas'),'pointerup',30,330);
+const zoom=ev('battleMap.zoom');
+const sx=x=>x*zoom,sy=y=>y*zoom;
+pointer($('battle-canvas'),'pointerdown',sx(30),sy(330));
+pointer($('battle-canvas'),'pointerup',sx(30),sy(330));
 assert(ev('!!battleMap.moveTarget'),'тап по пустому месту задаёт точку движения');
 ev('for(let i=0;i<4;i++)battleMapUpdate(120);');
 assert(ev('battleMap.playerToken.x')<175&&ev('battleMap.playerToken.y')>300,'игрок движется к точке тапа');
@@ -96,8 +98,8 @@ assert(ev('battleMap.joystick.active')===false&&ev('battleMap.joystick.x')===0,'
 /* Тап по резервному мобу в ручном режиме делает его целью и меняет активного врага */
 const reserveId=ev('battleMap.mobs.find(t=>t.isReserve).unit.id');
 ev('(()=>{const t=battleMap.mobs.find(t=>t.isReserve);t.x=70;t.y=70;})()');
-pointer($('battle-canvas'),'pointerdown',70,70);
-pointer($('battle-canvas'),'pointerup',70,70);
+pointer($('battle-canvas'),'pointerdown',sx(70),sy(70));
+pointer($('battle-canvas'),'pointerup',sx(70),sy(70));
 assert(ev('combat.enemies[0].id')===reserveId&&ev('battleMap.selectedTargetId')===reserveId,'тап по резерву выбирает его и повышает до активного врага');
 assert(ev('battleMap.reserves.map(u=>u.id).includes("rat_0")')&&ev('battleMap.mobs.find(t=>t.unit.id===combat.enemies[0].id).isReserve')===false,'старый активный враг становится резервом, выбранный — активным');
 assert(ev('combat.targetId')===reserveId,'выбранная цель синхронизирована с combat.targetId');
@@ -143,7 +145,10 @@ ev('battleMapUpdate(120);');
 assert(ev('Math.hypot(battleMap.playerToken.x-40,battleMap.playerToken.y-400)>5'),'АВТО сам подводит игрока к цели');
 const hpAuto=ev('combat.enemies[0].hp');
 ev('combatTick();');
-assert(ev('combat.enemies[0].hp')<hpAuto||ev('!!combat.playerPending'),'АВТО снова автоматически применяет умения');
+assert(ev('combat.enemies[0].hp')===hpAuto&&ev('combat.playerPending')===null,'АВТО не начинает удар вне дальности, пока не подойдёт');
+ev('battleMap.playerToken.x=300;battleMap.playerToken.y=150;combat.currentTime=20200;combat.playerNextActionAt=20000;');
+ev('combatTick();');
+assert(ev('!!combat.playerPending')&&ev('combat.playerPending.sk&&combat.playerPending.sk.type!=="block"'),'АВТО начинает каст, когда цель в дальности');
 
 /* Остановка боя корректно сбрасывает ввод арены */
 pointer($('btn-combat-attack'),'pointerdown',0,0);

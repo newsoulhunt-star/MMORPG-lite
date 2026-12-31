@@ -250,21 +250,22 @@ setupTwoHit(['w_crush','w_slash',null,null],400);
 const slashFirstDur=ev('combat.playerPending.duration');
 for(let i=0;i<slashFirstDur/200;i++)ev('combatTick()');
 assert(ev('combat.playerPending.sk.id')==='w_crush'&&ev('state.skillCooldowns.w_crush')===cdFull,'после базовой атаки КД Выпада стартует в момент начала его каста (на тике выбора следующего умения)');
-/* Убийство врага последним ударом не запускает каст/КД следующего умения и не бьёт мёртвую цель */
+/* Убийство последнего живого врага не запускает каст/КД следующего умения и не бьёт мёртвую цель;
+   непрерывная охота при этом не завершается, чтобы дождаться респавна. */
 setupTwoHit(['w_crush','w_slash',null,null],0);
-ev('combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;combat.logs=[];');
+ev('window.__lastBear=combat.enemies[0];combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;battleMap.mobs.forEach(t=>{if(t.unit!==combat.enemies[0])t.unit.hp=0});combat.logs=[];');
 const killDur=ev('combat.playerPending.duration');
 for(let i=0;i<killDur/200;i++)ev('combatTick()');
-assert(ev('combat.finished')===true&&ev('combat.enemies[0].hp')===0,'враг убит ударом игрока, бой завершён');
-assert(ev('combat.playerPending')===null&&ev('state.skillCooldowns.w_slash===undefined'),'после смерти врага следующее умение не уходит в КД и не получает pending-каст');
+assert(ev('combat.finished')===false&&ev('window.__lastBear.hp')===0&&ev('window.__lastBear._deathHandled')===true,'враг убит ударом игрока; непрерывная охота ждёт респавна без завершения боя');
+assert(ev('combat.playerPending')===null&&ev('state.skillCooldowns.w_slash===undefined'),'после смерти последнего живого врага следующее умение не уходит в КД и не получает pending-каст');
 assert(!ev('combat.logs.join(" ")').includes('Нет живых противников'),'по мёртвому врагу не выполняется попытка удара');
 /* Если враг умирает от DoT во время начавшегося каста, каст отменяется, но КД продолжает тикать */
 setupTwoHit(['w_crush','w_slash',null,null],0);
 const dotCd=ev('state.skillCooldowns.w_crush');
-ev("combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;combat.enemies[0].dots=[{kind:'bleed',sourceId:'player',dmg:5,intervalMs:1000,nextTickAt:200,expiresAt:10000}];combat.logs=[];");
+ev("window.__dotBear=combat.enemies[0];combat.enemies[0].hp=1;combat.enemies[0].nextActionAt=1e9;battleMap.mobs.forEach(t=>{if(t.unit!==combat.enemies[0])t.unit.hp=0});combat.enemies[0].dots=[{kind:'bleed',sourceId:'player',dmg:5,intervalMs:1000,nextTickAt:200,expiresAt:10000}];combat.logs=[];");
 assert(dotCd>200&&ev('combat.playerPending.sk.id')==='w_crush','перед тиком каст Выпада активен и его КД уже запущен');
 ev('combatTick()');
-assert(ev('combat.finished')===true&&ev('combat.enemies[0].hp')===0,'враг умер от кровотечения до удара игрока');
+assert(ev('combat.finished')===false&&ev('window.__dotBear.hp')===0&&ev('window.__dotBear._deathHandled')===true,'враг умер от кровотечения до удара игрока, охота продолжается');
 assert(ev('combat.playerPending')===null&&ev('state.skillCooldowns.w_crush')===dotCd-200&&ev('state.skillCooldowns.w_crush')>0,'каст отменён, но КД умения продолжает тикать ('+dotCd+' → '+ev('state.skillCooldowns.w_crush')+')');
 assert(!ev('combat.logs.join(" ")').includes('Нет живых противников'),'игрок не пытается бить мёртвого врага после DoT');
 ev('clearRespawnTimer();stopCombatTick();combat=null;farmSession=null;');

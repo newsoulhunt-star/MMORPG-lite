@@ -1,10 +1,19 @@
 /* combat/battle-map.js — интерактивная top-down canvas-арена: юниты, движение, дальности, снаряды и цифры. */
 /* ============ BATTLE ARENA (CANVAS) ============ */
-const BATTLE_MAP_RADIUS=27;
-const BATTLE_MAP_SPEED_PLAYER=255;
-const BATTLE_MAP_SPEED_AUTO=275;
+const BATTLE_MAP_RADIUS=24;
+const BATTLE_MAP_ZOOM=2/3;
+const BATTLE_MAP_MELEE_RANGE=Math.round(BATTLE_MAP_RADIUS*2.25);
+const BATTLE_MAP_RANGED_RANGE=Math.round(BATTLE_MAP_RADIUS*4);
+const BATTLE_MAP_AGGRO_RANGE=Math.round(BATTLE_MAP_RADIUS*2);
+const BATTLE_MAP_LEASH_RANGE=Math.round(BATTLE_MAP_RADIUS*6);
+const BATTLE_MAP_SPEED_PLAYER=127.5;
+const BATTLE_MAP_SPEED_AUTO=137.5;
+const BATTLE_MAP_MOB_SPEED_BOSS=41;
+const BATTLE_MAP_MOB_SPEED_FAST=46;
+const BATTLE_MAP_MOB_SPEED_NORMAL=32;
+const BATTLE_MAP_SPEED_ROAM=16;
 const battleMap={
- canvas:null,ctx:null,wrap:null,width:360,height:460,dpr:1,
+ canvas:null,ctx:null,wrap:null,width:540,height:690,cssWidth:360,cssHeight:460,dpr:1,zoom:BATTLE_MAP_ZOOM,
  bound:false,canvasW:0,canvasH:0,
  combatRef:null,
  playerToken:null,allyTokens:[],mobs:[],reserves:[],
@@ -15,6 +24,7 @@ const battleMap={
  joystick:{x:0,y:0,active:false,pointerId:null},
  attackHeld:false,
  pendingManualAction:null,
+ pendingUltimate:null,
  auto:true,
  time:0,lastFrame:0,frameSeen:false,
  rngState:0x5f3759df,idSeq:1,
@@ -26,14 +36,10 @@ function battleMapRand(){
  return battleMap.rngState/4294967296;
 }
 function battleMapTemplateRange(template){
- if(!template)return 50;
- if(template.attackRange!=null)return Math.max(10,Number(template.attackRange)||50);
+ if(!template)return BATTLE_MAP_MELEE_RANGE;
  if(typeof template.weaponType==='string'&&template.weaponType)return getWeaponAttackRange(template.weaponType);
- if(template.weaponSound==='spell_cast'||template.archetype==='caster')return 180;
- if(template.isBoss)return 62;
- if(template.archetype==='fast')return 46;
- if(template.archetype==='tank')return 54;
- return 50;
+ if(template.weaponSound==='spell_cast'||template.archetype==='caster')return BATTLE_MAP_RANGED_RANGE;
+ return BATTLE_MAP_MELEE_RANGE;
 }
 function getMobAttackRange(template){
  return Math.max(10,Math.round(battleMapTemplateRange(template)));
@@ -50,32 +56,64 @@ function getWeaponAttackRange(item){
   const mapped=typeof getWeaponType==='function'?getWeaponType(item):item.weaponType;
   type=String(mapped||item.weaponType||'').trim().toLowerCase();
  }
- if(type==='crossbow'||type==='arbalest'||type==='heavy_crossbow')return 280;
- if(type==='bow'||type==='longbow'||type==='shortbow')return 260;
- if(type==='magic'||type==='staff'||type==='book'||type==='sphere'||type==='spellbook'||type==='wand'||type==='rod'||type==='orb'||type==='scepter')return 180;
- if(type==='spear'||type==='polearm'||type==='halberd')return 55;
- if(type==='dagger'||type==='dual_dagger')return 45;
- if(type==='fist'||type==='knuckle'||type==='fists'||type==='unarmed')return 46;
- if(type==='sword'||type==='mace'||type==='club'||type==='hammer'||type==='axe'||type==='shield')return 50;
- return 50;
+ if(type==='crossbow'||type==='arbalest'||type==='heavy_crossbow')return BATTLE_MAP_RANGED_RANGE;
+ if(type==='bow'||type==='longbow'||type==='shortbow')return BATTLE_MAP_RANGED_RANGE;
+ if(type==='magic'||type==='staff'||type==='book'||type==='sphere'||type==='spellbook'||type==='wand'||type==='rod'||type==='orb'||type==='scepter')return BATTLE_MAP_RANGED_RANGE;
+ return BATTLE_MAP_MELEE_RANGE;
 }
 function battleMapUnitRange(unit){
- if(!unit)return 50;
+ if(!unit)return BATTLE_MAP_MELEE_RANGE;
  if(unit.isPlayer){
   const eq=(typeof state!=='undefined'&&state&&state.equipped)?state.equipped.weapon1:null;
   const r=getWeaponAttackRange(eq);
   unit.attackRange=r;
-  if(!unit.aggroRange)unit.aggroRange=r+200;
+  if(unit.aggroRange==null)unit.aggroRange=BATTLE_MAP_AGGRO_RANGE;
   return r;
  }
- if(unit.attackRange==null)unit.attackRange=50;
- if(unit.aggroRange==null)unit.aggroRange=(unit.attackRange||50)+200;
+ if(unit.attackRange==null)unit.attackRange=BATTLE_MAP_MELEE_RANGE;
+ if(unit.aggroRange==null)unit.aggroRange=BATTLE_MAP_AGGRO_RANGE;
  return unit.attackRange;
 }
 function battleMapUnitAggro(unit){
- if(!unit)return 200;
- if(unit.aggroRange==null)unit.aggroRange=battleMapUnitRange(unit)+200;
+ if(!unit)return BATTLE_MAP_AGGRO_RANGE;
+ if(unit.aggroRange==null)unit.aggroRange=BATTLE_MAP_AGGRO_RANGE;
  return unit.aggroRange;
+}
+function battleMapSkillIsSupport(sk){
+ if(!sk)return false;
+ const t=String(sk.type||'').toLowerCase();
+ if(t==='block'||t==='evade'||t==='guard'||t==='buff'||t==='heal'||t==='defense')return true;
+ const id=String(sk.id||'').toLowerCase();
+ if(id==='w_wall'||id==='m_barrier'||id==='hh_smoke'||id==='gl_iron_stance'||id==='po_vault_smoke'||id==='shield_wall')return true;
+ const nm=String(sk.name||'').toLowerCase();
+ if(nm.indexOf('щитовая стена')>=0||nm.indexOf('shield wall')>=0)return true;
+ if(sk.healBase&&!sk.baseMult&&!sk.dot&&!sk.debuff&&!sk.trapDurationMs&&!sk.mark&&!sk.consumeMark)return true;
+ return false;
+}
+function battleMapSkillRange(sk,player){
+ if(battleMapSkillIsSupport(sk))return Infinity;
+ const school=typeof getSkillSchool==='function'?getSkillSchool(sk):'phys';
+ if(school==='magic')return BATTLE_MAP_RANGED_RANGE;
+ if(player){
+  const r=battleMapUnitRange(player);
+  if(r>=BATTLE_MAP_RANGED_RANGE)return BATTLE_MAP_RANGED_RANGE;
+ }
+ return BATTLE_MAP_MELEE_RANGE;
+}
+function battleMapCastTargetToken(){
+ if(!battleMap.playerToken)return null;
+ if(isManualCombat()){
+  const sel=battleMapSelectedToken();
+  if(sel&&sel.unit&&sel.unit.hp>0)return sel;
+ }
+ return battleMapNearestEnemyToken();
+}
+function battleMapCanCastSkill(sk,player){
+ const range=battleMapSkillRange(sk,player);
+ if(!isFinite(range))return true;
+ const target=battleMapCastTargetToken();
+ if(!target||!battleMap.playerToken)return true;
+ return battleMap.distance(battleMap.playerToken.x,battleMap.playerToken.y,target.x,target.y)<=range+0.0001;
 }
 function battleMapAttackKind(unit){
  if(!unit)return 'melee';
@@ -86,10 +124,10 @@ function battleMapAttackKind(unit){
    wt=String((typeof getWeaponType==='function'?getWeaponType(eq):eq.weaponType)||'').toLowerCase();
   }
   if(wt==='bow'||wt==='longbow'||wt==='shortbow'||wt==='crossbow'||wt==='arbalest')return 'arrow';
-  if(wt==='magic'||wt==='staff'||wt==='book'||wt==='sphere'||wt==='spellbook'||wt==='wand'||wt==='rod'||wt==='orb')return 'orb';
-  return battleMapUnitRange(unit)>=120?'orb':'melee';
+  if(wt==='magic'||wt==='staff'||wt==='book'||wt==='sphere'||wt==='spellbook'||wt==='wand'||wt==='rod'||wt==='orb'||wt==='scepter')return 'orb';
+  return battleMapUnitRange(unit)>=BATTLE_MAP_RANGED_RANGE?'orb':'melee';
  }
- if(unit.weaponSound==='spell_cast'||battleMapUnitRange(unit)>=140)return 'orb';
+ if(unit.weaponSound==='spell_cast'||battleMapUnitRange(unit)>=BATTLE_MAP_RANGED_RANGE)return 'orb';
  return 'melee';
 }
 function isManualCombat(){
@@ -113,19 +151,32 @@ function battleMapResize(){
  if(!c)return;
  const oldW=battleMap.width||1,oldH=battleMap.height||1;
  const sz=battleMapCanvasSize();
- const W=sz.width,H=sz.height;
+ const cssW=sz.width,cssH=sz.height;
+ const W=Math.max(180,Math.round(cssW/BATTLE_MAP_ZOOM)),H=Math.max(220,Math.round(cssH/BATTLE_MAP_ZOOM));
  const dpr=Math.max(1,Math.min(2,(typeof window!=='undefined'&&window.devicePixelRatio)||1));
- if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){
-  c.width=Math.round(W*dpr);
-  c.height=Math.round(H*dpr);
+ const bw=Math.round(cssW*dpr),bh=Math.round(cssH*dpr);
+ if(c.width!==bw||c.height!==bh){
+  c.width=bw;
+  c.height=bh;
  }
  battleMap.width=W;battleMap.height=H;battleMap.dpr=dpr;
+ battleMap.cssWidth=cssW;battleMap.cssHeight=cssH;battleMap.zoom=BATTLE_MAP_ZOOM;
  if(battleMap.ctx){
-  try{battleMap.ctx.setTransform(dpr,0,0,dpr,0,0)}catch(e){}
+  try{battleMap.ctx.setTransform(dpr*BATTLE_MAP_ZOOM,0,0,dpr*BATTLE_MAP_ZOOM,0,0)}catch(e){}
  }
  if(oldW!==W||oldH!==H){
   const sx=W/oldW,sy=H/oldH;
-  const scaleToken=t=>{if(!t)return;t.x*=sx;t.y*=sy;t.homeX=(t.homeX||t.x)*sx;t.homeY=(t.homeY||t.y)*sy;t.radius=BATTLE_MAP_RADIUS;};
+  const scaleToken=t=>{
+   if(!t)return;
+   t.x*=sx;t.y*=sy;
+   if(t.homeX!=null)t.homeX*=sx;else t.homeX=t.x;
+   if(t.homeY!=null)t.homeY*=sy;else t.homeY=t.y;
+   if(t.spawnX!=null)t.spawnX*=sx;else t.spawnX=t.x;
+   if(t.spawnY!=null)t.spawnY*=sy;else t.spawnY=t.y;
+   if(t.roamX!=null)t.roamX*=sx;else t.roamX=t.x;
+   if(t.roamY!=null)t.roamY*=sy;else t.roamY=t.y;
+   t.radius=BATTLE_MAP_RADIUS;
+  };
   scaleToken(battleMap.playerToken);
   (battleMap.allyTokens||[]).forEach(scaleToken);
   (battleMap.mobs||[]).forEach(scaleToken);
@@ -137,12 +188,12 @@ function battleMapResize(){
 function battleMapMakeToken(unit,x,y,isReserve){
  const token={
   unit,isPlayer:!!(unit&&unit.isPlayer),isReserve:!!isReserve,
-  x,y,homeX:x,homeY:y,radius:BATTLE_MAP_RADIUS,
+  x,y,homeX:x,homeY:y,spawnX:x,spawnY:y,radius:BATTLE_MAP_RADIUS,
   roamX:x,roamY:y,roamNextAt:battleMap.time+1+battleMapRand()*3,
   swingStart:-1,swingDur:0,swingKind:'melee',swingTargetId:null,
   hitStart:-1,hitDur:280,hitStrength:4,flash:0,
   deadAt:unit&&unit.hp<=0?battleMap.time:0,
-  aggro:false
+  respawnAt:0,returning:false,attackFirst:false,aggro:false
  };
  return token;
 }
@@ -174,25 +225,28 @@ function battleMapSelectTarget(unitOrId){
   if(promoted)token=battleMapFindToken(token.unit.id)||token;
  }
  battleMap.selectedTargetId=token.unit.id;
- if(combat&&combat.autoMode===false)combat.targetId=token.unit.id;
+ if(combat)combat.targetId=token.unit.id;
  battleMap.pendingManualAction=null;
+ battleMap.pendingUltimate=null;
  battleMap.moveTarget=null;
+ if(isManualCombat()&&combat.playerPending){
+  if(typeof cancelPendingPlayerCast==='function')cancelPendingPlayerCast();
+  combat.playerPending=null;
+  combat.playerNextActionAt=Math.min(combat.playerNextActionAt||combat.currentTime,combat.currentTime);
+  if(typeof updateCombatCast==='function')updateCombatCast();
+  if(typeof updateCombatSkillbar==='function')updateCombatSkillbar();
+ }
  battleMapSyncTargetInfo();
  return token;
 }
 function battleMapSelectedToken(){
  if(!combat)return null;
  if(combat.autoMode!==false){
-  const activeNear=battleMapNearestActiveEnemyToken();
-  if(activeNear)return activeNear;
+  return battleMapNearestEnemyToken();
  }
  let token=battleMap.selectedTargetId?battleMapFindToken(battleMap.selectedTargetId):null;
  if(token&&token.isPlayer)token=null;
  if(token&&token.unit&&token.unit.hp>0)return token;
- if(combat.autoMode!==false){
-  const near=battleMapNearestEnemyToken();
-  return near;
- }
  return null;
 }
 function battleMapNearestActiveEnemyToken(){
@@ -231,15 +285,14 @@ function battleMapPromoteReserve(unit){
  if(typeof isHuntZone!=='function'||!isHuntZone(combat.source))return false;
  if(active&&active.templateId&&unit.templateId&&active.templateId!==unit.templateId)return false;
  if(!battleMap.mobs.some(t=>t.unit===unit))return false;
- if(active&&active.hp>0&&!isManualCombat())return false;
  if(active)combat.enemies[0]=unit;else combat.enemies.push(unit);
  battleMap.reserves=battleMap.reserves.filter(u=>u!==unit);
  const newToken=battleMapFindToken(unit.id);
- if(newToken){newToken.isReserve=false;newToken.homeX=newToken.x;newToken.homeY=newToken.y;}
+ if(newToken)newToken.isReserve=false;
  if(active&&active!==unit){
   if(!battleMap.reserves.includes(active))battleMap.reserves.push(active);
   const oldToken=battleMapFindToken(active.id);
-  if(oldToken){oldToken.isReserve=true;oldToken.homeX=oldToken.x;oldToken.homeY=oldToken.y}
+  if(oldToken)oldToken.isReserve=true;
  }
  if(unit.nextActionAt==null||unit.nextActionAt<=combat.currentTime){
   unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
@@ -247,6 +300,10 @@ function battleMapPromoteReserve(unit){
  combat.targetId=unit.id;
  battleMap.selectedTargetId=unit.id;
  battleMapSyncTargetInfo();
+ if(typeof renderCombatUI==='function'&&typeof currentScreen!=='undefined'&&currentScreen==='combat'&&!battleMap._promoting){
+  battleMap._promoting=true;
+  try{renderCombatUI()}finally{battleMap._promoting=false}
+ }
  return true;
 }
 function battleMapCreateTokenForUnit(unit,index,isReserve){
@@ -258,7 +315,7 @@ function battleMapCreateTokenForUnit(unit,index,isReserve){
   const sp=spots[(index-1)%spots.length];
   x=W*sp[0];y=H*sp[1];
  }else{
-  x=W*0.5;y=H*0.42;
+  x=W*0.5;y=Math.max(BATTLE_MAP_RADIUS+28,H*0.8-BATTLE_MAP_MELEE_RANGE+10);
  }
  const token=battleMapMakeToken(unit,x,y,isReserve);
  battleMapClampToken(token);
@@ -281,6 +338,11 @@ function battleMapSpawnReserves(){
   const unit=buildCombatantFromTemplate(tpl,10+i,{elite:!!active.isElite});
   if(!unit)continue;
   unit._reserveFor=battleMap.combatRef;
+  if(Array.isArray(active._huntDrops))unit._huntDrops=active._huntDrops.map(d=>Object.assign({},d));
+  else if(typeof buildHuntEnemyDrops==='function')unit._huntDrops=buildHuntEnemyDrops(tpl,combat.source,!!active.isElite);
+  if(Array.isArray(active._huntScrollDrops))unit._huntScrollDrops=active._huntScrollDrops.map(d=>Object.assign({},d));
+  else if(typeof buildHuntScrollDrops==='function')unit._huntScrollDrops=buildHuntScrollDrops(tpl,!!active.isElite);
+  unit.nextActionAt=combat.currentTime+(typeof getAttackIntervalMs==='function'?getAttackIntervalMs(null,unit):(unit.attackIntervalMs||2000));
   const token=battleMapCreateTokenForUnit(unit,i,true);
   battleMap.mobs.push(token);
   battleMap.reserves.push(unit);
@@ -295,7 +357,7 @@ function battleMapBindCombat(){
  if(isNew){
   battleMap.projectiles=[];battleMap.effects=[];battleMap.floats=[];
   battleMap.selectedTargetId=null;battleMap.moveTarget=null;
-  battleMap.pendingManualAction=null;battleMap.attackHeld=false;
+  battleMap.pendingManualAction=null;battleMap.pendingUltimate=null;battleMap.attackHeld=false;
   battleMap.joystick.x=0;battleMap.joystick.y=0;battleMap.joystick.active=false;
   battleMap.time=0;battleMap.lastFrame=0;battleMap.frameSeen=false;
   battleMap.playerToken=null;battleMap.allyTokens=[];battleMap.mobs=[];battleMap.reserves=[];
@@ -423,7 +485,9 @@ function battleMapEventPoint(ev){
  const r=c&&c.getBoundingClientRect?c.getBoundingClientRect():null;
  const cx=ev&&ev.clientX!=null?ev.clientX:0,cy=ev&&ev.clientY!=null?ev.clientY:0;
  if(r&&r.width&&r.height)return {x:(cx-r.left)*(battleMap.width/r.width),y:(cy-r.top)*(battleMap.height/r.height)};
- return {x:cx,y:cy};
+ const zoom=battleMap.zoom||BATTLE_MAP_ZOOM;
+ const left=r&&r.left||0,top=r&&r.top||0;
+ return {x:(cx-left)/zoom,y:(cy-top)/zoom};
 }
 function battleMapHitTestEnemy(x,y){
  let best=null,bestD=Infinity;
@@ -443,6 +507,7 @@ function battleMapHandleTap(x,y){
  if(isManualCombat()){
   battleMap.moveTarget={x,y};
   battleMap.pendingManualAction=null;
+  battleMap.pendingUltimate=null;
   return true;
  }
  return false;
@@ -496,7 +561,7 @@ function battleMapBindControls(){
    if(e.cancelable)e.preventDefault();
    if(!isManualCombat())return;
    battleMap.joystick.active=true;battleMap.joystick.pointerId=e.pointerId!=null?e.pointerId:1;
-   battleMap.moveTarget=null;battleMap.pendingManualAction=null;
+   battleMap.moveTarget=null;battleMap.pendingManualAction=null;battleMap.pendingUltimate=null;
    try{if(joy.setPointerCapture&&e.pointerId!=null)joy.setPointerCapture(e.pointerId)}catch(err){}
    battleMapJoystickFromEvent(e);
   };
@@ -563,6 +628,7 @@ function toggleCombatAuto(){
  combat.autoMode=!wasAuto;
  battleMap.auto=combat.autoMode;
  battleMap.pendingManualAction=null;
+ battleMap.pendingUltimate=null;
  battleMap.moveTarget=null;
  battleMap.attackHeld=false;
  battleMapEndJoystick();
@@ -591,7 +657,6 @@ function manualCombatCast(slotIndex,isBasic){
  if(!combat||combat.finished||!isManualCombat())return false;
  const player=(combat.allies||[]).find(a=>a&&a.isPlayer);
  if(!player||player.hp<=0)return false;
- if(!Array.isArray(combat.enemies)||!combat.enemies.some(e=>e&&e.hp>0))return false;
  if(combat.playerPending)return false;
  if(combat.playerNextActionAt!=null&&combat.currentTime<combat.playerNextActionAt)return false;
  const cls=getClassDef?getClassDef():null;
@@ -613,36 +678,45 @@ function manualCombatCast(slotIndex,isBasic){
   if(cd>0)return false;
  }
  if(sk.cd>0&&((state.skillCooldowns&&state.skillCooldowns[sk.id])||0)>0)return false;
- let targetToken=battleMapSelectedToken();
- if(!targetToken)targetToken=battleMapNearestActiveEnemyToken()||battleMapNearestEnemyToken();
- if(!targetToken||!targetToken.unit||targetToken.unit.hp<=0)return false;
- if(targetToken.isReserve){
-  if(battleMapPromoteReserve(targetToken.unit))targetToken=battleMapFindToken(targetToken.unit.id)||targetToken;
+ const isSupport=battleMapSkillIsSupport(sk);
+ const anyLiving=typeof combatHasLivingOpponents==='function'?combatHasLivingOpponents():((Array.isArray(combat.enemies)&&combat.enemies.some(e=>e&&e.hp>0))||battleMap.mobs.some(t=>t&&t.unit&&t.unit.hp>0&&!t.unit.isPlayer));
+ if(!anyLiving&&!isSupport)return false;
+ let targetToken=null;
+ if(!isSupport){
+  targetToken=battleMapSelectedToken();
+  if(!targetToken)targetToken=battleMapNearestEnemyToken();
+  if(!targetToken||!targetToken.unit||targetToken.unit.hp<=0)return false;
+  if(targetToken.isReserve){
+   if(battleMapPromoteReserve(targetToken.unit))targetToken=battleMapFindToken(targetToken.unit.id)||targetToken;
+  }
+  const curSel=battleMap.selectedTargetId?battleMapFindToken(battleMap.selectedTargetId):null;
+  if(!curSel||!curSel.unit||curSel.unit.hp<=0){
+   battleMap.selectedTargetId=targetToken.unit.id;
+  }
+  combat.targetId=battleMap.selectedTargetId;
  }
- const curSel=battleMap.selectedTargetId?battleMapFindToken(battleMap.selectedTargetId):null;
- if(!curSel||!curSel.unit||curSel.unit.hp<=0){
-  battleMap.selectedTargetId=targetToken.unit.id;
- }
- combat.targetId=battleMap.selectedTargetId;
  if(battleMap.playerToken) battleMapUnitRange(player);
- const range=battleMapUnitRange(player);
- if(!battleMap.playerToken||!targetToken){
-  battleMap.pendingManualAction={slotIndex:basicMode?null:slotIndex,isBasic:basicMode};
-  return false;
- }
- const dx=targetToken.x-battleMap.playerToken.x,dy=targetToken.y-battleMap.playerToken.y;
- const dist=Math.sqrt(dx*dx+dy*dy);
- if(dist>range+1){
-  battleMap.pendingManualAction={slotIndex:basicMode?null:slotIndex,isBasic:basicMode};
-  battleMap.moveTarget=null;
-  return false;
+ const range=isSupport?Infinity:battleMapSkillRange(sk,player);
+ if(!isSupport){
+  if(!battleMap.playerToken||!targetToken){
+   battleMap.pendingManualAction={slotIndex:basicMode?null:slotIndex,isBasic:basicMode,range:range,targetId:targetToken&&targetToken.unit?targetToken.unit.id:null};
+   return false;
+  }
+  const dx=targetToken.x-battleMap.playerToken.x,dy=targetToken.y-battleMap.playerToken.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  if(isFinite(range)&&dist>range+0.0001){
+   battleMap.pendingManualAction={slotIndex:basicMode?null:slotIndex,isBasic:basicMode,range:range,targetId:targetToken&&targetToken.unit?targetToken.unit.id:null};
+   battleMap.moveTarget=null;
+   return false;
+  }
  }
  battleMap.pendingManualAction=null;
+ battleMap.pendingUltimate=null;
  battleMap.moveTarget=null;
  const interval=getAttackIntervalMs(sk,player);
  const aligned=Math.max(TICK_MS,Math.ceil((interval||TICK_MS)/TICK_MS)*TICK_MS);
  combat.playerNextActionAt=combat.currentTime+(interval||TICK_MS);
- combat.playerPending={sk,lv,startAt:combat.currentTime,startReal:combatNow(),duration:aligned,manual:true};
+ combat.playerPending={sk,lv,startAt:combat.currentTime,startReal:combatNow(),duration:aligned,manual:true,targetId:targetToken&&targetToken.unit?targetToken.unit.id:null};
  if(typeof startSkillCooldown==='function')startSkillCooldown(sk,player);
  if(typeof scheduleAttackSwing==='function')scheduleAttackSwing(player,true,aligned);
  if(typeof updateCombatCast==='function')updateCombatCast();
@@ -650,7 +724,7 @@ function manualCombatCast(slotIndex,isBasic){
  return true;
 }
 function battleMapStop(){
- battleMap.attackHeld=false;battleMap.pendingManualAction=null;battleMap.moveTarget=null;battleMap.dragPointerId=null;
+ battleMap.attackHeld=false;battleMap.pendingManualAction=null;battleMap.pendingUltimate=null;battleMap.moveTarget=null;battleMap.dragPointerId=null;
  battleMapEndJoystick();
 }
 function battleMapMoveToward(token,tx,ty,speed,dt){
@@ -660,6 +734,42 @@ function battleMapMoveToward(token,tx,ty,speed,dt){
  const step=Math.min(d,speed*dt/1000);
  token.x+=dx/d*step;token.y+=dy/d*step;
  return d;
+}
+function battleMapMoveTowardRange(token,tx,ty,speed,dt,stopDist){
+ if(!token)return 0;
+ const dx=tx-token.x,dy=ty-token.y,d=Math.sqrt(dx*dx+dy*dy);
+ const stop=Number.isFinite(stopDist)?Math.max(0,stopDist):0;
+ if(d<=stop+0.0001)return d;
+ const step=Math.min(d-stop,speed*dt/1000);
+ const len=d||1;
+ token.x+=dx/len*step;token.y+=dy/len*step;
+ return d;
+}
+function battleMapNextActionRange(player){
+ if(!player)return BATTLE_MAP_MELEE_RANGE;
+ if(!combat)return battleMapUnitRange(player);
+ if(combat.playerPending&&combat.playerPending.sk)return battleMapSkillRange(combat.playerPending.sk,player);
+ if(typeof getPlayerAutoAction==='function'){
+  const act=getPlayerAutoAction();
+  if(act&&act.sk)return battleMapSkillRange(act.sk,player);
+ }
+ return battleMapUnitRange(player);
+}
+function battleMapEnsureAutoTarget(){
+ if(!combat||!battleMap.playerToken||isManualCombat())return null;
+ const near=battleMapNearestEnemyToken();
+ if(!near||!near.unit||near.unit.hp<=0)return null;
+ if(near.isReserve&&near.unit.hp>0){
+  if(battleMapPromoteReserve(near.unit)){
+   const promoted=battleMapFindToken(near.unit.id)||near;
+   return promoted;
+  }
+ }
+ if(battleMap.selectedTargetId!==near.unit.id){
+  battleMap.selectedTargetId=near.unit.id;
+  combat.targetId=near.unit.id;
+ }
+ return near;
 }
 function battleMapAttackSwingAt(unit){
  if(!unit||!unit.id)return null;
@@ -696,10 +806,60 @@ function battleMapOnAttackSwing(unit,isPlayerSide,durationMs){
   });
  }
 }
+function battleMapOnMobDeath(unit,respawnAt){
+ if(!unit||!combat)return;
+ const tok=battleMapFindToken(unit.id);
+ if(!tok)return;
+ tok.respawnAt=respawnAt||0;
+ tok.deadAt=battleMap.time;
+ tok.aggro=false;tok.attackFirst=false;tok.returning=false;
+ tok.swingStart=-1;tok.hitStart=-1;
+ tok.unit.attackFirst=false;
+}
+function battleMapRespawnMob(unit){
+ if(!unit)return null;
+ const tok=battleMapFindToken(unit.id);
+ if(!tok)return null;
+ const baseX=tok.spawnX!=null?tok.spawnX:tok.homeX;
+ const baseY=tok.spawnY!=null?tok.spawnY:tok.homeY;
+ let placed=false;
+ for(let i=0;i<8&&!placed;i++){
+  const ang=battleMapRand()*Math.PI*2;
+  const dist=30+battleMapRand()*20;
+  tok.x=baseX+Math.cos(ang)*dist;
+  tok.y=baseY+Math.sin(ang)*dist;
+  battleMapClampToken(tok);
+  const real=battleMap.distance(tok.x,tok.y,baseX,baseY);
+  placed=real>=30&&real<=50;
+ }
+ if(!placed){
+  /* Гарантированный откат: луч к центру карты при базовом спавне внутри границ
+     не упирается в клэмп на дистанции 30–50 px. */
+  const ang=Math.atan2((battleMap.height||460)/2-baseY,(battleMap.width||360)/2-baseX);
+  const dist=30+battleMapRand()*20;
+  tok.x=baseX+Math.cos(ang)*dist;
+  tok.y=baseY+Math.sin(ang)*dist;
+  battleMapClampToken(tok);
+ }
+ tok.deadAt=0;tok.respawnAt=0;tok.aggro=false;tok.attackFirst=false;tok.returning=false;
+ tok.swingStart=-1;tok.hitStart=-1;
+ tok.roamX=tok.x;tok.roamY=tok.y;
+ tok.roamNextAt=battleMap.time+1+battleMapRand()*3;
+ if(tok.unit)tok.unit.attackFirst=false;
+ return tok;
+}
+function battleMapMarkAttacked(unitId){
+ if(!combat||battleMap.combatRef!==combat)return;
+ const tok=battleMapFindToken(unitId);
+ if(!tok||!tok.unit||tok.unit.isPlayer||tok.isPlayer)return;
+ if(battleMap.allyTokens.some(t=>t&&t.unit===tok.unit))return;
+ tok.attackFirst=true;tok.unit.attackFirst=true;
+}
 function battleMapOnHit(unitId,isCrit,hpPct){
  if(!combat||battleMap.combatRef!==combat)return;
  const tok=battleMapFindToken(unitId);
  if(!tok)return;
+ battleMapMarkAttacked(unitId);
  const pct=Math.max(0,Math.min(1,Number(hpPct)||0));
  tok.hitStart=battleMap.time;
  tok.hitDur=isCrit?330:260;
@@ -744,36 +904,49 @@ function battleMapUpdate(dtMs){
  battleMapUnitRange(player);
  const pt=battleMap.playerToken;
  const manual=isManualCombat();
- let chaseToken=null;
- const selected=battleMapSelectedToken();
- let autoTarget=battleMapNearestActiveEnemyToken()||battleMapNearestEnemyToken();
- if(!manual&&autoTarget){
-  if(battleMap.selectedTargetId!==autoTarget.unit.id){
-   battleMap.selectedTargetId=autoTarget.unit.id;
-   combat.targetId=autoTarget.unit.id;
-  }
- }
- const target=manual?(selected||autoTarget):autoTarget;
- if(battleMap.autoMode!==false&&target&&!manual){
-  const range=battleMapUnitRange(player);
-  const dx=target.x-pt.x,dy=target.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
-  if(dist>range*0.82+2) battleMapMoveToward(pt,target.x,target.y,BATTLE_MAP_SPEED_AUTO,dt);
- }
- if(battleMap.pendingManualAction&&manual){
-  chaseToken=battleMapSelectedToken()||battleMapNearestActiveEnemyToken()||battleMapNearestEnemyToken();
-  if(!chaseToken||!chaseToken.unit||chaseToken.unit.hp<=0){battleMap.pendingManualAction=null}
-  else{
-   const range=battleMapUnitRange(player);
-   const dx=chaseToken.x-pt.x,dy=chaseToken.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
-   if(dist>range-1) battleMapMoveToward(pt,chaseToken.x,chaseToken.y,BATTLE_MAP_SPEED_PLAYER,dt);
-   else{
-    const act=battleMap.pendingManualAction;
-    if(combat.currentTime>=combat.playerNextActionAt&&!combat.playerPending){
-     const ok=manualCombatCast(act.slotIndex,act.isBasic);
-     if(ok)battleMap.pendingManualAction=null;
-    }
+ const ultBusy=!!battleMap.pendingUltimate;
+ if(ultBusy){
+  const pu=battleMap.pendingUltimate;
+  const ultTok=pu.targetId?battleMapFindToken(pu.targetId):battleMapNearestEnemyToken();
+  if(!ultTok||!ultTok.unit||ultTok.unit.hp<=0){
+   battleMap.pendingUltimate=null;
+  }else{
+   const range=pu.range!=null?pu.range:battleMapSkillRange({school:'phys'},player);
+   const dx=ultTok.x-pt.x,dy=ultTok.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
+   if(isFinite(range)&&dist>range+0.0001){
+    battleMapMoveTowardRange(pt,ultTok.x,ultTok.y,manual?BATTLE_MAP_SPEED_PLAYER:BATTLE_MAP_SPEED_AUTO,dt,range);
+   }else if(!combat.playerPending){
+    battleMap.pendingUltimate=null;
+    if(typeof useUltimate==='function')useUltimate();
    }
   }
+ }
+ let chaseToken=null;
+ const selected=battleMapSelectedToken();
+ let autoTarget=manual?null:battleMapEnsureAutoTarget();
+ const target=manual?(selected||autoTarget):autoTarget;
+ if(!ultBusy&&!manual&&target&&!combat.playerPending){
+  const range=battleMapNextActionRange(player);
+  const dx=target.x-pt.x,dy=target.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>range+0.0001) battleMapMoveTowardRange(pt,target.x,target.y,BATTLE_MAP_SPEED_AUTO,dt,range);
+ }
+ if(ultBusy){
+  /* Пока игрок идёт на дистанцию ульты, обычные действия и движение не запускаются */
+ }else if(battleMap.pendingManualAction&&manual){
+  const act=battleMap.pendingManualAction;
+  chaseToken=act.targetId?battleMapFindToken(act.targetId):battleMapSelectedToken();
+  if(!chaseToken||!chaseToken.unit||chaseToken.unit.hp<=0){battleMap.pendingManualAction=null}
+  else{
+   const range=act.range!=null?act.range:battleMapUnitRange(player);
+   const dx=chaseToken.x-pt.x,dy=chaseToken.y-pt.y,dist=Math.sqrt(dx*dx+dy*dy);
+   if(isFinite(range)&&dist>range+0.0001) battleMapMoveTowardRange(pt,chaseToken.x,chaseToken.y,BATTLE_MAP_SPEED_PLAYER,dt,range);
+   else if(combat.currentTime>=combat.playerNextActionAt&&!combat.playerPending){
+    const ok=manualCombatCast(act.slotIndex,act.isBasic);
+    if(ok)battleMap.pendingManualAction=null;
+   }
+  }
+ }else if(manual&&combat.playerPending){
+  /* Во время каста игрок стоит на месте */
  }else if(manual&&battleMap.joystick.active&&(Math.abs(battleMap.joystick.x)>0.08||Math.abs(battleMap.joystick.y)>0.08)){
   const len=Math.sqrt(battleMap.joystick.x*battleMap.joystick.x+battleMap.joystick.y*battleMap.joystick.y)||1;
   pt.x+=battleMap.joystick.x/len*BATTLE_MAP_SPEED_PLAYER*dt/1000;
@@ -783,7 +956,7 @@ function battleMapUpdate(dtMs){
   const d=battleMapMoveToward(pt,battleMap.moveTarget.x,battleMap.moveTarget.y,BATTLE_MAP_SPEED_PLAYER,dt);
   if(d<=5)battleMap.moveTarget=null;
  }
- if(manual&&battleMap.attackHeld&&!battleMap.pendingManualAction&&!combat.playerPending&&combat.currentTime>=combat.playerNextActionAt){
+ if(manual&&battleMap.attackHeld&&!battleMap.pendingManualAction&&!battleMap.pendingUltimate&&!combat.playerPending&&combat.currentTime>=combat.playerNextActionAt){
   manualCombatCast(null,true);
  }
  battleMapClampToken(pt);
@@ -791,25 +964,43 @@ function battleMapUpdate(dtMs){
   const tok=battleMap.mobs[i];
   if(!tok||!tok.unit)continue;
   const alive=tok.unit.hp>0;
-  const active=Array.isArray(combat.enemies)&&combat.enemies.indexOf(tok.unit)>=0;
   if(!alive)continue;
-  const aggro=active&&battleMap.distance(tok.x,tok.y,pt.x,pt.y)<=battleMapUnitAggro(tok.unit);
-  tok.aggro=aggro;
-  if(aggro){
-   const range=battleMapUnitRange(tok.unit);
-   const dx=pt.x-tok.x,dy=pt.y-tok.y,dist=Math.sqrt(dx*dx+dy*dy);
-   if(dist>range*0.78){
-    const sp=tok.unit.isBoss?82:(tok.unit.attackIntervalMs&&tok.unit.attackIntervalMs<1600?92:64);
-    battleMapMoveToward(tok,pt.x,pt.y,sp,dt);
+  const unit=tok.unit;
+  const spawnX=tok.spawnX!=null?tok.spawnX:tok.homeX;
+  const spawnY=tok.spawnY!=null?tok.spawnY:tok.homeY;
+  const sp=unit.isBoss?BATTLE_MAP_MOB_SPEED_BOSS:(unit.archetype==='fast'?BATTLE_MAP_MOB_SPEED_FAST:BATTLE_MAP_MOB_SPEED_NORMAL);
+  const distPlayer=battleMap.distance(tok.x,tok.y,pt.x,pt.y);
+  const distSpawn=battleMap.distance(tok.x,tok.y,spawnX,spawnY);
+  const playerFromSpawn=battleMap.distance(pt.x,pt.y,spawnX,spawnY);
+  if(tok.returning){
+   if(distSpawn>3) battleMapMoveToward(tok,spawnX,spawnY,sp,dt);
+   else{
+    tok.x=spawnX;tok.y=spawnY;
+    tok.returning=false;tok.aggro=false;tok.attackFirst=false;unit.attackFirst=false;
+    tok.roamX=tok.x;tok.roamY=tok.y;
+    tok.roamNextAt=battleMap.time+1+battleMapRand()*3;
    }
+   battleMapClampToken(tok);
+   continue;
+  }
+  if((tok.aggro||tok.attackFirst||unit.attackFirst)&&playerFromSpawn>BATTLE_MAP_LEASH_RANGE){
+   tok.aggro=false;tok.attackFirst=false;tok.returning=true;unit.attackFirst=false;
+   battleMapClampToken(tok);
+   continue;
+  }
+  const aggroRange=battleMapUnitAggro(unit);
+  if(!tok.aggro&&(distPlayer<=aggroRange||tok.attackFirst||unit.attackFirst))tok.aggro=true;
+  if(tok.aggro){
+   const range=battleMapUnitRange(unit);
+   if(distPlayer>range+0.0001) battleMapMoveTowardRange(tok,pt.x,pt.y,sp,dt,range);
   }else{
    if(battleMap.time>=tok.roamNextAt){
     tok.roamNextAt=battleMap.time+1800+battleMapRand()*2800;
-    tok.roamX=tok.homeX+(battleMapRand()*2-1)*Math.min(90,battleMap.width*0.22);
-    tok.roamY=tok.homeY+(battleMapRand()*2-1)*Math.min(70,battleMap.height*0.18);
+    tok.roamX=spawnX+(battleMapRand()*2-1)*Math.min(90,battleMap.width*0.22);
+    tok.roamY=spawnY+(battleMapRand()*2-1)*Math.min(70,battleMap.height*0.18);
    }
    const dx=tok.roamX-tok.x,dy=tok.roamY-tok.y;
-   if(Math.abs(dx)>4||Math.abs(dy)>4)battleMapMoveToward(tok,tok.roamX,tok.roamY,32,dt);
+   if(Math.abs(dx)>4||Math.abs(dy)>4)battleMapMoveToward(tok,tok.roamX,tok.roamY,BATTLE_MAP_SPEED_ROAM,dt);
   }
   battleMapClampToken(tok);
  }
@@ -1093,9 +1284,9 @@ function battleMapRender(){
  }
  /* Токены: сортировка по Y для перекрытия */
  const all=[];
- if(pt)all.push(pt);
- (battleMap.allyTokens||[]).forEach(t=>{if(t)all.push(t)});
- (battleMap.mobs||[]).forEach(t=>{if(t)all.push(t)});
+ if(pt&&pt.unit&&pt.unit.hp>0)all.push(pt);
+ (battleMap.allyTokens||[]).forEach(t=>{if(t&&t.unit&&t.unit.hp>0)all.push(t)});
+ (battleMap.mobs||[]).forEach(t=>{if(t&&t.unit&&t.unit.hp>0&&!t.respawnAt)all.push(t)});
  all.sort((a,b)=>a.y-b.y);
  for(let i=0;i<all.length;i++)battleMapDrawToken(ctx,all[i],now);
  /* Снаряды */

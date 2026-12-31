@@ -30,7 +30,8 @@ const attackIntervalMs=Math.max(400,Math.round(baseInterval*(arch.intervalMult||
 const baseXpVal=template.xp!=null?template.xp:Math.round(baseXp(template.level||1)*(arch.xpMult||1));
 const xp=elite?Math.round(baseXpVal*ELITE_XP_MULT):baseXpVal;
 const rewardCredits=elite?Math.round((template.rewardCredits||0)*ELITE_CREDIT_MULT):(template.rewardCredits||0);
-const attackRange=typeof getMobAttackRange==='function'?getMobAttackRange(template):50;
+const attackRange=typeof getMobAttackRange==='function'?getMobAttackRange(template):54;
+const aggroRange=typeof BATTLE_MAP_AGGRO_RANGE==='number'?BATTLE_MAP_AGGRO_RANGE:48;
 return {
 id:(template.id||'unit')+'_'+(index||0),
 templateId:template.id||null,
@@ -56,7 +57,7 @@ xp:xp,
 rewardCredits:rewardCredits,
 attackIntervalMs:attackIntervalMs,
 attackRange:attackRange,
-aggroRange:attackRange+200,
+aggroRange:aggroRange,
 weaponSound:template.weaponSound||'blunt_hit',
 weaponIcon:template.weaponIcon||(template.id==='ally_merc'?'⚔':''),
 nextActionAt:0,
@@ -70,7 +71,8 @@ function buildPlayerCombatant(){
 const d=calcDerivedStats(state.baseStats,state.equipped);
 const cls=getClassDef();
 const weaponIcon=(state.equipped&&state.equipped.weapon1&&state.equipped.weapon1.icon)||(cls&&cls.icon)||'⚔';
-const attackRange=typeof getWeaponAttackRange==='function'?getWeaponAttackRange(state.equipped&&state.equipped.weapon1):50;
+const attackRange=typeof getWeaponAttackRange==='function'?getWeaponAttackRange(state.equipped&&state.equipped.weapon1):54;
+const aggroRange=typeof BATTLE_MAP_AGGRO_RANGE==='number'?BATTLE_MAP_AGGRO_RANGE:48;
 return {
 id:'player',isPlayer:true,name:state.nick||'Странник',
 classLabel:cls?cls.title:'Странник',
@@ -79,7 +81,7 @@ hp:Math.min(state.currentHp,d.maxHp),maxHp:d.maxHp,
 pAtk:d.pAtk,mAtk:d.mAtk,pDef:d.pDef,mDef:d.mDef,
 critRate:d.critRate,critPower:d.critPower,critResist:d.critResist||0,
 pPen:d.pPen,mPen:d.mPen,physSkillPower:d.physSkillPower,magSkillPower:d.magSkillPower,
-atkSpd:d.atkSpd,castSpd:d.castSpd,attackRange:attackRange,aggroRange:attackRange+200,physCdRed:d.physCdRed,magCdRed:d.magCdRed,
+atkSpd:d.atkSpd,castSpd:d.castSpd,attackRange:attackRange,aggroRange:aggroRange,physCdRed:d.physCdRed,magCdRed:d.magCdRed,
 doubleAttackChance:d.doubleAttackChance,doubleCastChance:d.doubleCastChance,
 healingEff:d.healingEff||1,hpRegen:d.hpRegen||0,
 dmgTakenReduction:d.dmgTakenReduction||0,lifesteal:d.lifesteal||0,
@@ -334,6 +336,7 @@ poisons.forEach(d=>{
  const abs=absorbShield(target,dmg);
  const dealt=abs.dmg;
  if(dealt>0)target.hp=Math.max(0,target.hp-dealt);
+ if(src&&src.isPlayer&&!target.isPlayer&&(dealt>0||abs.absorbed>0)&&typeof battleMapMarkAttacked==='function')battleMapMarkAttacked(target.id);
  if(isCrit&&typeof playSound==='function')playSound('crit_accent');
  addCombatLog('<span class="log-dot">'+(isCrit?L('💥 КРИТ! ','💥 CRIT! '):'')+getDotKindLabel(d.kind)+': '+tr(target.name)+' -'+dealt+' HP'+(abs.absorbed?' 🛡 −'+abs.absorbed:'')+'</span>');
  if(typeof spawnDamageNumber==='function')spawnDamageNumber(target.id,dealt,isCrit,false,false);
@@ -427,6 +430,7 @@ if((mech.killCdRedSec||0)>0)reduceSkillCooldowns(mech.killCdRedSec);
 if(mech.killGrantsNextCrit)attacker.nextAttackCrit=true;
 if(wasMarked&&(mech.deathMarkExplodePct||0)>0)triggerDeathMarkExplosion(attacker,defender);
 if(wasPoisoned&&(mech.poisonBurstOnKillPct||0)>0)triggerPoisonBurst(attacker,defender);
+if(typeof handleContinuousHuntKill==='function')handleContinuousHuntKill(defender);
 }
 function getMarkSkillPct(){
 const cls=(typeof getClassDef==='function')?getClassDef():null;
@@ -483,7 +487,7 @@ if(!bleeds.length)return {dmg:0,ticks:0};
 let total=0,ticks=0;
 bleeds.forEach(d=>{
  if(target.hp<=0)return;
- const src=(d.sourceId)?(combat.allies.concat(combat.enemies).find(u=>u.id===d.sourceId)||attacker):attacker;
+ const src=(d.sourceId)?(combat.allies.concat((typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof continuousHuntAllMobUnits==='function')?continuousHuntAllMobUnits():combat.enemies).find(u=>u&&u.id===d.sourceId)||attacker):attacker;
  const smech=(src&&src.mechanics)||{};
  let dmg=Math.max(1,Math.round(d.dmg||1));
  let isCrit=false;
@@ -497,6 +501,7 @@ bleeds.forEach(d=>{
  const abs=absorbShield(target,dmg);
  const dealt=abs.dmg;
  target.hp=Math.max(0,target.hp-dealt);
+ if(src&&src.isPlayer&&!target.isPlayer&&(dealt>0||abs.absorbed>0)&&typeof battleMapMarkAttacked==='function')battleMapMarkAttacked(target.id);
  if(isCrit&&typeof playSound==='function')playSound('crit_accent');
  addCombatLog('<span class="log-dot">'+(isCrit?L('💥 КРИТ! ','💥 CRIT! '):'')+getDotKindLabel(d.kind)+': '+tr(target.name)+' -'+dealt+' HP'+(abs.absorbed?' 🛡 −'+abs.absorbed:'')+'</span>');
  if(typeof spawnDamageNumber==='function')spawnDamageNumber(target.id,dealt,isCrit,false,false);
@@ -554,7 +559,8 @@ applyDot(attacker,target,{dot:{kind:'poison',basePct:pct||0.2,perLvl:0,intervalM
 function tickCombatEffects(){
 if(!combat)return;
 const now=combat.currentTime;
-const allies=combat.allies,enemies=combat.enemies;
+const allies=combat.allies||[];
+const enemies=(typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof continuousHuntAllMobUnits==='function')?continuousHuntAllMobUnits():combat.enemies;
 let any=false;
 for(let i=0;i<allies.length;i++){const u=allies[i];if(u.trap||(u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
 if(!any)for(let i=0;i<enemies.length;i++){const u=enemies[i];if(u.trap||(u.dots&&u.dots.length)||(u.debuffs&&u.debuffs.length)){any=true;break}}
@@ -577,7 +583,7 @@ function tickUnitEffects(unit,now){
   for(let j=0;j<unit.dots.length;j++){
    const d=unit.dots[j];
    if(d.expiresAt<=now)continue;
-   const src=(hasCombat&&d.sourceId)?combat.allies.concat(combat.enemies).find(u=>u.id===d.sourceId):null;
+   const src=(hasCombat&&d.sourceId)?combat.allies.concat((typeof isContinuousHuntCombat==='function'&&isContinuousHuntCombat(combat)&&typeof continuousHuntAllMobUnits==='function')?continuousHuntAllMobUnits():combat.enemies).find(u=>u&&u.id===d.sourceId):null;
    const smech=(src&&src.mechanics)||{};
    while(d.nextTickAt<=now&&unit.hp>0){
     let dmg=Math.max(1,Math.round(d.dmg||1));
@@ -593,6 +599,7 @@ function tickUnitEffects(unit,now){
     const abs=absorbShield(unit,dmg);
     const dealt=abs.dmg;
     if(dealt>0)unit.hp=Math.max(0,unit.hp-dealt);
+    if(src&&src.isPlayer&&!unit.isPlayer&&(dealt>0||abs.absorbed>0)&&typeof battleMapMarkAttacked==='function')battleMapMarkAttacked(unit.id);
     addCombatLog('<span class="log-dot">'+(isCrit?L('💥 КРИТ! ','💥 CRIT! '):'')+getDotKindLabel(d.kind)+': '+tr(unit.name)+' -'+dealt+' HP'+(abs.absorbed?' 🛡 −'+abs.absorbed:'')+'</span>');
     if(typeof spawnDamageNumber==='function')spawnDamageNumber(unit.id,dealt,isCrit,false,false);
     if(src&&src.isPlayer&&d.kind==='bleed'){

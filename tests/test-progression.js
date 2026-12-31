@@ -58,12 +58,13 @@ ev('state.currentHp=state.currentHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
 assert(ev('combat.enemies[0].nextActionAt')===2800,'крыса планирует первый укус через 2800 мс');
 assert(ev('combat.playerNextActionAt')===rate.slash,'игрок планирует первый удар через интервал оружия (1765 мс)');
+ev('window.__rat0=battleMap.mobs.find(t=>t.unit.id==="rat_0").unit;window.__token0=battleMap.playerToken;window.__tx0=battleMap.playerToken.x;window.__ty0=battleMap.playerToken.y;');
 function runFight(maxTicks){
  const events={enemyHits:[],enemyLosses:[],playerLosses:[]};
- let lastE=ev('combat.enemies[0].hp'),lastP=ev('combat.allies[0].hp'),ticks=0;
- while(!ev('combat.finished')&&ticks<(maxTicks||200)){
+ let lastE=ev('window.__rat0.hp'),lastP=ev('combat.allies[0].hp'),ticks=0;
+ while(ev('window.__rat0.hp')>0&&ticks<(maxTicks||200)){
   ev('combatTick()');ticks++;
-  const s=ev('({t:combat.currentTime,eh:combat.enemies[0].hp,ph:combat.allies[0].hp,fin:combat.finished})');
+  const s=ev('({t:combat.currentTime,eh:window.__rat0.hp,ph:combat.allies[0].hp})');
   if(s.eh<lastE)events.enemyLosses.push({t:s.t,dmg:lastE-s.eh});
   if(s.ph<lastP){events.playerLosses.push(s.t);}
   if(s.eh<=0&&lastE>0)events.enemyHits.push(s.t);
@@ -72,7 +73,10 @@ function runFight(maxTicks){
  return events;
 }
 const r1=runFight();
-assert(ev('combat.finished') && ev('combat.enemies[0].hp')===0,'крыса побеждена');
+assert(ev('window.__rat0.hp')===0 && ev('window.__rat0._deathHandled')===true,'крыса побеждена в непрерывной охоте');
+assert(ev('combat.finished')===false,'после убийства крысы бой не завершается и не сбрасывает сцену');
+assert(ev('battleMap.playerToken')===ev('window.__token0')&&ev('battleMap.playerToken.x')===ev('window.__tx0')&&ev('battleMap.playerToken.y')===ev('window.__ty0'),'позиция токена игрока сохранена после убийства');
+assert(ev('combat.enemies[0].id')!=='rat_0'&&ev('combat.enemies[0].hp')>0,'следующий резервный моб сразу становится активной целью');
 assert(r1.enemyLosses.length===3,'крыса умирает за 3 удара (сейчас '+r1.enemyLosses.length+', урон '+r1.enemyLosses.map(x=>x.dmg).join('+')+')');
 assert(r1.enemyLosses[0].t===1800,'первый удар игрока не раньше 1765 мс (тик 1800)');
 assert(r1.playerLosses.length>=1 && r1.playerLosses[0]>=2800,'крыса впервые бьёт не раньше 2800 мс');
@@ -121,14 +125,14 @@ ev('state.currentHp=calcDerivedStats(state.baseStats,state.equipped).maxHp;');
 ev('startCombat("rat","forest");stopCombatTick();');
 assert(ev('combat.playerNextActionAt')===rate.crush,'первый удар по Выпаду — через 1589 мс (timeMult 0.9)');
 assert(ev('combat.playerPending.sk.id')==='w_crush','в начале боя выбран слот очереди с Выпадом');
-ev('combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=10;');
+ev('combat.enemies[0].nextActionAt=1e9;combat.enemies[0].hp=10;window.__crushRat=combat.enemies[0];');
 let firstHitT=0;
-for(let i=0;i<30&&!ev('combat.finished');i++){
+for(let i=0;i<30&&ev('window.__crushRat.hp')>0;i++){
  ev('combatTick()');
- if(!firstHitT&&ev('combat.enemies[0].hp')<10)firstHitT=ev('combat.currentTime');
+ if(!firstHitT&&ev('window.__crushRat.hp')<10)firstHitT=ev('combat.currentTime');
 }
 assert(firstHitT===1600,'Выпад применяется на тике 1600 мс (не мгновенно, быстрее базовой 1765 мс)');
-assert(ev('combat.finished')&&ev('combat.enemies[0].hp')===0,'Выпад добивает крысу');
+assert(ev('window.__crushRat.hp')===0&&ev('window.__crushRat._deathHandled')===true&&ev('combat.finished')===false,'Выпад добивает крысу, непрерывная охота продолжается');
 cleanupFight();
 
 /* 7. Смерть без штрафа: бесплатное воскрешение в городе, опыт и золото сохраняются */

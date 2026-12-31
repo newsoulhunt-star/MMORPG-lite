@@ -16,6 +16,7 @@ const TESTS = [
   'test-zones50.js',
   'test-combat-layout.js',
   'test-battle-map.js',
+  'test-continuous-hunt.js',
   'test-enchant.js',
   'test-mystic.js',
   'test-item-card.js',
@@ -28,7 +29,7 @@ const TESTS = [
 
 const UI_TESTS = TESTS.filter(t => t !== 'sim-fast.js' && t !== 'pwa.js');
 const COMBAT_TESTS = [
-  'sim-fast.js', 'test-combat-layout.js', 'test-battle-map.js', 'test-enchant.js', 'test-modal-reset.js',
+  'sim-fast.js', 'test-combat-layout.js', 'test-battle-map.js', 'test-continuous-hunt.js', 'test-enchant.js', 'test-modal-reset.js',
   'test-offline-farm.js', 'test-phase1.js', 'test-phase2.js', 'test-progression.js',
   'test-second-profession.js', 'test-zones30.js', 'test-zones50.js',
 ];
@@ -46,7 +47,7 @@ const FILE_TESTS = {
   ],
   'sound/audio.js': ['test-auth2.js', 'test-item-card.js', 'test-modal-reset.js', 'test-redesign.js'],
   'sound/combat-fx.js': [
-    'sim-fast.js', 'test-auth2.js', 'test-combat-layout.js', 'test-item-card.js', 'test-modal-reset.js',
+    'sim-fast.js', 'test-auth2.js', 'test-combat-layout.js', 'test-continuous-hunt.js', 'test-item-card.js', 'test-modal-reset.js',
     'test-phase1.js', 'test-phase2.js', 'test-second-profession.js', 'test-zones30.js', 'test-zones50.js',
   ],
   'ui/codex.js': ['test-codex.js', 'test-lang.js', 'test-redesign.js'],
@@ -77,9 +78,9 @@ const FILE_TESTS = {
   'i18n/zones.js': ['test-codex.js', 'test-lang.js', 'test-task1.js', 'test-phase2.js', 'test-zones30.js', 'test-zones50.js'],
   'i18n/late.js': ['test-codex.js', 'test-lang.js', 'test-second-profession.js', 'test-zones50.js'],
   'combat/offline.js': ['test-offline-farm.js'],
-  'combat/end.js': ['sim-fast.js', 'test-offline-farm.js', 'test-phase1.js', 'test-phase2.js', 'test-progression.js', 'test-second-profession.js', 'test-zones30.js', 'test-zones50.js'],
+  'combat/end.js': ['sim-fast.js', 'test-offline-farm.js', 'test-phase1.js', 'test-phase2.js', 'test-progression.js', 'test-second-profession.js', 'test-zones30.js', 'test-zones50.js', 'test-continuous-hunt.js'],
   'combat/boss.js': ['test-combat-layout.js', 'test-phase1.js', 'test-phase2.js', 'test-second-profession.js', 'test-zones30.js', 'test-zones50.js'],
-  'combat/battle-map.js': ['test-battle-map.js', 'test-combat-layout.js', 'sim-fast.js'],
+  'combat/battle-map.js': ['test-battle-map.js', 'test-combat-layout.js', 'test-continuous-hunt.js', 'sim-fast.js'],
 };
 
 const PWA_FILES = ['game/pwa.js', 'sw.js', 'manifest.json'];
